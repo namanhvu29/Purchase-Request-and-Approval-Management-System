@@ -17,3 +17,8 @@ Ghi ngày, người thống nhất và lựa chọn cuối cùng. Không viết 
 - Cách tính hạn mức/ngân sách tháng, số liệu mẫu và quy tắc khi vượt hạn mức/thiếu ngân sách.
 - Cấu trúc XML báo giá, phiên bản XSD và thông báo lỗi.
 - Công thức báo cáo chi tiết: thuế/phí giao, mốc thời gian, bản ghi bị trả lại/từ chối, giao thiếu.
+
+## Bản triển khai đề xuất, chờ nhóm xác nhận
+
+- 08/12/2026, Nam Anh: issue #1 dùng JWT Bearer và cấu hình tài khoản demo qua biến môi trường để có thể thử đăng nhập/phân quyền trước khi Kiên hoàn tất database. Mật khẩu chỉ lưu dưới dạng PBKDF2 hash. Đây là lớp tài khoản tạm cho bản đầu, chưa phải quyết định về nơi lưu người dùng lâu dài hoặc chức năng quản lý tài khoản.
+- Tên trạng thái, ma trận quyền và endpoint nghiệp vụ đang ở dạng bản thảo tại `workflow-draft.md` và `api-contract.md`. Trang, Kiên và cả nhóm cần rà soát trước khi coi là hợp đồng chung.
