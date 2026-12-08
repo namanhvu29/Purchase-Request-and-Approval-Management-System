@@ -1,0 +1,22 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+secrets.json
+
+# .NET
+**/bin/
+**/obj/
+**/.vs/
+
+# Frontend
+**/node_modules/
+**/dist/
+**/.next/
+**/coverage/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
