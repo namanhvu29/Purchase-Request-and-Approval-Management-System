@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:ssi03:quotation:v1"
+           xmlns:tns="urn:ssi03:quotation:v1"
+           elementFormDefault="qualified">
+
+  <!--
+    XSD 1.0 cho báo giá văn phòng phẩm (SSI-03).
+    Kiểm tra 7 nhóm trường bắt buộc theo đề bài:
+      1. Nhà cung cấp (supplier)
+      2. Thời hạn hiệu lực (issuedDate, validUntil)
+      3. Tiền tệ (currency)
+      4. Các dòng hàng (lines/line, >= 1 dòng)
+      5. Giá (unitPrice, lineSubtotal, subtotal, grandTotal)
+      6. Thuế (taxRate, lineTaxAmount, taxAmount)
+      7. Giao hàng (leadTimeDays, promisedDate, shippingFee)
+    Lưu ý: XSD 1.0 trong .NET XmlSchemaSet không hỗ trợ xs:assert, nên kiểm tra
+    công thức cộng tổng (grandTotal == subtotal + taxAmount + shippingFee) và
+    ràng buộc DB (requestId/supplier tồn tại, không trùng) thực hiện ở tầng C# ngay sau XSD.
+  -->
+
+  <xs:element name="quotation" type="tns:QuotationType">
+    <xs:unique name="UniqueLineNumber">
+      <xs:selector xpath="tns:lines/tns:line" />
+      <xs:field xpath="tns:lineNumber" />
+    </xs:unique>
+  </xs:element>
+
+  <xs:complexType name="QuotationType">
+    <xs:sequence>
+      <xs:element name="quotationCode" type="tns:NonEmptyStringType" />
+      <xs:element name="requestId" type="tns:NonEmptyStringType" />
+      <xs:element name="issuedDate" type="xs:date" />
+      <xs:element name="validUntil" type="xs:date" />
+      <xs:element name="currency" type="tns:CurrencyCodeType" />
+      <xs:element name="supplier" type="tns:SupplierType" />
+      <xs:element name="delivery" type="tns:DeliveryType" />
+      <xs:element name="lines" type="tns:QuotationLinesType" />
+      <xs:element name="summary" type="tns:SummaryType" />
+      <xs:element name="notes" type="xs:string" minOccurs="0" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="SupplierType">
+    <xs:sequence>
+      <xs:element name="code" type="tns:NonEmptyStringType" />
+      <xs:element name="name" type="tns:NonEmptyStringType" />
+      <xs:element name="taxCode" type="tns:NonEmptyStringType" minOccurs="0" />
+      <xs:element name="contactEmail" type="tns:EmailType" minOccurs="0" />
+      <xs:element name="contactPhone" type="tns:NonEmptyStringType" minOccurs="0" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="DeliveryType">
+    <xs:sequence>
+      <xs:element name="leadTimeDays" type="xs:nonNegativeInteger" />
+      <xs:element name="promisedDate" type="xs:date" minOccurs="0" />
+      <xs:element name="shippingFee" type="tns:NonNegativeMoneyType" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="QuotationLinesType">
+    <xs:sequence>
+      <xs:element name="line" type="tns:QuotationLineType" minOccurs="1" maxOccurs="unbounded" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="QuotationLineType">
+    <xs:sequence>
+      <xs:element name="lineNumber" type="xs:positiveInteger" />
+      <xs:element name="productName" type="tns:NonEmptyStringType" />
+      <xs:element name="unit" type="tns:NonEmptyStringType" />
+      <xs:element name="quantity" type="xs:positiveInteger" />
+      <xs:element name="unitPrice" type="tns:PositiveMoneyType" />
+      <xs:element name="taxRate" type="tns:TaxRateType" />
+      <xs:element name="lineSubtotal" type="tns:NonNegativeMoneyType" />
+      <xs:element name="lineTaxAmount" type="tns:NonNegativeMoneyType" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="SummaryType">
+    <xs:sequence>
+      <xs:element name="subtotal" type="tns:NonNegativeMoneyType" />
+      <xs:element name="taxAmount" type="tns:NonNegativeMoneyType" />
+      <xs:element name="shippingFee" type="tns:NonNegativeMoneyType" />
+      <xs:element name="grandTotal" type="tns:NonNegativeMoneyType" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Kiểu dữ liệu ràng buộc cơ bản -->
+  <xs:simpleType name="NonEmptyStringType">
+    <xs:restriction base="xs:string">
+      <xs:whiteSpace value="collapse" />
+      <xs:minLength value="1" />
+      <xs:maxLength value="200" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="CurrencyCodeType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Z]{3}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="EmailType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[^@\s]+@[^@\s]+\.[^@\s]+" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="PositiveMoneyType">
+    <xs:restriction base="xs:decimal">
+      <xs:minExclusive value="0" />
+      <xs:fractionDigits value="2" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="NonNegativeMoneyType">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0" />
+      <xs:fractionDigits value="2" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="TaxRateType">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0" />
+      <xs:maxInclusive value="100" />
+      <xs:fractionDigits value="2" />
+    </xs:restriction>
+  </xs:simpleType>
+
+</xs:schema>
