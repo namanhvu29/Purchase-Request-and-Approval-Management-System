@@ -1,3 +1,15 @@
-# Kiểm thử
+# Kiểm thử (`tests`)
 
-Mạnh tổng hợp kịch bản và minh chứng. Ưu tiên luồng nghiệp vụ, phân quyền, hạn mức/ngân sách, XML hợp lệ/sai, nhận thiếu và báo cáo. Mỗi lỗi ghi bước tái hiện, kết quả mong đợi, kết quả thực tế và người phụ trách sửa.
+**Phụ trách:** Mạnh (`QA-01` → `QA-04`).
+
+## Cấu trúc thư mục
+- [test-plan.md](test-plan.md) — Kế hoạch & kịch bản kiểm thử toàn bộ 6 chặng nghiệp vụ + các ca âm tính bắt buộc.
+- [bug-log.md](bug-log.md) — Nhật ký lỗi ghi nhận bước tái hiện, kết quả mong đợi, kết quả thực tế và người phụ trách sửa.
+- [PurchaseRequests.Tests/](PurchaseRequests.Tests/) — Bộ kiểm thử tự động xUnit (.NET 10) cho XSD/XML (`QA-01`) và API tích hợp (`BE-01`..`BE-05`).
+
+## Cách chạy bộ kiểm thử tự động
+Từ thư mục gốc repo:
+
+```powershell
+dotnet test tests/PurchaseRequests.Tests
+```

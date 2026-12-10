@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quotation xmlns="urn:ssi03:quotation:v1">
+  <quotationCode>QT-2026-001</quotationCode>
+  <requestId>b75e6bf5-e8f4-4cbe-ac44-8debc631aef9</requestId>
+  <issuedDate>2026-12-10</issuedDate>
+  <validUntil>2026-12-25</validUntil>
+  <currency>VND</currency>
+
+  <supplier>
+    <code>NCC-VP01</code>
+    <name>Công ty TNHH Văn phòng phẩm Minh Anh</name>
+    <taxCode>0108123456</taxCode>
+    <contactEmail>baogia@minhanhvpp.vn</contactEmail>
+    <contactPhone>02439998888</contactPhone>
+  </supplier>
+
+  <delivery>
+    <leadTimeDays>2</leadTimeDays>
+    <promisedDate>2026-12-14</promisedDate>
+    <shippingFee>30000.00</shippingFee>
+  </delivery>
+
+  <lines>
+    <line>
+      <lineNumber>1</lineNumber>
+      <productName>Giấy A4 Double A 80gsm</productName>
+      <unit>Ram</unit>
+      <quantity>10</quantity>
+      <unitPrice>75000.00</unitPrice>
+      <taxRate>8.00</taxRate>
+      <lineSubtotal>750000.00</lineSubtotal>
+      <lineTaxAmount>60000.00</lineTaxAmount>
+    </line>
+    <line>
+      <lineNumber>2</lineNumber>
+      <productName>Bút bi Thiên Long TL-027 xanh</productName>
+      <unit>Cây</unit>
+      <quantity>50</quantity>
+      <unitPrice>4500.00</unitPrice>
+      <taxRate>8.00</taxRate>
+      <lineSubtotal>225000.00</lineSubtotal>
+      <lineTaxAmount>18000.00</lineTaxAmount>
+    </line>
+  </lines>
+
+  <summary>
+    <subtotal>975000.00</subtotal>
+    <taxAmount>78000.00</taxAmount>
+    <shippingFee>30000.00</shippingFee>
+    <grandTotal>1083000.00</grandTotal>
+  </summary>
+
+  <notes>Giao hàng tại tầng 3, giờ hành chính.</notes>
+</quotation>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MẪU XML SAI #1: Thiếu trường & cấu trúc bắt buộc.
+  Các lỗi cố ý để kiểm chứng XSD:
+    1. Thiếu phần tử <currency> (bắt buộc sau <validUntil>).
+    2. Thiếu toàn bộ khối <supplier> (bắt buộc).
+    3. Khối <lines> rỗng, không có <line> nào (vi phạm minOccurs="1").
+-->
+<quotation xmlns="urn:ssi03:quotation:v1">
+  <quotationCode>QT-2026-ERR-01</quotationCode>
+  <requestId>b75e6bf5-e8f4-4cbe-ac44-8debc631aef9</requestId>
+  <issuedDate>2026-12-10</issuedDate>
+  <validUntil>2026-12-25</validUntil>
+
+  <delivery>
+    <leadTimeDays>3</leadTimeDays>
+    <shippingFee>20000.00</shippingFee>
+  </delivery>
+
+  <lines />
+
+  <summary>
+    <subtotal>0.00</subtotal>
+    <taxAmount>0.00</taxAmount>
+    <shippingFee>20000.00</shippingFee>
+    <grandTotal>20000.00</grandTotal>
+  </summary>
+</quotation>

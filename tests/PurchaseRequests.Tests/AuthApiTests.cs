@@ -1,0 +1,120 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using PurchaseRequests.Api;
+using Xunit;
+
+namespace PurchaseRequests.Tests;
+
+public sealed class AuthApiFactory : WebApplicationFactory<Program>
+{
+    public const string TestPassword = "TestOnly-Password-123!";
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
+        builder.UseSetting("Auth:Issuer", "ssi03-test-api");
+        builder.UseSetting("Auth:Audience", "ssi03-test-web");
+        builder.UseSetting("Auth:SigningKey", "test-only-signing-key-at-least-32-bytes-long");
+        builder.UseSetting("Auth:TokenLifetimeMinutes", "30");
+        builder.UseSetting("Auth:DemoPassword", TestPassword);
+    }
+}
+
+public sealed class AuthApiTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>
+{
+    private readonly HttpClient _client = factory.CreateClient();
+
+    [Fact]
+    public async Task Health_ReturnsOkWithoutAuth()
+    {
+        var response = await _client.GetAsync("/health");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("requester", "Requester")]
+    [InlineData("approver", "Approver")]
+    [InlineData("procurementofficer", "ProcurementOfficer")]
+    [InlineData("financeofficer", "FinanceOfficer")]
+    [InlineData("administrator", "Administrator")]
+    public async Task Login_WithValidDemoRole_ReturnsJwtAndUserProfile(string username, string expectedRole)
+    {
+        var response = await _client.PostAsJsonAsync("/api/auth/login",
+            new LoginRequest(username, AuthApiFactory.TestPassword));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var payload = await response.Content.ReadFromJsonAsync<LoginResponse>();
+        Assert.NotNull(payload);
+        Assert.False(string.IsNullOrWhiteSpace(payload.AccessToken));
+        Assert.Equal("Bearer", payload.TokenType);
+        Assert.Equal(expectedRole, payload.User.Role);
+    }
+
+    [Theory]
+    [InlineData("requester", "wrong-password")]
+    [InlineData("unknown-user", AuthApiFactory.TestPassword)]
+    [InlineData("", "")]
+    public async Task Login_WithInvalidCredentials_Returns401ProblemDetails(string username, string password)
+    {
+        var response = await _client.PostAsJsonAsync("/api/auth/login",
+            new LoginRequest(username, password));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Me_WithoutToken_Returns401()
+    {
+        var response = await _client.GetAsync("/api/auth/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Me_WithValidToken_ReturnsCurrentUser()
+    {
+        var token = await LoginAndGetTokenAsync("requester");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var user = await response.Content.ReadFromJsonAsync<UserResponse>();
+        Assert.NotNull(user);
+        Assert.Equal("requester", user.Username);
+        Assert.Equal("Requester", user.Role);
+    }
+
+    [Fact]
+    public async Task AdminAccessCheck_AllowsAdministrator_AndForbidsOtherRoles()
+    {
+        var adminToken = await LoginAndGetTokenAsync("administrator");
+        using var adminReq = new HttpRequestMessage(HttpMethod.Get, "/api/admin/access-check");
+        adminReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var adminResp = await _client.SendAsync(adminReq);
+        Assert.Equal(HttpStatusCode.OK, adminResp.StatusCode);
+
+        foreach (var roleUser in new[] { "requester", "approver", "procurementofficer", "financeofficer" })
+        {
+            var token = await LoginAndGetTokenAsync(roleUser);
+            using var req = new HttpRequestMessage(HttpMethod.Get, "/api/admin/access-check");
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var resp = await _client.SendAsync(req);
+            Assert.Equal(HttpStatusCode.Forbidden, resp.StatusCode);
+        }
+    }
+
+    private async Task<string> LoginAndGetTokenAsync(string username)
+    {
+        var resp = await _client.PostAsJsonAsync("/api/auth/login",
+            new LoginRequest(username, AuthApiFactory.TestPassword));
+        resp.EnsureSuccessStatusCode();
+        var body = await resp.Content.ReadFromJsonAsync<LoginResponse>();
+        return body!.AccessToken;
+    }
+}

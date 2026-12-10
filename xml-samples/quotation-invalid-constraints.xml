@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MẪU XML SAI #2: Sai kiểu dữ liệu & vi phạm miền giá trị.
+  Các lỗi cố ý để kiểm chứng XSD:
+    1. <validUntil> sai định dạng xs:date ("25/12/2026" thay vì "YYYY-MM-DD").
+    2. <currency> là "vnd1" (vi phạm pattern [A-Z]{3}).
+    3. <quantity> là 0 (vi phạm xs:positiveInteger >= 1).
+    4. <unitPrice> âm -5000.00 (vi phạm PositiveMoneyType > 0).
+    5. <taxRate> là 120.00 (vi phạm 0..100).
+-->
+<quotation xmlns="urn:ssi03:quotation:v1">
+  <quotationCode>QT-2026-ERR-02</quotationCode>
+  <requestId>b75e6bf5-e8f4-4cbe-ac44-8debc631aef9</requestId>
+  <issuedDate>2026-12-10</issuedDate>
+  <validUntil>25/12/2026</validUntil>
+  <currency>vnd1</currency>
+
+  <supplier>
+    <code>NCC-VP02</code>
+    <name>Công ty Văn phòng phẩm Sao Mai</name>
+  </supplier>
+
+  <delivery>
+    <leadTimeDays>2</leadTimeDays>
+    <shippingFee>25000.00</shippingFee>
+  </delivery>
+
+  <lines>
+    <line>
+      <lineNumber>1</lineNumber>
+      <productName>Giấy A4 PaperOne 70gsm</productName>
+      <unit>Ram</unit>
+      <quantity>0</quantity>
+      <unitPrice>-5000.00</unitPrice>
+      <taxRate>120.00</taxRate>
+      <lineSubtotal>0.00</lineSubtotal>
+      <lineTaxAmount>0.00</lineTaxAmount>
+    </line>
+  </lines>
+
+  <summary>
+    <subtotal>0.00</subtotal>
+    <taxAmount>0.00</taxAmount>
+    <shippingFee>25000.00</shippingFee>
+    <grandTotal>25000.00</grandTotal>
+  </summary>
+</quotation>
