@@ -21,4 +21,5 @@ Ghi ngày, người thống nhất và lựa chọn cuối cùng. Không viết 
 ## Bản triển khai đề xuất, chờ nhóm xác nhận
 
 - 08/12/2026, Nam Anh: issue #1 dùng JWT Bearer và cấu hình tài khoản demo qua biến môi trường để có thể thử đăng nhập/phân quyền trước khi Kiên hoàn tất database. Mật khẩu chỉ lưu dưới dạng PBKDF2 hash. Đây là lớp tài khoản tạm cho bản đầu, chưa phải quyết định về nơi lưu người dùng lâu dài hoặc chức năng quản lý tài khoản.
+- 11/12/2026, Trang: issue #7 dựng frontend bằng React 19 + TypeScript, Vite và React Router; build ra file tĩnh cho Cloudflare Pages. Phiên đăng nhập lưu trong `sessionStorage`. Chờ nhóm xác nhận framework.
 - Tên trạng thái, ma trận quyền và endpoint nghiệp vụ đang ở dạng bản thảo tại `workflow-draft.md` và `api-contract.md`. Trang, Kiên và cả nhóm cần rà soát trước khi coi là hợp đồng chung.

@@ -15,6 +15,7 @@ secrets.json
 **/dist/
 **/.next/
 **/coverage/
+**/*.tsbuildinfo
 
 # Editors / OS
 .idea/
