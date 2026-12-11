@@ -2,8 +2,10 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using PurchaseRequests.Api;
+using PurchaseRequests.Api.Requests;
 
 if (args is ["hash-password"])
 {
@@ -30,6 +32,16 @@ auth.Validate();
 
 builder.Services.AddSingleton(auth);
 builder.Services.AddSingleton<UserStore>();
+var databaseConnection = builder.Configuration.GetConnectionString("PurchaseRequests");
+var sqliteDevelopment = builder.Environment.IsDevelopment() &&
+    string.Equals(builder.Configuration["Database:Provider"], "Sqlite", StringComparison.OrdinalIgnoreCase);
+if (!builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(databaseConnection))
+    throw new InvalidOperationException("ConnectionStrings:PurchaseRequests là bắt buộc ngoài Development.");
+builder.Services.AddDbContext<RequestDbContext>(options =>
+{
+    if (sqliteDevelopment) options.UseSqlite(databaseConnection ?? "Data Source=ssi03-dev.db");
+    else options.UseNpgsql(databaseConnection ?? "Host=127.0.0.1;Database=ssi03");
+});
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -72,6 +84,12 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.Administrator, policy => policy.RequireRole(Roles.Administrator));
 
 var app = builder.Build();
+
+if (sqliteDevelopment)
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<RequestDbContext>().Database.EnsureCreated();
+}
 
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 
@@ -123,6 +141,8 @@ app.MapGet("/api/auth/me", (ClaimsPrincipal principal) =>
 
 app.MapGet("/api/admin/access-check", () => Results.Ok(new { allowed = true }))
     .RequireAuthorization(Policies.Administrator);
+
+app.MapRequestEndpoints();
 
 app.Run();
 

@@ -9,6 +9,9 @@ secrets.json
 **/bin/
 **/obj/
 **/.vs/
+*.db
+*.db-shm
+*.db-wal
 
 # Frontend
 **/node_modules/
