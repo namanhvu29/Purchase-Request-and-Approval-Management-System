@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using PurchaseRequests.Api;
 using PurchaseRequests.Api.Requests;
+using PurchaseRequests.Api.Quotations;
 
 if (args is ["hash-password"])
 {
@@ -143,6 +144,7 @@ app.MapGet("/api/admin/access-check", () => Results.Ok(new { allowed = true }))
     .RequireAuthorization(Policies.Administrator);
 
 app.MapRequestEndpoints();
+app.MapQuotationEndpoints();
 
 app.Run();
 

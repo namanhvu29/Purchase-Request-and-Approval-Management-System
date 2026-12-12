@@ -22,6 +22,38 @@ namespace PurchaseRequests.Api.Requests.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.ApprovalLimit", b =>
+                {
+                    b.Property<string>("ApproverId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal>("MaximumAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("ApproverId");
+
+                    b.ToTable("approval_limits", (string)null);
+                });
+
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.MonthlyBudget", b =>
+                {
+                    b.Property<int>("MonthKey")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("MonthKey"));
+
+                    b.Property<decimal>("AvailableAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("MonthKey");
+
+                    b.ToTable("monthly_budgets", (string)null);
+                });
+
             modelBuilder.Entity("PurchaseRequests.Api.Requests.PurchaseRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -44,6 +76,9 @@ namespace PurchaseRequests.Api.Requests.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("SelectedQuotationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -63,6 +98,108 @@ namespace PurchaseRequests.Api.Requests.Migrations
                     b.HasIndex("Status", "CreatedAtUtc");
 
                     b.ToTable("purchase_requests", (string)null);
+                });
+
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.Quotation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<int>("LeadTimeDays")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("ShippingFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("TaxRate")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<DateOnly>("ValidUntil")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SupplierId");
+
+                    b.HasIndex("RequestId", "SupplierId")
+                        .IsUnique();
+
+                    b.ToTable("quotations", (string)null);
+                });
+
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.QuotationLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("QuotationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RequestLineId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestLineId");
+
+                    b.HasIndex("QuotationId", "RequestLineId")
+                        .IsUnique();
+
+                    b.ToTable("quotation_lines", (string)null);
+                });
+
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.QuoteFinancialCheck", b =>
+                {
+                    b.Property<Guid>("RequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("ApprovalLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("AvailableBudget")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("ConfirmedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ConfirmedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("QuotationId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("RequestId");
+
+                    b.HasIndex("QuotationId");
+
+                    b.ToTable("quote_financial_checks", (string)null);
                 });
 
             modelBuilder.Entity("PurchaseRequests.Api.Requests.RequestHistory", b =>
@@ -138,6 +275,75 @@ namespace PurchaseRequests.Api.Requests.Migrations
                     b.ToTable("request_lines", (string)null);
                 });
 
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.Supplier", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("ContactEmail")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("suppliers", (string)null);
+                });
+
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.Quotation", b =>
+                {
+                    b.HasOne("PurchaseRequests.Api.Requests.PurchaseRequest", null)
+                        .WithMany("Quotations")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PurchaseRequests.Api.Requests.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Supplier");
+                });
+
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.QuotationLine", b =>
+                {
+                    b.HasOne("PurchaseRequests.Api.Requests.Quotation", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("QuotationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PurchaseRequests.Api.Requests.RequestLine", null)
+                        .WithMany()
+                        .HasForeignKey("RequestLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.QuoteFinancialCheck", b =>
+                {
+                    b.HasOne("PurchaseRequests.Api.Requests.Quotation", null)
+                        .WithMany()
+                        .HasForeignKey("QuotationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PurchaseRequests.Api.Requests.RequestHistory", b =>
                 {
                     b.HasOne("PurchaseRequests.Api.Requests.PurchaseRequest", null)
@@ -160,6 +366,13 @@ namespace PurchaseRequests.Api.Requests.Migrations
                 {
                     b.Navigation("History");
 
+                    b.Navigation("Lines");
+
+                    b.Navigation("Quotations");
+                });
+
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.Quotation", b =>
+                {
                     b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618

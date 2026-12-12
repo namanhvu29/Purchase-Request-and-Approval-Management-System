@@ -96,3 +96,20 @@ Ví dụ `RequestDetail` dùng làm response cho tạo/xem/sửa/gửi/duyệt:
 Ví dụ `HistoryEvent`: `{"action":"Returned","fromStatus":"Submitted","toStatus":"Returned","actorId":"approver","reason":"Cần điều chỉnh số lượng","atUtc":"2026-12-08T09:00:00Z","version":2,"snapshotJson":"{...}"}`. `snapshotJson` là chuỗi JSON mô tả đề xuất sau hành động; lịch sử lưu cả việc sửa rồi gửi lại.
 
 **Các lựa chọn tạm cần nhóm xác nhận:** mọi người mang vai trò Approver có thể duyệt đề xuất không phải của mình; Approver lập đề xuất sẽ chưa có người duyệt thay thế trong bộ tài khoản demo; chỉ chủ đề xuất và Approver xem dữ liệu; `reason` ở cấp đề xuất; `version` trong JSON/query; xóa bản nháp theo kiểu ẩn; `RequesterId`/`ActorId` dùng username từ JWT. Sau bước này là nhà cung cấp/báo giá → ngân sách/xác nhận → PO → biên nhận/bàn giao → dashboard/xuất báo cáo.
+
+## Issue #4 — suppliers, quotations, and quotation approval (implementation draft)
+
+Procurement and Finance may read request lists, details, and history after need approval (`NeedApproved` or `QuoteApproved`) to work with the request lines. Requester access remains restricted to their own requests.
+
+- `GET /api/suppliers`: authenticated supplier list.
+- `POST /api/suppliers`: Procurement Officer creates a supplier. Body: `{ "code": "S1", "name": "Supplier One", "contactEmail": null }`.
+- `GET /api/requests/{requestId}/quotations`: lists quotations with calculated totals.
+- `POST /api/requests/{requestId}/quotations`: Procurement Officer adds one quotation while the request is `NeedApproved`. Body: `{ "supplierId": "<guid>", "currency": "VND", "validUntil": "2026-12-31", "leadTimeDays": 2, "shippingFee": 10000, "taxRate": 8, "lines": [{ "requestLineId": "<guid>", "unitPrice": 50000 }], "version": 3 }`. Each quotation must price every request line exactly once. One quotation per supplier; at most three per request.
+- `DELETE /api/requests/{requestId}/quotations/{quoteId}?version=3`: Procurement Officer removes a quotation in `NeedApproved` or `Returned`; invalidates the prior finance confirmation.
+- `GET /api/requests/{requestId}/quotations/compare`: calculated `subtotal`, `taxAmount`, `shippingFee`, `grandTotal`, and `leadTimeDays`; ordered by lowest grand total, then shortest delivery time.
+- `PUT /api/config/budgets/{yyyyMM}`: Administrator configures available monthly budget; body `{ "amount": 1000000 }`.
+- `PUT /api/config/approval-limits/{approverId}`: Administrator configures an Approver's monetary limit; same body.
+- `POST /api/requests/{requestId}/quotations/{quoteId}/financial-check`: Finance Officer confirms configured current-month budget and the need Approver's configured limit for the selected quotation; body `{ "version": 3 }`. Insufficient budget or excess limit returns HTTP 200 with status `Returned`, a reason, and an audit entry. This temporary interface must be reconciled with Kiên's DB-02 budget model before deployment.
+- `POST /api/requests/{requestId}/quotations/{quoteId}/approve`: the same Approver who approved need selects one quotation; body `{ "version": 4 }`. Requires two or three valid, unexpired quotations and finance confirmation. Moves the request to `QuoteApproved` and records the decision.
+
+All mutating endpoints require authentication and return a problem response for invalid input or business conflicts. The current implementation assumes VND only because currency conversion is not yet defined. The monthly budget amount is an available amount; reservation, deduction, and refund rules remain a DB-02 integration decision. XML import/export and XSD validation belong to QA-03 (#19), not this JSON API.
