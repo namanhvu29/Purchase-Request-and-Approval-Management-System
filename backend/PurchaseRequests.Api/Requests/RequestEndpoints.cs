@@ -28,7 +28,9 @@ public static class RequestEndpoints
     private static string Role(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.Role)!;
     private static bool CanView(PurchaseRequest item, ClaimsPrincipal user) =>
         item.RequesterId == Actor(user) ||
-        (Role(user) == Roles.Approver && item.Status != RequestStatus.Draft);
+        (Role(user) == Roles.Approver && item.Status != RequestStatus.Draft) ||
+        (Role(user) is Roles.ProcurementOfficer or Roles.FinanceOfficer) &&
+        (item.Status is RequestStatus.NeedApproved or RequestStatus.QuoteApproved);
     private static bool CanEdit(PurchaseRequest item, ClaimsPrincipal user) =>
         item.RequesterId == Actor(user) && item.Status is RequestStatus.Draft or RequestStatus.Returned;
     private static IResult Bad(string title) => Results.Problem(statusCode: 400, title: title);
@@ -48,9 +50,11 @@ public static class RequestEndpoints
             filter = parsed;
         }
         var actor = Actor(user);
-        var isApprover = Role(user) == Roles.Approver;
+        var role = Role(user);
         var query = db.Requests.AsNoTracking().Where(x => !x.IsDeleted &&
-            (x.RequesterId == actor || (isApprover && x.Status != RequestStatus.Draft)));
+            (x.RequesterId == actor || (role == Roles.Approver && x.Status != RequestStatus.Draft) ||
+             (role == Roles.ProcurementOfficer || role == Roles.FinanceOfficer) &&
+             (x.Status == RequestStatus.NeedApproved || x.Status == RequestStatus.QuoteApproved)));
         if (filter is not null) query = query.Where(x => x.Status == filter);
         var totalCount = await query.CountAsync();
         var items = await query.OrderByDescending(x => x.CreatedAtUtc).ThenBy(x => x.Id)

@@ -99,6 +99,8 @@ Ví dụ `HistoryEvent`: `{"action":"Returned","fromStatus":"Submitted","toStatu
 
 ## Issue #4 — suppliers, quotations, and quotation approval (implementation draft)
 
+Procurement and Finance may read request lists, details, and history after need approval (`NeedApproved` or `QuoteApproved`) to work with the request lines. Requester access remains restricted to their own requests.
+
 - `GET /api/suppliers`: authenticated supplier list.
 - `POST /api/suppliers`: Procurement Officer creates a supplier. Body: `{ "code": "S1", "name": "Supplier One", "contactEmail": null }`.
 - `GET /api/requests/{requestId}/quotations`: lists quotations with calculated totals.

@@ -40,6 +40,8 @@ public sealed class QuotationApiTests
         request = (await submitted.Content.ReadFromJsonAsync<RequestDetail>())!;
         var approved = await approver.PostAsJsonAsync($"/api/requests/{request.Id}/approve-need", new VersionRequest(request.Version));
         request = (await approved.Content.ReadFromJsonAsync<RequestDetail>())!;
+        Assert.Equal(HttpStatusCode.OK, (await procurement.GetAsync($"/api/requests/{request.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await finance.GetAsync($"/api/requests/{request.Id}")).StatusCode);
 
         var supplier1 = (await (await procurement.PostAsJsonAsync("/api/suppliers", new SupplierInput("S1", "Supplier One", null)))
             .Content.ReadFromJsonAsync<Supplier>())!;
