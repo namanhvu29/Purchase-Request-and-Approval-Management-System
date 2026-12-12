@@ -87,6 +87,20 @@ Mẫu cho mỗi mục:
 - **Kiểm chứng:** Tôi mở lại trang đăng nhập và khu vực Approver, thấy nội dung hiển thị bằng tiếng Anh, các biểu tượng trên menu rõ ràng và thanh tiêu đề có cùng màu nền với menu.
 - **Commit/PR:** `be9c361` trên nhánh `feat/issue-7-frontend-login`, PR #25 (gộp chung với khung frontend P-04).
 
+### P-06 — 12/12/2026 — Issue #8: trang danh sách đề xuất của Requester
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Giờ làm FE-02 nhé. Trước mắt bạn làm giúp t trang danh sách đề xuất cho Requester, giữ giao diện tiếng Anh như FE-01.
+- **Prompt tiếp theo:**
+  > Vai trò requester chỉ gửi được đề xuất cho approver về tiêu chí cần thiết thôi. Còn PO mới là người gửi đề xuất về phần giá cho approver. Nên phần Status chỉ cần những trạng thái là Draft, Submitted, Returned-Need Change, aprroved thôi
+
+  > đúng rồi, vẫn có phần rejected
+- **Ngữ cảnh đưa cho AI:** Ảnh chụp issue #8 [FE-02]; repo có `docs/api-contract.md` và API đề xuất của Nam Anh (`GET /api/requests`).
+- **Tóm tắt đầu ra:** Trang "My Requests" tại `/requester/requests`: bảng lý do, trạng thái (nhãn màu), ngày tạo, ngày cập nhật; lọc theo trạng thái; phân trang 20 dòng; nút "New Request" và "Refresh"; thông báo khi đang tải, lỗi (có nút thử lại) và khi chưa có đề xuất. Bộ lọc và số trang lưu trên URL. AI tạo dữ liệu mẫu qua API, kiểm tra trên trình duyệt và sửa lỗi bảng làm tràn ngang ở cửa sổ hẹp. Sau góp ý của Trang, bộ lọc của Requester chỉ còn Draft, Submitted, Returned – Need change, Approved, Rejected (trạng thái `NeedApproved` hiển thị là "Approved").
+- **Đánh giá:** Trang My Requests đã có các thông tin cần xem như lý do, trạng thái và ngày cập nhật. Tôi yêu cầu chỉnh bộ lọc để chỉ giữ năm trạng thái liên quan đến bước duyệt nhu cầu của Requester.
+- **Kiểm chứng:** Tôi tự đăng nhập bằng tài khoản Requester, mở trang My Requests và lần lượt chọn cả 5 trạng thái trong bộ lọc để xem danh sách hiển thị ra sao với từng trạng thái.
+- **Commit/PR:** `08679b2` trên nhánh `feat/issue-8-request-ui` (chưa mở PR).
+
 ## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
 
 <!-- Đề yêu cầu báo cáo có ít nhất 3 trường hợp cho cả nhóm. Ghi chi tiết để Mạnh lấy vào báo cáo. -->
@@ -94,7 +108,7 @@ Mẫu cho mỗi mục:
 | # | Prompt liên quan | AI gợi ý gì | Sai/chưa phù hợp ở đâu | Đã sửa thế nào | Commit |
 | --- | --- | --- | --- | --- | --- |
 | 1 | P-04, P-05 | Giao diện khung ban đầu (P-04): chữ tiếng Việt, tiêu đề "SSI-03 · Mua sắm văn phòng phẩm", tên tài khoản "Demo Approver", menu chỉ có chữ, tên vai trò không nổi bật. Khi chỉnh (P-05), AI đổi nền menu sang màu xanh xám `#e9eef7` | Học phần dùng tiếng Anh; tiêu đề nên là tên đề tài; chữ "Demo" thừa; giao diện quá đơn giản, menu khó nhận biết; màu menu AI chọn hơi tối so với chữ và thanh tiêu đề không cùng màu với menu | Yêu cầu AI: đổi toàn bộ giao diện sang tiếng Anh, tiêu đề thành "Purchase Request and Approval Management System", bỏ chữ "Demo", in đậm tên vai trò, thêm icon cho menu; làm nhạt màu menu sang `#f4f7fc` và cho thanh tiêu đề cùng màu; kiểm tra lại trên trình duyệt | `be9c361` |
-| 2 | | | | | |
+| 2 | P-06 | Bộ lọc trạng thái trang danh sách của Requester liệt kê mọi trạng thái backend có, gồm cả trạng thái bước báo giá ("Quotation approved") | Requester chỉ gửi đề xuất về nhu cầu cho Approver; phần giá do Procurement Officer gửi, nên trạng thái báo giá không thuộc màn hình của Requester | Yêu cầu AI chỉ giữ các trạng thái của bước duyệt nhu cầu: Draft, Submitted, Returned – Need change, Approved, Rejected; kiểm tra lại bộ lọc trên trình duyệt | `08679b2` |
 
 ## 4. Dòng thời gian
 
@@ -102,13 +116,14 @@ Mẫu cho mỗi mục:
 | --- | --- | --- |
 | 10/12 | Tổng hợp nhiệm vụ, lập khung minh chứng AI | P-01, P-02 |
 | 11/12 | Tóm tắt project; dựng khung frontend, đăng nhập, điều hướng theo vai trò (issue #7); đổi giao diện sang tiếng Anh; thêm icon menu | P-03, P-04, P-05 |
+| 12/12 | Trang danh sách đề xuất của Requester (issue #8) | P-06 |
 
 ## 5. Phần đóng góp: tự làm và AI hỗ trợ
 
 | Hạng mục | Tự làm | AI hỗ trợ | Ghi chú |
 | --- | --- | --- | --- |
 | Đăng nhập, bố cục, điều hướng | Tự kiểm tra trên trình duyệt với 5 vai trò, đăng nhập sai, truy cập khác quyền và phiên đăng nhập | Khung mã ban đầu (P-04), đổi sang tiếng Anh, icon và màu giao diện (P-05) | |
-| Danh sách / form / chi tiết đề xuất | | | |
+| Danh sách / form / chi tiết đề xuất | | Trang danh sách đề xuất (P-06) | |
 | Hàng chờ duyệt, lịch sử | | | |
 | Nhà cung cấp, báo giá, so sánh | | | |
 | PO, nhận hàng, bàn giao | | | |
