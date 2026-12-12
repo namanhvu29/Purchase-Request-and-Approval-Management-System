@@ -199,6 +199,11 @@ public static class RequestEndpoints
     private static async Task<IResult> Save(RequestDbContext db, PurchaseRequest item, string action,
         string actor, RequestStatus? fromStatus, string? reason = null, bool created = false, bool noContent = false)
     {
+        if (item.Status == RequestStatus.Returned && action is "ReasonEdited" or "LineAdded" or "LineEdited" or "LineDeleted")
+        {
+            var check = await db.QuoteFinancialChecks.FirstOrDefaultAsync(x => x.RequestId == item.Id);
+            if (check is not null) db.QuoteFinancialChecks.Remove(check);
+        }
         item.Version++;
         item.UpdatedAtUtc = DateTime.UtcNow;
         Record(db, item, action, actor, fromStatus, reason);

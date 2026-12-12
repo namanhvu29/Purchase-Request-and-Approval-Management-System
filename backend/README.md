@@ -58,3 +58,9 @@ unset SSI03_PASSWORD
 ```
 
 Không dùng `Auth__DemoPassword` ngoài Development. Nếu thiếu cấu hình bảo mật hoặc tài khoản, API từ chối khởi động. Nơi lưu và quản lý tài khoản lâu dài cần thống nhất với Kiên khi thiết kế database. Để frontend gọi API từ một origin khác, cấu hình `Cors__AllowedOrigins__0` bằng origin chính xác, ví dụ `https://example.pages.dev`.
+
+## Issue #4 quotation API
+
+Supplier, quotation, comparison, financial-check, and quotation-approval endpoints are documented in `../docs/api-contract.md`. Migration `SupplierQuotations` adds their tables. In local SQLite development, `EnsureCreated` creates the schema on a fresh database; an existing local database created before this change must be recreated or migrated separately. In PostgreSQL, apply EF migrations before using these endpoints.
+
+An Administrator must configure the current month's available budget and each Approver's limit. Finance then confirms a specific quotation; the same Approver who approved the need may approve that quotation only when two or three valid quotations exist. DB-02 integration with Kiên is still needed for the final budget model, reservation, and refund behavior. XML import/export and XSD validation are covered by QA-03.
