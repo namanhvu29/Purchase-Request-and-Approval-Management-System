@@ -21,6 +21,7 @@ Ghi ngày, người thống nhất và lựa chọn cuối cùng. Không viết 
 ## Bản triển khai đề xuất, chờ nhóm xác nhận
 
 - 08/12/2026, Nam Anh: issue #1 dùng JWT Bearer và cấu hình tài khoản demo qua biến môi trường để có thể thử đăng nhập/phân quyền trước khi Kiên hoàn tất database. Mật khẩu chỉ lưu dưới dạng PBKDF2 hash. Đây là lớp tài khoản tạm cho bản đầu, chưa phải quyết định về nơi lưu người dùng lâu dài hoặc chức năng quản lý tài khoản.
+- 11/12/2026, Trang: issue #7 dựng frontend bằng React 19 + TypeScript, Vite và React Router; build ra file tĩnh cho Cloudflare Pages. Phiên đăng nhập lưu trong `sessionStorage`. Chờ nhóm xác nhận framework.
 - Tên trạng thái, ma trận quyền và endpoint nghiệp vụ đang ở dạng bản thảo tại `workflow-draft.md` và `api-contract.md`. Trang, Kiên và cả nhóm cần rà soát trước khi coi là hợp đồng chung.
 - 11/12/2026, triển khai issue #3 trên nhánh riêng: EF Core với migration PostgreSQL cho `purchase_requests`, `request_lines`, `request_history`; SQLite chỉ dùng ở Development/test. Lưu username từ JWT làm ID người lập/người thao tác, xóa mềm bản nháp, dùng `version` chống ghi đè và lưu snapshot mỗi lần thay đổi. Đây là lựa chọn kỹ thuật tạm; Kiên cần rà soát với ERD/User/migration chung và Trang cần rà soát JSON.
 - Với một phòng ban và chưa có danh sách người duyệt được phân công, API #3 hiện cho mọi tài khoản Approver duyệt đề xuất ở `Submitted` nếu không phải đề xuất của chính mình. Cần nhóm xác nhận cách chỉ định quản lý trực tiếp và người duyệt thay thế trước khi coi quy tắc này là cuối cùng.
