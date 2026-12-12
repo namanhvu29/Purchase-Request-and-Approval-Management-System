@@ -66,7 +66,7 @@ Mẫu cho mỗi mục:
 - **Tóm tắt đầu ra:** Tạo `frontend/` (React 19, TypeScript, Vite, React Router): trang đăng nhập gọi `POST /api/auth/login`, lưu phiên trong `sessionStorage` và kiểm tra lại bằng `GET /api/auth/me`; mỗi vai trò có khu vực riêng (`/requester`, `/approver`, `/procurement`, `/finance`, `/admin`) với menu và màn hình giữ chỗ; vào khu vực vai trò khác bị chuyển tới trang 403; Vite proxy `/api` sang `localhost:5080`. Cập nhật `frontend/README.md`, `docs/decisions.md`, `README.md`.
 - **Đánh giá:** Claude làm luôn phần đăng nhập khi tôi mới yêu cầu dựng khung frontend. Sau khi tự thử, tôi giữ phần đăng nhập và điều hướng vì cả năm vai trò đều vào đúng khu vực. Tôi yêu cầu chỉnh giao diện ở P-05.
 - **Kiểm chứng:** Tôi tự mở frontend trên trình duyệt và đăng nhập lần lượt bằng 5 tài khoản demo. Cả 5 tài khoản đều vào đúng khu vực và thấy menu tương ứng với vai trò. Khi nhập sai mật khẩu, trang đăng nhập hiện thông báo lỗi. Khi dùng tài khoản Approver mở `/requester`, giao diện hiện trang `403`. Tải lại trang vẫn giữ phiên đăng nhập. Sau khi đăng xuất, mở lại trang yêu cầu đăng nhập đưa tôi về màn hình đăng nhập.
-- **Commit/PR:** `be9c361` trên nhánh `feat/issue-7-frontend-login` (gộp chung với phần chỉnh giao diện P-05).
+- **Commit/PR:** `be9c361` trên nhánh `feat/issue-7-frontend-login`, PR #25 (gộp chung với phần chỉnh giao diện P-05).
 
 ### P-05 — 11/12/2026 — Issue #7: chỉnh giao diện (tiếng Anh, icon menu, màu nền)
 - **Công cụ:** Claude Code (Claude Opus 5.5)
@@ -85,7 +85,7 @@ Mẫu cho mỗi mục:
   - Menu đổi sang nền xanh xám nhạt, vùng nội dung đổi sang nền trắng để hai vùng tách rõ. Trang nhận xét màu đó hơi tối so với chữ; AI đổi sang tông nhạt hơn và cho thanh tiêu đề dùng cùng màu với menu.
 - **Đánh giá:** Tôi giữ các thay đổi vì giao diện sau khi chỉnh đã đúng ý tôi.
 - **Kiểm chứng:** Tôi mở lại trang đăng nhập và khu vực Approver, thấy nội dung hiển thị bằng tiếng Anh, các biểu tượng trên menu rõ ràng và thanh tiêu đề có cùng màu nền với menu.
-- **Commit/PR:** `be9c361` trên nhánh `feat/issue-7-frontend-login` (gộp chung với khung frontend P-04).
+- **Commit/PR:** `be9c361` trên nhánh `feat/issue-7-frontend-login`, PR #25 (gộp chung với khung frontend P-04).
 
 ## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
 
