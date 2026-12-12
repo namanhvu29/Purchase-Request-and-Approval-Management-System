@@ -1,40 +1,17 @@
 import { FilePlus, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import {
   listRequests,
   type PagedResult,
-  type RequestStatus,
   type RequestSummary,
 } from '../../api/requests'
 import { StatusBadge } from '../../components/StatusBadge'
+import { formatDateTime } from '../../utils/format'
+import { isRequesterStatus, REQUESTER_LABELS, REQUESTER_STATUSES } from './requesterStatus'
 
 const PAGE_SIZE = 20
-
-// Requester chỉ gửi đề xuất về nhu cầu cho Approver; phần báo giá do Procurement Officer gửi.
-// Vì vậy bộ lọc chỉ có các trạng thái của bước duyệt nhu cầu.
-const REQUESTER_STATUSES = ['Draft', 'Submitted', 'Returned', 'NeedApproved', 'Rejected'] as const
-type RequesterStatus = (typeof REQUESTER_STATUSES)[number]
-
-const REQUESTER_LABELS: Partial<Record<RequestStatus, string>> = {
-  Draft: 'Draft',
-  Submitted: 'Submitted',
-  Returned: 'Returned – Need change',
-  NeedApproved: 'Approved',
-  Rejected: 'Rejected',
-}
-
-function isRequesterStatus(value: string): value is RequesterStatus {
-  return (REQUESTER_STATUSES as readonly string[]).includes(value)
-}
-
-const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-
-function formatDate(value: string): string {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : dateFormat.format(date)
-}
 
 type LoadState =
   | { kind: 'loading' }
@@ -49,6 +26,17 @@ export function MyRequestsPage() {
   const page = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1)
 
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
+  const location = useLocation()
+  const navigate = useNavigate()
+  // Thông báo một lần từ trang khác (ví dụ "Draft saved."); xóa khỏi history để reload không hiện lại.
+  const [notice] = useState<string | null>(
+    () => (location.state as { notice?: string } | null)?.notice ?? null,
+  )
+  useEffect(() => {
+    if ((location.state as { notice?: string } | null)?.notice) {
+      navigate(location.pathname + location.search, { replace: true, state: null })
+    }
+  }, [location, navigate])
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
@@ -93,6 +81,12 @@ export function MyRequestsPage() {
           New Request
         </Link>
       </div>
+
+      {notice && (
+        <div className="notice success" role="status">
+          <span>{notice}</span>
+        </div>
+      )}
 
       <div className="toolbar">
         <label className="inline-field">
@@ -149,23 +143,31 @@ export function MyRequestsPage() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th scope="col">Reason</th>
+                  <th scope="col">Request</th>
                   <th scope="col">Status</th>
-                  <th scope="col">Created</th>
                   <th scope="col">Last updated</th>
                 </tr>
               </thead>
               <tbody>
                 {state.data.items.map((item) => (
-                  <tr key={item.id}>
-                    <td className="reason-cell" title={item.reason}>
-                      {item.reason}
+                  <tr
+                    key={item.id}
+                    className="clickable-row"
+                    onClick={(e) => {
+                      // Bấm vào bất kỳ đâu trên dòng cũng mở chi tiết; link bên trong dùng cho bàn phím.
+                      if ((e.target as HTMLElement).closest('a')) return
+                      navigate(`/requester/requests/${item.id}`)
+                    }}
+                  >
+                    <td className="reason-cell">
+                      <Link to={`/requester/requests/${item.id}`} className="clamp-2" title={item.reason}>
+                        {item.reason}
+                      </Link>
                     </td>
                     <td>
                       <StatusBadge status={item.status} labels={REQUESTER_LABELS} />
                     </td>
-                    <td>{formatDate(item.createdAtUtc)}</td>
-                    <td>{formatDate(item.updatedAtUtc)}</td>
+                    <td>{formatDateTime(item.updatedAtUtc)}</td>
                   </tr>
                 ))}
               </tbody>

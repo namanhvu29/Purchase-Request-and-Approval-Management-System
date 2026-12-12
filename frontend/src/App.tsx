@@ -5,11 +5,23 @@ import { ROLE_AREAS, ROLES } from './auth/roles'
 import { AppLayout } from './layout/AppLayout'
 import { LoginPage } from './pages/LoginPage'
 import { MyRequestsPage } from './pages/requester/MyRequestsPage'
+import { NewRequestPage } from './pages/requester/NewRequestPage'
+import { RequestDetailPage } from './pages/requester/RequestDetailPage'
+import { EditRequestPage } from './pages/requester/EditRequestPage'
 import { ForbiddenPage, NotFoundPage, PlaceholderPage } from './pages/StatusPages'
 
 /** Màn hình đã làm, theo đường dẫn đầy đủ; mục menu chưa có ở đây hiển thị PlaceholderPage. */
 const PAGES: Record<string, ReactElement> = {
   '/requester/requests': <MyRequestsPage />,
+  '/requester/requests/new': <NewRequestPage />,
+}
+
+/** Màn hình không có trên menu (ví dụ trang chi tiết), theo đường dẫn gốc của vai trò. */
+const EXTRA_ROUTES: Record<string, { path: string; element: ReactElement }[]> = {
+  '/requester': [
+    { path: 'requests/:id', element: <RequestDetailPage /> },
+    { path: 'requests/:id/edit', element: <EditRequestPage /> },
+  ],
 }
 
 export function App() {
@@ -29,6 +41,9 @@ export function App() {
                 <Route key={item.path} path={item.path} element={
                     PAGES[`${area.basePath}/${item.path}`] ?? <PlaceholderPage title={item.label} />
                   } />
+              ))}
+              {(EXTRA_ROUTES[area.basePath] ?? []).map((route) => (
+                <Route key={route.path} path={route.path} element={route.element} />
               ))}
             </Route>
           </Route>
