@@ -96,7 +96,7 @@ Mẫu cho mỗi mục:
 - **Tóm tắt đầu ra:** Trang "My Requests": bảng đề xuất có lọc theo trạng thái và phân trang. Theo góp ý của Trang, bộ lọc chỉ giữ các trạng thái của bước duyệt nhu cầu.
 - **Đánh giá:** Trang My Requests đã có các thông tin cần xem như lý do, trạng thái và ngày cập nhật. Tôi yêu cầu chỉnh bộ lọc để chỉ giữ năm trạng thái liên quan đến bước duyệt nhu cầu của Requester.
 - **Kiểm chứng:** Tôi tự đăng nhập bằng tài khoản Requester, mở trang My Requests và lần lượt chọn cả 5 trạng thái trong bộ lọc để xem danh sách hiển thị ra sao với từng trạng thái.
-- **Commit/PR:** `08679b2` trên nhánh `feat/issue-8-request-ui`.
+- **Commit/PR:** `08679b2` trên nhánh `feat/issue-8-request-ui`, PR #27.
 
 ### P-07 — 12/12/2026 — Issue #8: form tạo đề xuất (New Request)
 - **Công cụ:** Claude Code (Claude Opus 5.5)
@@ -108,7 +108,7 @@ Mẫu cho mỗi mục:
 - **Tóm tắt đầu ra:** Form "New Request" (lý do mua, tên hàng, số lượng) có kiểm tra dữ liệu, nút "Save Draft" lưu bản nháp qua API. Theo góp ý của Trang, thêm nút "Submit" có hộp thoại xác nhận trước khi gửi.
 - **Đánh giá:** Tôi giữ nút Save Draft để người dùng có thể lưu và sửa tiếp. Tôi yêu cầu thêm nút Submit để người dùng gửi duyệt ngay từ form, kèm hộp thoại xác nhận để tránh gửi nhầm.
 - **Kiểm chứng:** Claude báo đã thử form trống, số lượng bằng 0 và lưu bản nháp có hai mặt hàng, rồi đối chiếu dữ liệu qua API. Ảnh chụp My Requests cho thấy thông báo “Request submitted for approval.” và đề xuất có trạng thái Submitted.
-- **Commit/PR:** `7dc75a9` trên nhánh `feat/issue-8-request-ui`.
+- **Commit/PR:** `7dc75a9` trên nhánh `feat/issue-8-request-ui`, PR #27.
 
 ### P-08 — 12/12/2026 — Issue #8: rút gọn bảng My Requests, trang chi tiết đề xuất
 - **Công cụ:** Claude Code (Claude Opus 5.5)
@@ -118,7 +118,7 @@ Mẫu cho mỗi mục:
 - **Tóm tắt đầu ra:** Bảng My Requests còn 3 cột, lý do tối đa 2 dòng; bấm vào một dòng mở trang chi tiết gồm lý do đầy đủ, mặt hàng, lịch sử xử lý và ghi chú của Approver.
 - **Đánh giá:** Tôi yêu cầu rút bảng My Requests còn ba cột Request, Status và Last updated để dễ đọc. Lý do mua chỉ hiện tối đa hai dòng trên bảng. Khi cần xem đầy đủ, người dùng có thể mở đề xuất để xem lý do, mặt hàng và số lượng.
 - **Kiểm chứng:** Claude báo đã kiểm tra trên trình duyệt rằng lý do dài được rút còn hai dòng và bấm vào dòng sẽ mở đúng trang chi tiết. Claude cũng đã thử mở một đề xuất bị trả lại và thấy ghi chú của Approver cùng lịch sử xử lý.
-- **Commit/PR:** `7dc75a9` trên nhánh `feat/issue-8-request-ui`.
+- **Commit/PR:** `7dc75a9` trên nhánh `feat/issue-8-request-ui`, PR #27.
 
 ### P-09 — 12/12/2026 — Issue #8: thao tác trên trang chi tiết theo trạng thái
 - **Công cụ:** Claude Code (Claude Opus 5.5)
@@ -132,7 +132,19 @@ Mẫu cho mỗi mục:
 - **Tóm tắt đầu ra:** Trang chi tiết hiện khung thao tác theo trạng thái: Draft có nút sửa tiếp và nút xóa bản nháp (nút xóa thêm theo góp ý của Trang); Returned mở form để sửa và gửi lại; Submitted và Rejected chỉ xem; Approved hiện tiến độ xử lý.
 - **Đánh giá:** Tôi yêu cầu trang chi tiết hiển thị thao tác phù hợp với từng trạng thái để Requester biết mình có thể làm gì tiếp theo. Với bản nháp, tôi đề nghị đặt nút Delete cạnh Continue editing để có thể xóa ngay trên trang chi tiết.
 - **Kiểm chứng:** Tôi tự đăng nhập bằng tài khoản Requester và kiểm tra trang chi tiết ở cả năm trạng thái. Với Draft, tôi thử sửa tiếp, gửi duyệt và xóa bản nháp. Với Returned, tôi thử sửa rồi gửi lại. Với Submitted và Rejected, tôi kiểm tra trang chỉ cho xem. Với Approved, tôi kiểm tra phần tiến độ xử lý.
-- **Commit/PR:** `7dc75a9` trên nhánh `feat/issue-8-request-ui`.
+- **Commit/PR:** `7dc75a9` trên nhánh `feat/issue-8-request-ui`, PR #27.
+
+### P-10 — 12/12/2026 — Issue #8: hàng chờ duyệt nhu cầu của Approver
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Giờ làm hàng chờ duyệt cho Approver nhé
+- **Prompt tiếp theo:**
+  > phần status này cần gì phải chia ra là need approved và quotation vì trên menu đã chia sẵn ra 2 mục rồi?
+- **Ngữ cảnh đưa cho AI:** Các trang của Requester đã làm (P-06 đến P-09); API duyệt, trả lại, từ chối của Nam Anh.
+- **Tóm tắt đầu ra:** Trang "Need Approval Queue" liệt kê đề xuất chờ duyệt (lọc được để xem lại đề xuất đã quyết định); trang duyệt có nút Approve, Return, Reject, đều hỏi xác nhận, Return và Reject bắt buộc ghi lý do; Approver không duyệt được đề xuất của chính mình. Theo góp ý của Trang, bộ lọc bỏ trạng thái báo giá vì menu đã có mục Quotation Approval Queue riêng.
+- **Đánh giá:** Tôi giữ phần hàng chờ và trang duyệt vì cả ba thao tác duyệt, trả lại và từ chối đều chạy đúng khi tôi tự thử. Lý do giúp Requester hiểu quyết định của Approver. Riêng với đề xuất bị trả lại, ghi chú giúp Requester biết cần sửa gì trước khi gửi lại.
+- **Kiểm chứng:** Tôi tự thử luồng giữa Requester và Approver trên trình duyệt. Đề xuất đã gửi xuất hiện trong hàng chờ và mở đúng thông tin. Tôi thử duyệt, trả lại và từ chối trên các đề xuất riêng. Khi trả lại hoặc từ chối, giao diện yêu cầu nhập lý do. Sau khi xác nhận, đề xuất rời hàng chờ và phía Requester hiển thị đúng trạng thái, lý do và lịch sử xử lý. Tôi cũng thử sửa và gửi lại đề xuất bị trả về, thấy đề xuất xuất hiện lại trong hàng chờ. Approver không thể ra quyết định với đề xuất do chính mình tạo.
+- **Commit/PR:** `5658102` trên nhánh `feat/issue-8-request-ui`, PR #27.
 
 ## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
 
@@ -145,6 +157,7 @@ Mẫu cho mỗi mục:
 | 3 | P-07 | Form New Request chỉ có nút "Save Draft"; muốn gửi duyệt phải lưu nháp rồi gửi ở bước khác | Người dùng thường muốn gửi luôn sau khi điền xong; gửi đi thì không tự sửa được nên cần hỏi lại trước | Yêu cầu AI thêm nút "Submit" và hộp thoại "Submit this request?" hỏi xác nhận trước khi gửi; kiểm tra bấm Cancel không tạo gì, xác nhận thì đề xuất chuyển sang Submitted | `7dc75a9` |
 | 4 | P-06, P-08 | Bảng My Requests có 4 cột (lý do, trạng thái, ngày tạo, ngày cập nhật), hiện toàn bộ lý do, không xem được chi tiết một đề xuất | Bảng dài và rối khi lý do dài; không xem được mặt hàng và lịch sử xử lý | Yêu cầu AI chỉ giữ 3 cột Request, Status, Last updated, lý do tối đa 2 dòng, bấm vào dòng mở trang chi tiết đầy đủ; kiểm tra trên trình duyệt | `7dc75a9` |
 | 5 | P-08, P-09 | Trang chi tiết chỉ để xem, giống nhau cho mọi trạng thái | Requester cần sửa tiếp/gửi/xóa bản nháp và sửa đề xuất bị trả lại để gửi lại; các trạng thái khác chỉ xem | Yêu cầu AI hiện thao tác theo trạng thái (Draft, Returned được sửa; Submitted, Approved, Rejected chỉ xem; Approved có tiến độ); kiểm tra từng trạng thái trên trình duyệt | `7dc75a9` |
+| 6 | P-10 | Bộ lọc của Need Approval Queue có cả "Need approved" và "Quotation approved" | Menu đã tách Need Approval Queue và Quotation Approval Queue, nên trạng thái báo giá ở đây là thừa | Yêu cầu AI chỉ giữ Waiting for approval, Approved, Returned, Rejected; kiểm tra lại bộ lọc trên trình duyệt | `5658102` |
 
 ## 4. Dòng thời gian
 
@@ -152,7 +165,7 @@ Mẫu cho mỗi mục:
 | --- | --- | --- |
 | 10/12 | Tổng hợp nhiệm vụ, lập khung minh chứng AI | P-01, P-02 |
 | 11/12 | Tóm tắt project; dựng khung frontend, đăng nhập, điều hướng theo vai trò (issue #7); đổi giao diện sang tiếng Anh; thêm icon menu | P-03, P-04, P-05 |
-| 12/12 | Trang danh sách, form tạo/sửa và trang chi tiết đề xuất của Requester (issue #8) | P-06, P-07, P-08, P-09 |
+| 12/12 | Các trang đề xuất của Requester; hàng chờ duyệt của Approver (issue #8) | P-06, P-07, P-08, P-09, P-10 |
 
 ## 5. Phần đóng góp: tự làm và AI hỗ trợ
 
@@ -160,7 +173,7 @@ Mẫu cho mỗi mục:
 | --- | --- | --- | --- |
 | Đăng nhập, bố cục, điều hướng | Tự kiểm tra trên trình duyệt với 5 vai trò, đăng nhập sai, truy cập khác quyền và phiên đăng nhập | Khung mã ban đầu (P-04), đổi sang tiếng Anh, icon và màu giao diện (P-05) | |
 | Danh sách / form / chi tiết đề xuất | | Trang danh sách đề xuất (P-06), form tạo đề xuất (P-07), trang chi tiết (P-08) | |
-| Hàng chờ duyệt, lịch sử | | | |
+| Hàng chờ duyệt, lịch sử | | Hàng chờ và trang duyệt của Approver (P-10); lịch sử xử lý (P-08) | |
 | Nhà cung cấp, báo giá, so sánh | | | |
 | PO, nhận hàng, bàn giao | | | |
 | Dashboard (KPI, bảng, biểu đồ, lọc) | | | |
