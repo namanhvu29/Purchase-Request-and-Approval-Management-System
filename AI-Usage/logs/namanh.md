@@ -1,5 +1,74 @@
-# Nhật ký AI-Usage — Vũ Nam Anh (Backend)
+# AI usage evidence — Vũ Nam Anh (Backend)
 
-| Ngày | Issue | Prompt tóm tắt (không chứa bí mật) | Gợi ý chính của AI | Đánh giá & Kiểm chứng của con người | Commit |
-| --- | --- | --- | --- | --- | --- |
-| 08–09/12 | `#1` (`BE-01`) | *(Nam Anh bổ sung tóm tắt prompt dựng auth/contract)* | *(Tóm tắt gợi ý)* | Đã chạy `dotnet build` (0 lỗi, 0 cảnh báo), test HTTP 5 vai trò, `/api/auth/me`, 401/403 | `f449861`, `b96d186`, `1e2c49c` |
+This log was reconstructed on 12/12/2026 from the available conversation and Git history. Quoted prompts below are verbatim user messages. Where the original issue text, full AI response, or command output is unavailable, the entry says so. Do not treat these summaries as a complete transcript. No password, token, signing key, or connection string is recorded here.
+
+## 1. Tool and scope
+
+| Tool | Model | Use | Period |
+| --- | --- | --- | --- |
+| ChatGPT / Codex (API workspace) | GPT-6 in this session; model used in earlier sessions is not independently verifiable | Plan and implement backend issues #1 and #3; explain and review the results | 08–12/12/2026 |
+
+## 2. Prompt log
+
+### N-01 — 08–09/12/2026 — Issue #1: authentication and role policies
+
+- **Verbatim prompts from the conversation:**
+  > thực hiện issue #1 đi, tạo nhánh riêng nhé
+
+  > giải thích những gì bạn đã làm
+
+  > giờ tôi muốn tự kiểm tra lại các thứ bạn làm thì làm thế nòa
+- **Context:** Project brief, repository documents, and issue #1. The issue's full text and complete AI response are not retained in this log.
+- **AI-assisted output evidenced by Git:** ASP.NET Core API scaffold, JWT login, five role policies, `/api/auth/me`, an administrator access-check endpoint, health/OpenAPI endpoints, local demo-account configuration, and API documentation. The work was committed on a separate branch and merged through PR #22.
+- **Human review and verification evidenced in the conversation:** Nam Anh ran the API and received HTTP 200 from `/health` and `/openapi/v1.json`. A login using a placeholder password returned 401; a subsequent login using the configured demo password returned 200 and a bearer token. The token itself is deliberately omitted. The earlier log records a successful .NET build and five-role HTTP checks; their raw output is unavailable here, so those are prior recorded claims rather than newly rerun checks.
+- **Evaluation:** The API met the issue's authentication foundation. Nam Anh checked behavior locally and requested explanations and test instructions. The request and approval flow was addressed later in issue #3.
+- **Commits / PR:** `f449861` (API), `b96d186` (contract), merge `1e2c49c` (PR #22).
+
+### N-02 — 09/12/2026 — Issue #1: build environment and manual login check
+
+- **Verbatim prompts from the conversation:**
+  > cái code build ở trên có nghĩa là gì
+
+  > giờ tôi muốn kết thúc quá trình kiểm tra thì làm gì
+- **Context:** Nam Anh's terminal showed `NETSDK1045`: the installed .NET SDK 8 could not build a project targeting .NET 10. Later terminal output showed the API running and the HTTP checks described in N-01.
+- **AI output:** Explained what `dotnet build` checks, why SDK 10 is needed, and how to stop the locally running process after verification. The full replies are not retained here.
+- **Evaluation and human verification:** Nam Anh supplied actual terminal results, distinguishing the SDK mismatch from an API defect. The 200/401/200 HTTP responses support the local endpoint assessment. This entry does not claim a successful build on the SDK 8 installation.
+- **Commit / PR:** No separate commit; same issue #1 implementation as N-01.
+
+### N-03 — 11–12/12/2026 — Issue #3: request and need-approval flow
+
+- **Verbatim prompts from the conversation:**
+  > phân tích các nhiệm vụ trong issue #3
+
+  > hãy lên kế hoạch thực thi issue #3 thật chi tiết cho tôi
+
+  > hãy thực hiện issue #3 này theo kế hoạch bạn đã đề ra
+- **Context:** Project brief, API contract, existing issue #1 authentication, and issue #3. The full AI analysis/plan and original issue text are not retained here.
+- **AI-assisted output evidenced by Git:** Request persistence with EF Core and an initial migration; endpoints for request creation, editing, line items, submission, return, rejection, need approval, history, and listing; authorization and version checks; integration tests and updated API/workflow documentation. The work was merged through PR #24.
+- **Evaluation and human verification:** Commit `7568f62` includes API tests for state transitions, role/ownership restrictions, invalid input, draft visibility, and history. Their presence is verifiable in Git. This log does not claim that Nam Anh manually reran every test or reviewed every line of the PR; that evidence is unavailable. The merge confirms acceptance into `main`, not independent proof of every behavior.
+- **Commit / PR:** `7568f62`, merge `9de3d84` (PR #24).
+
+## 3. Corrections and rejected suggestions
+
+No specific rejected AI suggestion by Nam Anh for issues #1 or #3 is documented in the retained conversation or commits. The SDK mismatch and placeholder-password login were verification findings, not evidence that AI proposed an incorrect design. They must not be counted as the assignment's three corrected/rejected AI suggestions. See `../03-ai-corrections.md` for team cases with identifiable evidence.
+
+## 4. Timeline and contribution
+
+| Date | Work | AI assistance | Human evidence |
+| --- | --- | --- | --- |
+| 08–09/12 | Issue #1 authentication and contract | Code, documentation, explanations, test instructions | HTTP responses supplied by Nam Anh; PR #22 merged |
+| 11–12/12 | Issue #3 request/approval flow | Analysis, plan, code, tests, documentation | Git commit and PR #24 merged; no separate manual test log retained |
+
+Nam Anh selected and authorized the issues, requested a separate branch for #1, ran local HTTP checks, and decided to merge #1. AI assisted with implementation and documentation. For #3, the available record establishes Nam Anh's request to analyze, plan, and implement, and the merged code. Any additional manual review should be added by Nam Anh only if performed.
+
+## 5. Reflection
+
+AI accelerated the API scaffold and request-flow implementation. The useful control points were the actual HTTP responses for issue #1 and the automated tests and reviewable commits for issue #3. The record is incomplete: the original issue wording, full AI responses, and a separate human test transcript for #3 are not preserved here. Future work should log prompts, output assessments, manual checks, and any rejected suggestions at the time they occur.
+
+### N-04 — 12/12/2026 — Issue #4: supplier and quotation APIs
+
+- **Verbatim prompt:** "oke thống nhất vậy nhé, giờ hãy thực hiện issue #4 theo kế hoạch bạn đã phân tích"
+- **Follow-up decision from Nam Anh:** Return the request when budget is insufficient or the limit is exceeded; when totals tie, prefer shorter delivery time.
+- **AI-assisted output:** Supplier and quotation models, JSON APIs, comparison calculation, configurable budget/limit gate, migration, tests, and API documentation on branch `feat/issue-4-suppliers-quotations`.
+- **Evaluation and verification:** Built with .NET 10 (zero errors/warnings). The test suite passed 20/20 after the first quotation API test was added. Final verification and peer review should be recorded after the branch is ready. Budget integration with Kiên remains an explicit dependency.
+- **Correction status:** The earlier one-quotation exception discussed in planning was a *hypothetical exercise*, not an actual AI suggestion in this implementation. Do not count it as C3. No verified third correction case is claimed here.
