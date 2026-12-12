@@ -1,9 +1,16 @@
+import type { ReactElement } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { HomeRedirect, RequireRole } from './auth/RequireRole'
 import { ROLE_AREAS, ROLES } from './auth/roles'
 import { AppLayout } from './layout/AppLayout'
 import { LoginPage } from './pages/LoginPage'
+import { MyRequestsPage } from './pages/requester/MyRequestsPage'
 import { ForbiddenPage, NotFoundPage, PlaceholderPage } from './pages/StatusPages'
+
+/** Màn hình đã làm, theo đường dẫn đầy đủ; mục menu chưa có ở đây hiển thị PlaceholderPage. */
+const PAGES: Record<string, ReactElement> = {
+  '/requester/requests': <MyRequestsPage />,
+}
 
 export function App() {
   return (
@@ -19,7 +26,9 @@ export function App() {
             <Route element={<AppLayout />}>
               <Route index element={<Navigate to={area.nav[0].path} replace />} />
               {area.nav.map((item) => (
-                <Route key={item.path} path={item.path} element={<PlaceholderPage title={item.label} />} />
+                <Route key={item.path} path={item.path} element={
+                    PAGES[`${area.basePath}/${item.path}`] ?? <PlaceholderPage title={item.label} />
+                  } />
               ))}
             </Route>
           </Route>
