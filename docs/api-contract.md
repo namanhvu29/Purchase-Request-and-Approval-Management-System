@@ -1,6 +1,6 @@
 # Hợp đồng API — bản đầu cho issue #1
 
-**Trạng thái:** Nam Anh soạn bản đầu ngày 08/12/2026. Trang và Kiên cần rà soát trước khi dùng làm hợp đồng chung cho màn hình và database. Phần đăng nhập bên dưới đã có mã chạy; các endpoint đề xuất ở cuối file chưa tồn tại.
+**Trạng thái:** Nam Anh cập nhật ngày 11/12/2026. Endpoint đăng nhập và các endpoint đề xuất/duyệt nhu cầu bên dưới đã có mã chạy. Trang và Kiên cần rà soát schema, quyền xem và định danh người dùng trước khi coi đây là hợp đồng chung cuối cùng.
 
 ## Quy ước đang triển khai
 
@@ -54,9 +54,9 @@ Vai trò: chỉ `Administrator`. Endpoint kiểm tra chính sách phân quyền 
 
 Endpoint kiểm tra tiến trình API, công khai; response `200`: `{"status":"ok"}`. Chưa kiểm tra kết nối database.
 
-## Bản đề xuất hợp đồng cho đề xuất và duyệt nhu cầu — chưa triển khai
+## Đề xuất và duyệt nhu cầu — đã triển khai
 
-Trang và Kiên cần rà soát JSON và khả năng lưu trữ trước khi Nam Anh viết API nghiệp vụ. Tên trạng thái tham chiếu `workflow-draft.md`. Mỗi đề xuất có `reason` và ít nhất một dòng hàng khi gửi. `productName` là tên hàng văn phòng phẩm nhập bởi nhân viên; không có giá dự kiến.
+Tên trạng thái tham chiếu `workflow-draft.md`. Mỗi đề xuất có `reason` và ít nhất một dòng hàng khi gửi. `productName` là tên hàng văn phòng phẩm nhập bởi nhân viên; không có giá dự kiến. Dữ liệu lưu bằng EF Core/PostgreSQL; SQLite chỉ dùng khi phát triển/kiểm thử.
 
 Ví dụ `RequestDetail` dùng làm response cho tạo/xem/sửa/gửi/duyệt:
 
@@ -79,20 +79,20 @@ Ví dụ `RequestDetail` dùng làm response cho tạo/xem/sửa/gửi/duyệt:
 
 | Phương thức/đường dẫn | Quyền dự kiến | Request | Response thành công | Trạng thái trước → sau |
 | --- | --- | --- | --- | --- |
-| `GET /api/requests?page=1&pageSize=20&status=Draft` | Người đăng nhập, lọc theo quyền xem cần chốt | Query; không có body | `200` danh sách `items` tóm tắt, `page`, `pageSize`, `totalCount` | Không đổi |
-| `POST /api/requests` | Nhân viên lập đề xuất | `{"reason":"Bổ sung vật tư làm việc tháng 12"}` | `201` `RequestDetail`, header `Location` | Tạo `Draft` |
-| `GET /api/requests/{id}` | Quyền xem cần chốt | Không có body | `200` `RequestDetail` | Không đổi |
+| `GET /api/requests?page=1&pageSize=20&status=Draft` | Chủ đề xuất thấy của mình; Approver thấy đề xuất không còn là nháp | Query; không có body | `200` danh sách `items` tóm tắt, `page`, `pageSize`, `totalCount` | Không đổi |
+| `POST /api/requests` | Requester, Approver, Procurement, Finance | `{"reason":"Bổ sung vật tư làm việc tháng 12"}` | `201` `RequestDetail`, header `Location` | Tạo `Draft` |
+| `GET /api/requests/{id}` | Chủ đề xuất; Approver nếu không còn là nháp | Không có body | `200` `RequestDetail` | Không đổi |
 | `PATCH /api/requests/{id}` | Chủ đề xuất | `{"reason":"Lý do đã sửa","version":1}` | `200` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
-| `DELETE /api/requests/{id}` | Chủ đề xuất | Không có body | `204` | Chỉ xóa `Draft` |
+| `DELETE /api/requests/{id}?version=1` | Chủ đề xuất | `version` trong query; không có body | `204` | Chỉ ẩn `Draft`, giữ lịch sử trong DB |
 | `POST /api/requests/{id}/lines` | Chủ đề xuất | `{"productName":"Giấy A4","quantity":5,"version":1}` | `201` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
 | `PATCH /api/requests/{id}/lines/{lineId}` | Chủ đề xuất | `{"productName":"Giấy A4","quantity":6,"version":2}` | `200` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
-| `DELETE /api/requests/{id}/lines/{lineId}` | Chủ đề xuất | `{"version":3}` | `200` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
+| `DELETE /api/requests/{id}/lines/{lineId}?version=3` | Chủ đề xuất | `version` trong query; không có body | `200` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
 | `POST /api/requests/{id}/submit` | Chủ đề xuất | `{"version":4}` | `200` `RequestDetail` | `Draft`/`Returned` → `Submitted` |
-| `POST /api/requests/{id}/approve-need` | Approver được phân công, không tự duyệt | `{"version":5}` | `200` `RequestDetail` | `Submitted` → `NeedApproved` |
-| `POST /api/requests/{id}/return` | Approver được phân công, không tự duyệt | `{"reason":"Cần điều chỉnh số lượng","version":5}` | `200` `RequestDetail` | `Submitted` → `Returned` |
-| `POST /api/requests/{id}/reject` | Approver được phân công, không tự duyệt | `{"reason":"Không cần mua","version":5}` | `200` `RequestDetail` | `Submitted` → `Rejected` |
-| `GET /api/requests/{id}/history` | Quyền xem cần chốt | Không có body | `200` mảng `HistoryEvent` | Không đổi |
+| `POST /api/requests/{id}/approve-need` | Approver khác người lập | `{"version":5}` | `200` `RequestDetail` | `Submitted` → `NeedApproved` |
+| `POST /api/requests/{id}/return` | Approver khác người lập | `{"reason":"Cần điều chỉnh số lượng","version":5}` | `200` `RequestDetail` | `Submitted` → `Returned` |
+| `POST /api/requests/{id}/reject` | Approver khác người lập | `{"reason":"Không cần mua","version":5}` | `200` `RequestDetail` | `Submitted` → `Rejected` |
+| `GET /api/requests/{id}/history` | Chủ đề xuất; Approver nếu không còn là nháp | Không có body | `200` mảng `HistoryEvent` | Không đổi |
 
-Ví dụ `HistoryEvent`: `{"fromStatus":"Submitted","toStatus":"Returned","actorId":"approver","reason":"Cần điều chỉnh số lượng","atUtc":"2026-12-08T09:00:00Z","version":2}`. Lịch sử cần lưu cả việc sửa rồi gửi lại; schema lưu phiên bản chi tiết sẽ phối hợp Kiên thiết kế.
+Ví dụ `HistoryEvent`: `{"action":"Returned","fromStatus":"Submitted","toStatus":"Returned","actorId":"approver","reason":"Cần điều chỉnh số lượng","atUtc":"2026-12-08T09:00:00Z","version":2,"snapshotJson":"{...}"}`. `snapshotJson` là chuỗi JSON mô tả đề xuất sau hành động; lịch sử lưu cả việc sửa rồi gửi lại.
 
-**Điểm cần xác nhận trước khi triển khai:** quyền xem và người duyệt được phân công; cách gắn vai trò Requester cho nhân viên đang mang vai trò khác; tách `reason` ở cấp đề xuất hay dòng hàng; cơ chế `version`/HTTP `ETag`; xóa bản nháp vật lý hay mềm; tên trạng thái; cấu trúc lỗi `409`. Sau bước này là nhà cung cấp/báo giá → ngân sách/xác nhận → PO → biên nhận/bàn giao → dashboard/xuất báo cáo. Không coi các endpoint trong phần này là API đã tồn tại.
+**Các lựa chọn tạm cần nhóm xác nhận:** mọi người mang vai trò Approver có thể duyệt đề xuất không phải của mình; Approver lập đề xuất sẽ chưa có người duyệt thay thế trong bộ tài khoản demo; chỉ chủ đề xuất và Approver xem dữ liệu; `reason` ở cấp đề xuất; `version` trong JSON/query; xóa bản nháp theo kiểu ẩn; `RequesterId`/`ActorId` dùng username từ JWT. Sau bước này là nhà cung cấp/báo giá → ngân sách/xác nhận → PO → biên nhận/bàn giao → dashboard/xuất báo cáo.

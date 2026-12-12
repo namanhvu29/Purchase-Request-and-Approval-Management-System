@@ -1,6 +1,6 @@
 # Backend SSI-03
 
-ASP.NET Core 10 Web API cho issue #1 nằm trong `PurchaseRequests.Api/`. Hiện có đăng nhập, JWT Bearer, năm chính sách vai trò, endpoint kiểm tra quyền Administrator, health và OpenAPI JSON. Các API đề xuất/duyệt/PO chưa triển khai.
+ASP.NET Core 10 Web API nằm trong `PurchaseRequests.Api/`. API có đăng nhập JWT Bearer, năm chính sách vai trò, đề xuất/dòng hàng/duyệt nhu cầu, lịch sử, health và OpenAPI JSON. API báo giá, PO và báo cáo chưa triển khai.
 
 ## Chạy tại máy cá nhân
 
@@ -14,10 +14,12 @@ export Auth__Audience=ssi03-web
 export Auth__SigningKey="$(openssl rand -hex 32)"
 read -rs -p 'Mật khẩu demo: ' Auth__DemoPassword; echo
 export Auth__DemoPassword
+export Database__Provider=Sqlite
+export ConnectionStrings__PurchaseRequests='Data Source=ssi03-dev.db'
 dotnet run --project backend/PurchaseRequests.Api --no-launch-profile
 ```
 
-Trong môi trường Development, nếu không có `Auth:Users`, API tạo năm tài khoản demo từ `Auth__DemoPassword`: `requester`, `approver`, `procurementofficer`, `financeofficer`, `administrator`. Mỗi tài khoản có vai trò tương ứng; chỉ dùng cơ chế này để phát triển tại máy cá nhân. Không commit mật khẩu hoặc signing key.
+Trong môi trường Development, nếu không có `Auth:Users`, API tạo năm tài khoản demo từ `Auth__DemoPassword`: `requester`, `approver`, `procurementofficer`, `financeofficer`, `administrator`. Mỗi tài khoản có vai trò tương ứng. `Database__Provider=Sqlite` chỉ dành cho phát triển/kiểm thử cục bộ; database được tạo khi khởi động. Không commit mật khẩu hoặc signing key.
 
 ```bash
 curl -sS -X POST http://localhost:5080/api/auth/login \
@@ -26,6 +28,24 @@ curl -sS -X POST http://localhost:5080/api/auth/login \
 ```
 
 `GET /openapi/v1.json` chỉ mở trong Development. `GET /health` kiểm tra API còn chạy, chưa kiểm tra database. Hợp đồng chi tiết: `../docs/api-contract.md`.
+
+## PostgreSQL và migration
+
+Ngoài Development, API bắt buộc cấu hình `ConnectionStrings__PurchaseRequests` bằng connection string PostgreSQL và cần áp dụng migration trước khi gọi các endpoint đề xuất. Migration `InitialRequests` tạo ba bảng `purchase_requests`, `request_lines`, `request_history`. Không tự chạy migration trên mỗi lần khởi động API.
+
+```bash
+dotnet tool install --global dotnet-ef --version 10.0.15
+export ConnectionStrings__PurchaseRequests='Host=...;Database=...;Username=...;Password=...'
+dotnet ef database update --project backend/PurchaseRequests.Api --context RequestDbContext
+```
+
+Giữ connection string trong biến môi trường hoặc secret manager, không commit vào Git. API hiện dùng tên đăng nhập trong JWT làm `RequesterId`/`ActorId`; Kiên cần đối chiếu điểm này với thiết kế bảng `User` trước khi tích hợp migration chung. SQLite cục bộ dùng `EnsureCreated`, còn migration ở trên dành cho PostgreSQL.
+
+Để chạy kiểm thử:
+
+```bash
+dotnet test tests/PurchaseRequests.Tests/PurchaseRequests.Tests.csproj
+```
 
 ## Cấu hình tài khoản ngoài Development
 

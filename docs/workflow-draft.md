@@ -1,6 +1,6 @@
 # Trạng thái và quyền — bản thảo để nhóm rà soát
 
-**Người soạn:** Nam Anh, 08/12/2026. Các nguyên tắc có nhãn **Đã thống nhất** lấy từ `SSI-03_Project_Brief.md`; tên trạng thái và phân tách các bước dưới đây là **đề xuất kỹ thuật**, chưa phải quyết định cuối của nhóm.
+**Người soạn:** Nam Anh, 08/12/2026; cập nhật 11/12/2026. Các nguyên tắc có nhãn **Đã thống nhất** lấy từ `SSI-03_Project_Brief.md`; tên trạng thái và phân tách các bước dưới đây là **đề xuất kỹ thuật**, chưa phải quyết định cuối của nhóm. Năm trạng thái đầu (`Draft`, `Submitted`, `Returned`, `NeedApproved`, `Rejected`) đã có API trong issue #3 và cần nhóm rà soát trước khi mở rộng sang báo giá.
 
 ## Quy tắc đã thống nhất
 
@@ -45,6 +45,6 @@ Lịch sử chuyển trạng thái cần lưu người thực hiện, thời gia
 | Ký bàn giao | Chưa chốt | Không | Chưa chốt | Chưa chốt | Không |
 | Quản lý tài khoản/cấu hình | Không | Không | Không | Không | Có |
 
-**Cần nhóm quyết định:** người duyệt thay thế khi Approver tự lập đề xuất; ai ghi biên nhận và ai ký bàn giao; Finance có quyền chặn hay chỉ xác nhận số liệu; quyền đọc danh sách/chi tiết; cách trả lại/từ chối ở giai đoạn báo giá. Backend hiện mới khai báo chính sách cho năm vai trò, chưa triển khai các thao tác nghiệp vụ trong bảng.
+**Cần nhóm quyết định:** người duyệt thay thế khi Approver tự lập đề xuất; ai ghi biên nhận và ai ký bàn giao; Finance có quyền chặn hay chỉ xác nhận số liệu; quyền đọc danh sách/chi tiết cuối cùng; cách trả lại/từ chối ở giai đoạn báo giá. Backend hiện triển khai các thao tác đề xuất/duyệt nhu cầu; các thao tác nghiệp vụ còn lại trong bảng chưa có mã chạy.
 
 Một tài khoản hiện mang một vai trò trong token demo. Vì mọi nhân viên có thể lập đề xuất, nhóm cần chốt tài khoản có thể mang nhiều vai trò hay quyền tạo đề xuất được cấp cho các vai trò nhân viên. Không dùng chính sách `RequesterOnly` một cách máy móc để chặn Approver/Procurement/Finance tự lập đề xuất.
