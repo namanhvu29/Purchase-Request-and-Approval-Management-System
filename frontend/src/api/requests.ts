@@ -152,3 +152,24 @@ export function deleteRequestLine(requestId: string, lineId: string, version: nu
 export function deleteDraft(requestId: string, version: number): Promise<void> {
   return apiFetch(`/api/requests/${requestId}?version=${version}`, { method: 'DELETE' })
 }
+
+/** POST /api/requests/{id}/approve-need — Approver khác người lập; Submitted → NeedApproved. */
+export function approveNeed(requestId: string, version: number): Promise<RequestDetail> {
+  return apiFetch(`/api/requests/${requestId}/approve-need`, {
+    method: 'POST',
+    body: JSON.stringify({ version }),
+  })
+}
+
+/** POST /api/requests/{id}/return hoặc /reject — bắt buộc có lý do; Submitted → Returned/Rejected. */
+export function decideRequest(
+  requestId: string,
+  decision: 'return' | 'reject',
+  reason: string,
+  version: number,
+): Promise<RequestDetail> {
+  return apiFetch(`/api/requests/${requestId}/${decision}`, {
+    method: 'POST',
+    body: JSON.stringify({ reason, version }),
+  })
+}

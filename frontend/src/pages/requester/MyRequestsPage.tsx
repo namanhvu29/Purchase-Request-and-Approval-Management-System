@@ -1,12 +1,13 @@
 import { FilePlus, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import {
   listRequests,
   type PagedResult,
   type RequestSummary,
 } from '../../api/requests'
+import { FlashNotice, useFlashNotice } from '../../components/RequestInfo'
 import { StatusBadge } from '../../components/StatusBadge'
 import { formatDateTime } from '../../utils/format'
 import { isRequesterStatus, REQUESTER_LABELS, REQUESTER_STATUSES } from './requesterStatus'
@@ -26,17 +27,8 @@ export function MyRequestsPage() {
   const page = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1)
 
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
-  const location = useLocation()
   const navigate = useNavigate()
-  // Thông báo một lần từ trang khác (ví dụ "Draft saved."); xóa khỏi history để reload không hiện lại.
-  const [notice] = useState<string | null>(
-    () => (location.state as { notice?: string } | null)?.notice ?? null,
-  )
-  useEffect(() => {
-    if ((location.state as { notice?: string } | null)?.notice) {
-      navigate(location.pathname + location.search, { replace: true, state: null })
-    }
-  }, [location, navigate])
+  const notice = useFlashNotice()
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
@@ -82,11 +74,7 @@ export function MyRequestsPage() {
         </Link>
       </div>
 
-      {notice && (
-        <div className="notice success" role="status">
-          <span>{notice}</span>
-        </div>
-      )}
+      <FlashNotice notice={notice} />
 
       <div className="toolbar">
         <label className="inline-field">

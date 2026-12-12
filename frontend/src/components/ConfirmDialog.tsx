@@ -9,6 +9,8 @@ interface ConfirmDialogProps {
   cancelLabel?: string
   /** Nút xác nhận màu đỏ cho thao tác xóa. */
   danger?: boolean
+  /** Khóa nút xác nhận (ví dụ khi chưa nhập lý do). */
+  confirmDisabled?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
@@ -24,6 +26,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel = 'Cancel',
   danger = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -53,7 +56,12 @@ export function ConfirmDialog({
         <button type="button" className="secondary" onClick={onCancel} autoFocus>
           {cancelLabel}
         </button>
-        <button type="button" className={danger ? 'danger' : undefined} onClick={onConfirm}>
+        <button
+          type="button"
+          className={danger ? 'danger' : undefined}
+          onClick={onConfirm}
+          disabled={confirmDisabled}
+        >
           {confirmLabel}
         </button>
       </div>

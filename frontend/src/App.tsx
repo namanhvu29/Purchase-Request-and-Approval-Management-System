@@ -8,12 +8,15 @@ import { MyRequestsPage } from './pages/requester/MyRequestsPage'
 import { NewRequestPage } from './pages/requester/NewRequestPage'
 import { RequestDetailPage } from './pages/requester/RequestDetailPage'
 import { EditRequestPage } from './pages/requester/EditRequestPage'
+import { NeedQueuePage } from './pages/approver/NeedQueuePage'
+import { NeedReviewPage } from './pages/approver/NeedReviewPage'
 import { ForbiddenPage, NotFoundPage, PlaceholderPage } from './pages/StatusPages'
 
 /** Màn hình đã làm, theo đường dẫn đầy đủ; mục menu chưa có ở đây hiển thị PlaceholderPage. */
 const PAGES: Record<string, ReactElement> = {
   '/requester/requests': <MyRequestsPage />,
   '/requester/requests/new': <NewRequestPage />,
+  '/approver/need-queue': <NeedQueuePage />,
 }
 
 /** Màn hình không có trên menu (ví dụ trang chi tiết), theo đường dẫn gốc của vai trò. */
@@ -22,6 +25,7 @@ const EXTRA_ROUTES: Record<string, { path: string; element: ReactElement }[]> = 
     { path: 'requests/:id', element: <RequestDetailPage /> },
     { path: 'requests/:id/edit', element: <EditRequestPage /> },
   ],
+  '/approver': [{ path: 'need-queue/:id', element: <NeedReviewPage /> }],
 }
 
 export function App() {
