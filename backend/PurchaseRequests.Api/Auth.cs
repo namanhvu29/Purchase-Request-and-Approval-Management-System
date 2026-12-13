@@ -37,16 +37,16 @@ public sealed class AuthOptions
         if (string.IsNullOrWhiteSpace(Issuer) || string.IsNullOrWhiteSpace(Audience) ||
             string.IsNullOrWhiteSpace(SigningKey) ||
             Encoding.UTF8.GetByteCount(SigningKey) < 32)
-            throw new InvalidOperationException("Auth:Issuer, Auth:Audience và Auth:SigningKey (tối thiểu 32 byte) là bắt buộc.");
+            throw new InvalidOperationException("Auth:Issuer, Auth:Audience, and Auth:SigningKey (at least 32 bytes) are required.");
         if (TokenLifetimeMinutes is < 1 or > 1440)
-            throw new InvalidOperationException("Auth:TokenLifetimeMinutes phải từ 1 đến 1440.");
+            throw new InvalidOperationException("Auth:TokenLifetimeMinutes must be between 1 and 1440.");
         if (Roles.All.Except(Users.Select(user => user.Role)).Any() || Users.Any(user =>
                 string.IsNullOrWhiteSpace(user.Username) ||
                 string.IsNullOrWhiteSpace(user.DisplayName) ||
                 !Roles.All.Contains(user.Role) ||
                 !PasswordHashes.IsValidFormat(user.PasswordHash)) ||
             Users.Select(user => user.Username).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Users.Count)
-            throw new InvalidOperationException("Auth:Users phải có tài khoản hợp lệ, tên duy nhất và mật khẩu băm PBKDF2.");
+            throw new InvalidOperationException("Auth:Users must contain valid accounts with unique usernames and PBKDF2-hashed passwords.");
     }
 }
 

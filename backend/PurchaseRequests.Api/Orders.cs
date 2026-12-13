@@ -23,6 +23,7 @@ public static class OrderEndpoints
     static IResult Bad(string message) => Results.Problem(statusCode: 400, title: message);
     static IResult Conflict(string message) => Results.Problem(statusCode: 409, title: message);
     static IResult Forbidden() => Results.Problem(statusCode: 403, title: "Not authorized for this order.");
+    static IResult Missing() => Results.Problem(statusCode: 404, title: "Resource not found.");
     static Task<PurchaseOrder?> FindOrder(Guid requestId, RequestDbContext db) =>
         db.PurchaseOrders.Include(x => x.Lines).Include(x => x.Receipts).ThenInclude(x => x.Lines)
             .Include(x => x.Handover).Include(x => x.DocumentTransfer)
@@ -78,18 +79,18 @@ public static class OrderEndpoints
     static async Task<IResult> Get(Guid requestId, RequestDbContext db, ClaimsPrincipal user)
     {
         var request = await db.Requests.AsNoTracking().FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
-        if (request is null) return Results.NotFound();
+        if (request is null) return Missing();
         if (request.RequesterId != Actor(user) &&
             Role(user) is not (Roles.ProcurementOfficer or Roles.FinanceOfficer or Roles.Approver))
             return Forbidden();
         var order = await FindOrder(requestId, db);
-        return order is null ? Results.NotFound() : Results.Ok(Detail(order, request));
+        return order is null ? Missing() : Results.Ok(Detail(order, request));
     }
 
     static async Task<IResult> Create(Guid requestId, VersionRequest input, RequestDbContext db, ClaimsPrincipal user)
     {
         var request = await db.Requests.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
-        if (request is null) return Results.NotFound();
+        if (request is null) return Missing();
         if (request.Status != RequestStatus.QuoteApproved || request.Version != input.Version ||
             request.SelectedQuotationId is null) return Conflict("An approved quotation and current version are required.");
         if (await db.PurchaseOrders.AnyAsync(x => x.RequestId == requestId))
@@ -127,7 +128,7 @@ public static class OrderEndpoints
     {
         var request = await db.Requests.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
         var order = await FindOrder(requestId, db);
-        if (request is null || order is null) return Results.NotFound();
+        if (request is null || order is null) return Missing();
         if (request.Status is not (RequestStatus.Ordered or RequestStatus.PartiallyReceived) || request.Version != input.Version)
             return Conflict("Request state or version has changed.");
         if (input.Lines is null || input.Lines.Count == 0 ||
@@ -164,7 +165,7 @@ public static class OrderEndpoints
     {
         var request = await db.Requests.FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
         var order = await FindOrder(requestId, db);
-        if (request is null || order is null) return Results.NotFound();
+        if (request is null || order is null) return Missing();
         if (request.Status != RequestStatus.Received || request.Version != input.Version || order.Handover is not null)
             return Conflict("Full receipt and a current version are required.");
         if (input.Note?.Length > 1000) return Bad("Note is too long.");
@@ -177,7 +178,7 @@ public static class OrderEndpoints
     {
         var request = await db.Requests.FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
         var order = await FindOrder(requestId, db);
-        if (request is null || order is null) return Results.NotFound();
+        if (request is null || order is null) return Missing();
         if (request.Status != RequestStatus.Received || request.Version != input.Version ||
             order.Handover is null || order.DocumentTransfer is not null)
             return Conflict("Signed handover and a current version are required.");
@@ -192,7 +193,7 @@ public static class OrderEndpoints
     {
         var request = await db.Requests.FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
         var order = await FindOrder(requestId, db);
-        if (request is null || order is null) return Results.NotFound();
+        if (request is null || order is null) return Missing();
         if (request.Status != RequestStatus.Received || request.Version != input.Version ||
             order.Handover is null || order.DocumentTransfer is null ||
             order.Lines.Any(x => order.Receipts.SelectMany(r => r.Lines)

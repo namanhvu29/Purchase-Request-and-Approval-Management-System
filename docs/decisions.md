@@ -6,7 +6,7 @@ Ghi ngày, người thống nhất và lựa chọn cuối cùng. Không viết 
 
 - 08/12/2026: phạm vi một phòng ban, mua văn phòng phẩm cho công ty nhỏ.
 - Backend ASP.NET Core 10 Web API; database PostgreSQL; API + DB trên Railway; frontend web trên Cloudflare Pages.
-- Một cấp duyệt; người duyệt nhu cầu cũng duyệt báo giá; kế toán xác nhận ngân sách tháng trước khi duyệt báo giá.
+- Một cấp duyệt nhu cầu bởi Approver; Finance xác nhận ngân sách tháng và duyệt báo giá.
 - Bắt buộc 2–3 báo giá; ưu tiên giá; nhận thiếu đúng mặt hàng thì ghi sai lệch, chỉ đóng khi đủ hàng và ký bàn giao.
 
 ## Cần chốt trước khi code phần liên quan
@@ -29,7 +29,7 @@ Ghi ngày, người thống nhất và lựa chọn cuối cùng. Không viết 
 ## Issue #4 decisions (12/12/2026)
 
 - Nam Anh chose to return the quotation stage when configured monthly budget is insufficient or the need Approver's configured monetary limit is exceeded. Issue #5 implements this as `QuotationReturned`, with a reason in history; Procurement can replace quotations before resubmission.
-- Quotations are compared by grand total (items + tax + shipping). If grand totals tie, the shorter delivery time is listed first. The Approver still explicitly selects one quotation.
+- Quotations are compared by grand total (items + tax + shipping). If grand totals tie, the shorter delivery time is listed first. Finance explicitly selects one quotation.
 - This backend stores a temporary monthly available-budget and per-Approver limit configuration to enforce the issue #4 gate. Kiên must reconcile it with the DB-02 budget/limit schema and decide reservation, deduction, and refund semantics before deployment.
 - VND is the current API currency. A rule for other currencies or conversion has not been agreed.
 
@@ -38,3 +38,12 @@ Ghi ngày, người thống nhất và lựa chọn cuối cùng. Không viết 
 - Quotation return now goes to `QuotationReturned` so Procurement can replace quotations and resubmit them; a returned need still goes to `Returned` for requester revision. Quotation rejection goes to terminal `Rejected`.
 - Finance records receipt batches, signs handover, transfers documents in the system, and closes the workflow, as Nam Anh specified. Closing requires full receipt, signed handover, and document transfer.
 - A PO is created only from the selected approved quotation; each request can have at most one PO. Order line names, quantities, and prices are stored as a snapshot.
+
+## Điều chỉnh luồng duyệt báo giá (13/12/2026)
+
+- Sau khi Procurement nhập báo giá, Finance kiểm tra ngân sách và duyệt/chọn báo giá thay cho Approver đã duyệt nhu cầu. Finance cũng xử lý trả lại hoặc từ chối báo giá. Approver chỉ duyệt/trả/từ chối nhu cầu. Procurement tạo PO sau khi Finance duyệt báo giá; các bước nhận hàng và đóng đề xuất giữ nguyên.
+- Hạn mức hiện vẫn gắn với Approver duyệt nhu cầu trong cấu hình tạm. Cần thống nhất lại ý nghĩa hạn mức này khi tích hợp mô hình ngân sách cuối cùng.
+
+## Gửi báo giá chủ động (13/12/2026)
+
+- Procurement chuẩn bị báo giá ở `NeedApproved` hoặc `QuotationReturned` và chỉ gửi cho Finance khi gọi API `/quotations/submit` với 2–3 báo giá hợp lệ. Trạng thái sau khi gửi là `QuotationSubmitted`; Finance không xem hoặc xử lý bộ báo giá trước bước này. Báo giá đã gửi bị khóa sửa cho đến khi Finance trả lại.

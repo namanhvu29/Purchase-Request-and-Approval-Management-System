@@ -39,7 +39,7 @@ Tài liệu đối chiếu toàn bộ yêu cầu **[Đề]** và **[Nhóm]** t�
 | BR-03 | Duyệt nhu cầu là quyết định **toàn bộ** (Approve / Return / Reject), 1 cấp duyệt, **cấm tự duyệt** | `[Nhóm]` | `BE-02` | Chưa xong |
 | BR-04 | Đề xuất `Rejected` không được mở lại | `[Nhóm]` | `BE-02` | Chưa xong |
 | BR-05 | Bắt buộc **2–3 báo giá hợp lệ** (không ngoại lệ 1 báo giá); so sánh gồm tiền hàng + thuế + phí giao + thời gian giao | `[Nhóm]` | `BE-03`, `FE-03` | Chưa xong |
-| BR-06 | `FinanceOfficer` xác nhận ngân sách tháng trước khi `Approver` duyệt báo giá; kiểm tra hạn mức cấu hình (không hard-code) | `[Nhóm]` | `DB-02`, `BE-03` | Chưa xong |
+| BR-06 | `FinanceOfficer` xác nhận ngân sách tháng và duyệt báo giá; kiểm tra hạn mức cấu hình (không hard-code) | `[Nhóm]` | `DB-02`, `BE-03` | Chưa xong |
 | BR-07 | 1 đề xuất → tối đa 1 PO cho 1 nhà cung cấp từ báo giá được duyệt | `[Nhóm]` | `BE-04`, `DB-03` | Chưa xong |
 | BR-08 | Nhận hàng nhiều đợt: chỉ nhận đúng mặt hàng, **cấm giao thừa** (vượt PO hoặc lượng duyệt); thiếu thì ghi sai lệch | `[Nhóm]` | `BE-04`, `FE-04` | Chưa xong |
 | BR-09 | Chỉ đóng (`Closed`) khi đã nhận đủ hàng, ký bàn giao và chuyển chứng từ cho kế toán | `[Nhóm]` | `BE-04`, `FE-04` | Chưa xong |
