@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import {
+  canEditQuotations,
   MAX_QUOTATIONS,
   MIN_QUOTATIONS,
   quoteProgress,
@@ -13,7 +14,7 @@ import type { RequestDetail } from '../../api/requests'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { QuotationTable } from '../../components/QuotationTable'
 import { RequestLoadError } from '../../components/RequestInfo'
-import { formatMoney } from '../../utils/format'
+import { formatMoney, isPastDate } from '../../utils/format'
 import { QuoteStatusCallout } from './QuoteStatusCallout'
 import { useQuotationData } from './useQuotationData'
 
@@ -98,15 +99,15 @@ export function CompareQuotationsPage() {
                 <dd>{formatMoney(Math.max(...totals) - Math.min(...totals))}</dd>
               </div>
             </dl>
-            {request.status === 'NeedApproved' && !progress.confirmedQuoteId && (
+            {canEditQuotations(request.status) && (
               <SendToFinance request={request} quotations={quotations} onSent={reload} />
             )}
           </>
         )}
       </div>
 
-      {/* Sau khi Finance xác nhận hoặc duyệt, hiện trạng thái thay cho nút gửi. */}
-      {enough && (request.status !== 'NeedApproved' || progress.confirmedQuoteId) && (
+      {/* Đã gửi, bị trả lại hoặc đã duyệt: hiện trạng thái (kèm lý do Finance trả lại). */}
+      {enough && request.status !== 'NeedApproved' && (
         <QuoteStatusCallout request={request} progress={progress} quotations={quotations} />
       )}
     </section>
@@ -123,44 +124,41 @@ interface SendProps {
 function SendToFinance({ request, quotations, onSent }: SendProps) {
   const [open, setOpen] = useState(false)
   const [sending, setSending] = useState(false)
-  const [result, setResult] = useState<{ ok: boolean; message: string; conflict?: boolean } | null>(null)
+  const [error, setError] = useState<{ message: string; conflict: boolean } | null>(null)
   const count = quotations.length
-  const canSend = count >= MIN_QUOTATIONS && count <= MAX_QUOTATIONS
+  const expired = quotations.filter((q) => isPastDate(q.validUntil))
+  const canSend = count >= MIN_QUOTATIONS && count <= MAX_QUOTATIONS && expired.length === 0
 
   async function send() {
     if (sending) return
     setOpen(false)
     setSending(true)
-    setResult(null)
+    setError(null)
     try {
       await sendQuotationsToFinance(request.id, request.version)
-      setResult({ ok: true, message: 'Quotations sent to finance for approval.' })
+      // Tải lại: đề xuất chuyển sang QuotationSubmitted nên nút gửi biến mất và hiện "Sent to finance".
       onSent()
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0
-      setResult({
-        ok: false,
+      setError({
         conflict: status === 409,
         message:
-          status === 404 || status === 405
-            ? 'Sending to finance is not available yet. The API for this step is still being built.'
-            : status === 409
-              ? 'The quotations were not sent because the request has changed. Reload to see the latest quotations.'
-              : err instanceof ApiError
-                ? err.message
-                : 'Could not send the quotations.',
+          status === 409
+            ? 'The quotations were not sent. The request has changed, or a quotation has expired. Reload to see the latest quotations.'
+            : err instanceof ApiError
+              ? err.message
+              : 'Could not send the quotations.',
       })
-    } finally {
       setSending(false)
     }
   }
 
   return (
     <div className="send-bar">
-      {result && (
-        <div className={`notice ${result.ok ? 'success' : 'error'}`} role={result.ok ? 'status' : 'alert'}>
-          <span>{result.message}</span>
-          {result.conflict && (
+      {error && (
+        <div className="notice error" role="alert">
+          <span>{error.message}</span>
+          {error.conflict && (
             <button type="button" className="secondary" onClick={onSent}>
               Reload
             </button>
@@ -169,8 +167,9 @@ function SendToFinance({ request, quotations, onSent }: SendProps) {
       )}
       <div className="send-bar-row">
         <p className="muted">
-          When you have finished comparing, send all {count} quotations to Finance. Finance checks them against the
-          company’s current budget and approves one.
+          {expired.length > 0
+            ? `${expired.map((q) => q.supplierName).join(', ')} ${expired.length === 1 ? 'has' : 'have'} an expired quotation. Delete it and add a valid one before sending.`
+            : `When you have finished comparing, send all ${count} quotations to Finance. Finance checks them against the company’s current budget and approves one.`}
         </p>
         <button type="button" className="icon-text" onClick={() => setOpen(true)} disabled={!canSend || sending}>
           <Send size={16} aria-hidden="true" />

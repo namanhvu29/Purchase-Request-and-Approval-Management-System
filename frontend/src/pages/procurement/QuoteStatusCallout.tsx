@@ -1,7 +1,13 @@
-import { CheckCircle2, Clock, Info } from 'lucide-react'
-import { MAX_QUOTATIONS, MIN_QUOTATIONS, type QuoteProgress, type QuotationSummary } from '../../api/quotations'
+import { CheckCircle2, Clock, Info, MessageSquareWarning, Send } from 'lucide-react'
+import {
+  canEditQuotations,
+  MAX_QUOTATIONS,
+  MIN_QUOTATIONS,
+  type QuoteProgress,
+  type QuotationSummary,
+} from '../../api/quotations'
 import type { RequestDetail } from '../../api/requests'
-import { formatMoney } from '../../utils/format'
+import { formatDateTime, formatMoney } from '../../utils/format'
 
 interface Props {
   request: RequestDetail
@@ -11,8 +17,8 @@ interface Props {
 
 /**
  * Bước tiếp theo của bộ báo giá. Theo quyết định của nhóm, Approver chỉ duyệt nhu cầu; đủ 2–3 báo giá thì
- * PO gửi cho Finance so sánh với ngân sách hiện tại và duyệt báo giá, sau đó PO đặt hàng.
- * Chưa phân biệt "đã gửi" vì API gửi chưa có.
+ * PO gửi cho Finance (QuotationSubmitted). Finance so với ngân sách hiện tại rồi duyệt một báo giá
+ * (QuoteApproved) hoặc trả lại cho PO sửa (QuotationReturned). Sau khi duyệt, PO đặt hàng.
  */
 export function QuoteStatusCallout({ request, progress, quotations }: Props) {
   const count = quotations.length
@@ -35,7 +41,43 @@ export function QuoteStatusCallout({ request, progress, quotations }: Props) {
     )
   }
 
-  if (request.status !== 'NeedApproved') {
+  if (request.status === 'QuotationSubmitted') {
+    const confirmed = progress.confirmedQuoteId ? quotations.find((q) => q.id === progress.confirmedQuoteId) : null
+    return (
+      <div className="callout callout-info">
+        <Send size={20} aria-hidden="true" />
+        <div className="callout-body">
+          <strong>{confirmed ? 'Budget confirmed by finance' : 'Sent to finance'}</strong>
+          {progress.submittedAt && (
+            <p className="muted">
+              Sent{progress.submittedBy ? ` by ${progress.submittedBy}` : ''}, {formatDateTime(progress.submittedAt)}
+            </p>
+          )}
+          <p>
+            {confirmed
+              ? `Finance confirmed the budget for ${confirmed.supplierName}. Waiting for finance to approve the quotation.`
+              : 'Finance is checking these quotations against the company’s current budget. Quotations cannot be changed while finance reviews them.'}
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  if (request.status === 'QuotationReturned' && count >= MIN_QUOTATIONS) {
+    return (
+      <div className="callout callout-warning">
+        <MessageSquareWarning size={20} aria-hidden="true" />
+        <div className="callout-body">
+          <strong>Returned by finance</strong>
+          {progress.returnedAt && <p className="muted">{formatDateTime(progress.returnedAt)}</p>}
+          {progress.returnReason && <p className="decision-note">“{progress.returnReason}”</p>}
+          <p>Update the quotations if needed, then open Compare quotations and send them to finance again.</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!canEditQuotations(request.status)) {
     return (
       <div className="callout callout-info">
         <Info size={20} aria-hidden="true" />
@@ -63,8 +105,7 @@ export function QuoteStatusCallout({ request, progress, quotations }: Props) {
     )
   }
 
-  if (!progress.confirmedQuoteId) {
-    return (
+  return (
       <div className="callout callout-info">
         <Clock size={20} aria-hidden="true" />
         <div className="callout-body">
@@ -76,20 +117,5 @@ export function QuoteStatusCallout({ request, progress, quotations }: Props) {
           </p>
         </div>
       </div>
-    )
-  }
-
-  const confirmed = quotations.find((q) => q.id === progress.confirmedQuoteId)
-  return (
-    <div className="callout callout-info">
-      <Clock size={20} aria-hidden="true" />
-      <div className="callout-body">
-        <strong>Budget confirmed by finance</strong>
-        <p>
-          Finance confirmed the budget{confirmed ? ` for ${confirmed.supplierName}` : ''}. Waiting for the quotation
-          approval to be completed.
-        </p>
-      </div>
-    </div>
   )
 }

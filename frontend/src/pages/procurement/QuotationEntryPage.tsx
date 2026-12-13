@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import {
+  canEditQuotations,
   deleteQuotation,
   MAX_QUOTATIONS,
   MIN_QUOTATIONS,
@@ -59,7 +60,7 @@ export function QuotationEntryPage() {
   const { request, history, quotations } = state
   const progress = quoteProgress(history)
   const count = quotations.length
-  const editable = request.status === 'NeedApproved'
+  const editable = canEditQuotations(request.status)
   const canAdd = editable && count < MAX_QUOTATIONS
   const comparePath = `${LIST_PATH}/${request.id}/compare`
 

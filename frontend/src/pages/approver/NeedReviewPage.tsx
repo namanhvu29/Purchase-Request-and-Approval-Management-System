@@ -109,16 +109,25 @@ function DecisionPanel({ request, history, onReload }: DecisionPanelProps) {
 
   switch (request.status) {
     case 'NeedApproved':
+    case 'QuotationSubmitted':
+    case 'QuotationReturned': {
+      const needEvent = [...history].reverse().find((e) => e.action === 'NeedApproved')
+      const approvedBy = needEvent ? ` by ${needEvent.actorId}, ${formatDateTime(needEvent.atUtc)}` : ''
       return (
         <div className="callout callout-success">
           <CheckCircle2 size={20} aria-hidden="true" />
           <div className="callout-body">
             <strong>Approved</strong>
-            <span className="muted">{decidedBy}</span>
-            <p>The procurement team will now collect supplier quotations.</p>
+            <span className="muted">{approvedBy}</span>
+            <p>
+              {request.status === 'QuotationSubmitted'
+                ? 'The procurement team has sent quotations to finance for approval.'
+                : 'The procurement team is collecting supplier quotations.'}
+            </p>
           </div>
         </div>
       )
+    }
     case 'Returned':
       return (
         <div className="callout callout-warning">

@@ -2,14 +2,17 @@ import { RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
-import { MIN_QUOTATIONS, quoteProgress, type QuoteProgress } from '../../api/quotations'
+import { canEditQuotations, MIN_QUOTATIONS, quoteProgress, type QuoteProgress } from '../../api/quotations'
 import { getRequestHistory, listRequests, type PagedResult, type RequestSummary } from '../../api/requests'
 import { FlashNotice, useFlashNotice } from '../../components/RequestInfo'
 
 const PAGE_SIZE = 20
 
-/** Tiến độ nhập báo giá của một đề xuất NeedApproved, theo số báo giá đã nhập. */
-type Progress = 'not-started' | 'in-progress' | 'ready'
+/**
+ * Tiến độ báo giá: khi PO còn nhập được (NeedApproved/QuotationReturned) thì theo số báo giá;
+ * sau đó là đã gửi Finance, bị Finance trả lại, hoặc đã duyệt.
+ */
+type Progress = 'not-started' | 'in-progress' | 'ready' | 'returned' | 'sent' | 'approved'
 
 /** Bộ lọc "Quotation progress" trên URL (`?progress=`); không có tham số nghĩa là All. */
 const FILTERS: { value: Progress | 'all'; label: string }[] = [
@@ -17,6 +20,9 @@ const FILTERS: { value: Progress | 'all'; label: string }[] = [
   { value: 'not-started', label: 'Not started' },
   { value: 'in-progress', label: 'In progress' },
   { value: 'ready', label: 'Ready to compare' },
+  { value: 'returned', label: 'Returned by finance' },
+  { value: 'sent', label: 'Sent to finance' },
+  { value: 'approved', label: 'Quotation approved' },
 ]
 type Filter = (typeof FILTERS)[number]['value']
 
@@ -25,6 +31,9 @@ const EMPTY_TEXT: Record<Filter, string> = {
   'not-started': 'No requests are waiting for their first quotation.',
   'in-progress': 'No requests have only one quotation.',
   ready: 'No requests have enough quotations to compare yet.',
+  returned: 'No quotations have been returned by finance.',
+  sent: 'No quotations are waiting for finance.',
+  approved: 'No quotations have been approved yet.',
 }
 
 interface Row {
@@ -34,16 +43,20 @@ interface Row {
 
 type LoadState = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; rows: Row[] }
 
-/** 0 báo giá: chưa bắt đầu; 1: đang nhập; từ 2 (tối đa 3): đủ để so sánh. */
+/** 0 báo giá: chưa bắt đầu; 1: đang nhập; từ 2 (tối đa 3): đủ để so sánh. Bị trả lại thì ưu tiên báo "Returned". */
 function progressOf(row: Row): Progress | null {
-  if (row.item.status !== 'NeedApproved') return null
+  const { status } = row.item
+  if (status === 'QuotationSubmitted') return 'sent'
+  if (status === 'QuoteApproved') return 'approved'
+  if (status === 'QuotationReturned') return 'returned'
+  if (!canEditQuotations(status)) return null
   const count = row.progress.quotationCount
   if (count === 0) return 'not-started'
   return count < MIN_QUOTATIONS ? 'in-progress' : 'ready'
 }
 
 /**
- * Tải mọi đề xuất Procurement Officer xem được (NeedApproved và QuoteApproved) kèm lịch sử, vì bộ lọc
+ * Tải mọi đề xuất Procurement Officer xem được (từ NeedApproved) kèm lịch sử, vì bộ lọc
  * theo số báo giá phải làm ở client: API danh sách chưa có số báo giá.
  */
 async function loadRows(signal: AbortSignal): Promise<Row[]> {
@@ -224,12 +237,23 @@ const BADGE_CLASS: Record<Progress, string> = {
   'not-started': 'status-submitted',
   'in-progress': 'status-returned',
   ready: 'stage-ready',
+  returned: 'status-returned',
+  sent: 'stage-waiting',
+  approved: 'stage-ready',
+}
+
+const FIXED_LABEL: Partial<Record<Progress, string>> = {
+  returned: 'Returned by finance',
+  sent: 'Sent to finance',
+  approved: 'Quotation approved',
 }
 
 /** Số báo giá đã nhập, ví dụ "1 quotation"; màu theo tiến độ. */
 function QuotationCountBadge({ row }: { row: Row }) {
   const progress = progressOf(row)
-  if (!progress) return <span className="status-badge stage-ready">Quotation approved</span>
+  if (!progress) return <span className="status-badge">{row.item.status}</span>
+  const fixed = FIXED_LABEL[progress]
+  if (fixed) return <span className={`status-badge ${BADGE_CLASS[progress]}`}>{fixed}</span>
   const count = row.progress.quotationCount
   return (
     <span className={`status-badge ${BADGE_CLASS[progress]}`}>

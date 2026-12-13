@@ -30,6 +30,10 @@ const ACTION_LABELS: Record<string, string> = {
   Deleted: 'Deleted draft',
   QuotationAdded: 'Quotation added',
   QuotationDeleted: 'Quotation removed',
+  QuotationsSubmitted: 'Quotations sent to finance',
+  QuotationsResubmitted: 'Quotations sent to finance again',
+  QuotationsReturned: 'Quotations returned by finance',
+  QuotationsRejected: 'Quotations rejected by finance',
   BudgetConfirmed: 'Budget confirmed',
   QuoteApproved: 'Quotation approved',
 }

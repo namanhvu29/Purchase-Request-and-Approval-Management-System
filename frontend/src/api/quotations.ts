@@ -80,9 +80,8 @@ export function deleteQuotation(requestId: string, quoteId: string, version: num
 }
 
 /**
- * PO gửi cả bộ 2–3 báo giá của đề xuất cho Finance duyệt theo ngân sách hiện tại.
- * TODO: Nam Anh đang làm endpoint này; đường dẫn và body dưới đây là tạm, cần sửa theo API thật.
- * Khi backend chưa có, lệnh gọi trả 404/405 và trang hiện thông báo chưa dùng được.
+ * POST /api/requests/{id}/quotations/submit — PO gửi cả bộ 2–3 báo giá hợp lệ cho Finance duyệt.
+ * NeedApproved/QuotationReturned → QuotationSubmitted; sau khi gửi không thêm/xóa báo giá được nữa.
  */
 export function sendQuotationsToFinance(requestId: string, version: number): Promise<unknown> {
   return apiFetch(`/api/requests/${requestId}/quotations/submit`, {
@@ -95,6 +94,11 @@ export function sendQuotationsToFinance(requestId: string, version: number): Pro
 export const MIN_QUOTATIONS = 2
 export const MAX_QUOTATIONS = 3
 
+/** PO chỉ thêm, xóa và gửi báo giá khi chưa gửi cho Finance, hoặc khi Finance đã trả lại. */
+export function canEditQuotations(status: string): boolean {
+  return status === 'NeedApproved' || status === 'QuotationReturned'
+}
+
 /** Tiến độ của bước báo giá, suy ra từ lịch sử vì API danh sách không trả các thông tin này. */
 export interface QuoteProgress {
   quotationCount: number
@@ -102,6 +106,12 @@ export interface QuoteProgress {
   confirmedQuoteId: string | null
   confirmedAmount: number | null
   confirmedBy: string | null
+  /** Lần gửi Finance gần nhất. */
+  submittedAt: string | null
+  submittedBy: string | null
+  /** Lần Finance trả lại gần nhất (lý do do Finance nhập hoặc do vượt ngân sách/hạn mức). */
+  returnedAt: string | null
+  returnReason: string | null
 }
 
 // Các thay đổi làm xác nhận ngân sách mất hiệu lực (backend xóa bản xác nhận khi có các thay đổi này).
@@ -110,7 +120,15 @@ const INVALIDATES_CHECK = new Set(['QuotationDeleted', 'ReasonEdited', 'LineAdde
 export function quoteProgress(history: HistoryEvent[]): QuoteProgress {
   let quotationCount = 0
   let confirmed: { quoteId: string | null; amount: number | null; by: string } | null = null
+  let submitted: { at: string; by: string } | null = null
+  let returned: { at: string; reason: string | null } | null = null
   for (const event of history) {
+    if (event.action === 'QuotationsSubmitted' || event.action === 'QuotationsResubmitted') {
+      submitted = { at: event.atUtc, by: event.actorId }
+    } else if (event.action === 'QuotationsReturned') {
+      returned = { at: event.atUtc, reason: event.reason }
+      confirmed = null
+    }
     if (event.action === 'QuotationAdded') quotationCount++
     else if (event.action === 'QuotationDeleted') quotationCount = Math.max(0, quotationCount - 1)
     if (INVALIDATES_CHECK.has(event.action)) confirmed = null
@@ -124,6 +142,10 @@ export function quoteProgress(history: HistoryEvent[]): QuoteProgress {
     confirmedQuoteId: confirmed?.quoteId ?? null,
     confirmedAmount: confirmed?.amount ?? null,
     confirmedBy: confirmed?.by ?? null,
+    submittedAt: submitted?.at ?? null,
+    submittedBy: submitted?.by ?? null,
+    returnedAt: returned?.at ?? null,
+    returnReason: returned?.reason ?? null,
   }
 }
 

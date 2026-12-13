@@ -2,12 +2,14 @@ import { apiFetch } from './client'
 
 // Kiểu dữ liệu theo docs/api-contract.md và backend/PurchaseRequests.Api/Requests/RequestEndpoints.cs.
 
-/** Trạng thái backend đang có (enum RequestStatus). Các trạng thái sau báo giá chưa có API. */
+/** Trạng thái backend frontend đang dùng (enum RequestStatus). Các trạng thái đặt hàng/nhận hàng chưa có giao diện. */
 export const REQUEST_STATUSES = [
   'Draft',
   'Submitted',
   'Returned',
   'NeedApproved',
+  'QuotationSubmitted',
+  'QuotationReturned',
   'Rejected',
   'QuoteApproved',
 ] as const
@@ -24,6 +26,8 @@ export const STATUS_LABELS: Record<RequestStatus, string> = {
   Submitted: 'Submitted',
   Returned: 'Returned',
   NeedApproved: 'Need approved',
+  QuotationSubmitted: 'Sent to finance',
+  QuotationReturned: 'Quotations returned',
   Rejected: 'Rejected',
   QuoteApproved: 'Quotation approved',
 }
