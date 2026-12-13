@@ -164,6 +164,27 @@ public sealed class RequestApiTests
         Assert.Equal(HttpStatusCode.NotFound, (await finance.GetAsync($"/api/requests/{current.Id}")).StatusCode);
     }
 
+    [Fact]
+    public async Task RequestList_SearchSortAndPage_StayWithinVisibleRequests()
+    {
+        using var factory = new RequestApiFactory();
+        using var requester = await Client(factory, "requester");
+        using var approver = await Client(factory, "approver");
+        var first = (await (await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Paper restock")))
+            .Content.ReadFromJsonAsync<RequestDetail>())!;
+        var second = (await (await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Pen restock")))
+            .Content.ReadFromJsonAsync<RequestDetail>())!;
+        var listed = await requester.GetFromJsonAsync<PagedRequests>("/api/requests?search=paper&pageSize=1&sortBy=reason&sortDirection=asc");
+        Assert.Equal(1, listed!.TotalCount);
+        Assert.Equal(first.Id, listed.Items[0].Id);
+        Assert.Empty((await approver.GetFromJsonAsync<PagedRequests>("/api/requests?search=paper"))!.Items);
+        listed = await requester.GetFromJsonAsync<PagedRequests>("/api/requests?page=2&pageSize=1&sortBy=reason&sortDirection=asc");
+        Assert.Equal(2, listed!.TotalCount);
+        Assert.Equal(second.Id, listed.Items[0].Id);
+        Assert.Equal(HttpStatusCode.BadRequest, (await requester.GetAsync("/api/requests?sortBy=unknown")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await requester.GetAsync("/api/requests?pageSize=101")).StatusCode);
+    }
+
     private static async Task<HttpClient> Client(RequestApiFactory factory, string username)
     {
         var client = factory.CreateClient();

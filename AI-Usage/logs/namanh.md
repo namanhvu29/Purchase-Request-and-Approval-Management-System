@@ -81,3 +81,12 @@ AI accelerated the API scaffold and request-flow implementation. The useful cont
 - **Output evaluation and verification:** The first new integration test failed because the generated order response serialized `status` as a numeric enum, while the API contract and UI expect a string. The response was corrected to `status = request.Status.ToString()`; the full .NET 10 test suite then passed 21/21. The test also exercises wrong/excess goods, partial receipt, full receipt, signature, transfer, and closure.
 - **Human verification:** Nam Anh specified the Finance role assignment. Separate human review of the final code and API behavior has not yet been recorded.
 - **Correction evidence:** This is a documented AI-generated defect and test-driven correction, but it is not yet entered as the team's C3 case because Nam Anh has not independently reviewed and confirmed it. Do not present the hypothetical one-quotation example as real.
+
+### N-06 — 13/12/2026 — Issue #6: API documentation and list queries
+
+- **Verbatim prompt:** "hãy thực thiện nhiệm vụ \"**API và tài liệu**\""
+- **Context:** Issue #6's 17/12 API/docs milestone, current backend code, API contract, and existing tests.
+- **AI-assisted output:** Development Swagger UI backed by the generated OpenAPI document, JWT Bearer scheme and protected-operation requirements, an explicit demo-enablement flag, request search/status filter/sort/pagination, supplier search, English API error titles, and updated backend/API documentation.
+- **Output evaluation:** Retained the existing supplier-list array shape and request-list paging shape to avoid breaking frontend callers. Request visibility is applied before searching/counting. Documentation is opt-in outside Development.
+- **Verification:** .NET 10 test suite passed 24/24, including a new Swagger/OpenAPI security test and a request search/sort/page visibility test. A deployed frontend-to-API test is a separate 18–20/12 integration milestone and is not claimed here.
+- **Correction status:** No fabricated AI correction is claimed. Record a real team-reviewed correction in the group C3 table only when the suggestion, correction, and evidence are available.

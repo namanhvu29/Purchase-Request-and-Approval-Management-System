@@ -47,6 +47,9 @@ public sealed class QuotationApiTests
             .Content.ReadFromJsonAsync<Supplier>())!;
         var supplier2 = (await (await procurement.PostAsJsonAsync("/api/suppliers", new SupplierInput("S2", "Supplier Two", null)))
             .Content.ReadFromJsonAsync<Supplier>())!;
+        var supplierSearch = await procurement.GetFromJsonAsync<List<Supplier>>("/api/suppliers?search=supplier%20one");
+        Assert.Single(supplierSearch!);
+        Assert.Equal(supplier1.Id, supplierSearch![0].Id);
         async Task<(Guid Id, int Version)> AddQuote(Guid supplierId, decimal price, int leadTimeDays)
         {
             var response = await procurement.PostAsJsonAsync($"/api/requests/{request.Id}/quotations",

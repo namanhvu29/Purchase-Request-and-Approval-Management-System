@@ -1,6 +1,6 @@
 # Backend SSI-03
 
-ASP.NET Core 10 Web API nằm trong `PurchaseRequests.Api/`. API có đăng nhập JWT Bearer, năm chính sách vai trò, đề xuất/dòng hàng/duyệt nhu cầu, lịch sử, health và OpenAPI JSON. API báo giá, PO và báo cáo chưa triển khai.
+ASP.NET Core 10 Web API nằm trong `PurchaseRequests.Api/`. API có đăng nhập JWT Bearer, năm chính sách vai trò, đề xuất/dòng hàng/duyệt nhu cầu, báo giá, PO, nhận hàng nhiều đợt, lịch sử, health và Swagger/OpenAPI. API báo cáo do DB-04 phụ trách chưa triển khai tại đây.
 
 ## Chạy tại máy cá nhân
 
@@ -27,7 +27,7 @@ curl -sS -X POST http://localhost:5080/api/auth/login \
   -d '{"username":"requester","password":"<mật khẩu demo>"}'
 ```
 
-`GET /openapi/v1.json` chỉ mở trong Development. `GET /health` kiểm tra API còn chạy, chưa kiểm tra database. Hợp đồng chi tiết: `../docs/api-contract.md`.
+`GET /swagger` mở giao diện thử API và `GET /openapi/v1.json` trả đặc tả. Cả hai mặc định chỉ mở trong Development; đặt `ApiDocs__Enabled=true` để bật có chủ đích ở môi trường demo. Trong Swagger, gọi login rồi dán giá trị `accessToken` vào nút **Authorize** để thử các endpoint cần đăng nhập. `GET /health` kiểm tra API còn chạy, chưa kiểm tra database. Hợp đồng chi tiết: `../docs/api-contract.md`.
 
 ## PostgreSQL và migration
 

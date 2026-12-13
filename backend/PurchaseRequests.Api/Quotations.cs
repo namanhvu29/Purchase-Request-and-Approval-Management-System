@@ -32,8 +32,17 @@ public static class QuotationEndpoints
     static IResult Conflict(string message) => Results.Problem(statusCode: 409, title: message);
     static IResult Forbidden() => Results.Problem(statusCode: 403, title: "Not authorized for this request.");
 
-    static Task<List<Supplier>> ListSuppliers(RequestDbContext db) =>
-        db.Suppliers.AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+    static async Task<IResult> ListSuppliers(RequestDbContext db, string? search = null)
+    {
+        if (search?.Trim().Length > 100) return Bad("search must contain at most 100 characters.");
+        var query = db.Suppliers.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            query = query.Where(x => x.Name.ToLower().Contains(term) || x.Code.ToLower().Contains(term));
+        }
+        return Results.Ok(await query.OrderBy(x => x.Name).ThenBy(x => x.Id).ToListAsync());
+    }
 
     static async Task<IResult> SetBudget(int monthKey, MoneyInput input, RequestDbContext db)
     {

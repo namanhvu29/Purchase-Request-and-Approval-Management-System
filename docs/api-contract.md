@@ -133,3 +133,25 @@ The request-level status now distinguishes `Returned` (need review, requester re
 All updates append request history and check the request version. An unexpected order line, duplicate receipt line, nonpositive or excess quantity, duplicate PO, or early closure is rejected. The PO stores supplier and line names/prices at creation. No payment or inventory process is introduced.
 
 **Integration note:** The budget configuration from issue #4 is still temporary and needs reconciliation with Kiên's DB-02 model before production deployment. XML quotation import/export remains in QA-03. The user confirmed on 13/12 that Finance performs receipt recording, handover signing, document transfer, and closure for this implementation.
+
+## BE-05: Interactive API documentation and list queries
+
+In Development, open `/swagger` for the interactive UI or `/openapi/v1.json` for the OpenAPI document. Login with `POST /api/auth/login`, copy only the `accessToken` value, and paste it into Swagger's **Authorize** dialog. The document marks protected operations with the Bearer scheme; login and health remain public. Outside Development, both documentation endpoints are disabled unless `ApiDocs__Enabled=true` is set for a controlled demo environment. Do not publish demo credentials or tokens in documentation.
+
+`GET /api/requests` supports:
+
+| Query | Meaning | Default / constraint |
+| --- | --- | --- |
+| `page`, `pageSize` | One-based pagination | `1`, `20`; `pageSize` 1–100 |
+| `status` | Request status, case-insensitive | Optional; invalid value returns 400 |
+| `search` | Case-insensitive match in purchase reason or item name | Optional, at most 100 characters |
+| `sortBy` | `createdAtUtc`, `updatedAtUtc`, `reason`, `status` | `createdAtUtc` |
+| `sortDirection` | `asc` or `desc` | `desc` |
+
+The response remains `{ items, page, pageSize, totalCount }`. Visibility filters apply before searching and counting; ties are ordered by request ID so pages are deterministic. Example: `/api/requests?status=Submitted&search=paper&sortBy=reason&sortDirection=asc&page=1&pageSize=20`.
+
+`GET /api/suppliers?search=paper` supports optional case-insensitive search by code or name, limited to 100 characters. It still returns the existing array shape, ordered by name then ID. A request has at most three quotations and one PO, so those request-scoped resources do not need list pagination.
+
+## Error responses
+
+API failures use `application/problem+json` with `status`, `title`, and `traceId`. HTTP 400 means invalid input/query; 401 means missing or invalid bearer token; 403 means authenticated but wrong role or forbidden action; 404 means missing or inaccessible resource; 409 means state, version, duplicate, or quantity conflict. Error titles returned by the backend are in English. Clients should use HTTP status and the response title rather than parsing a particular sentence. Unexpected server errors use the exception handler; no exception details are included in ordinary responses.

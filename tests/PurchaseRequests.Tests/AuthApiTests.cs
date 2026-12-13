@@ -35,6 +35,20 @@ public sealed class AuthApiTests(AuthApiFactory factory) : IClassFixture<AuthApi
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    [Fact]
+    public async Task SwaggerUiAndOpenApi_DescribeBearerProtectedOperations()
+    {
+        var ui = await _client.GetAsync("/swagger/index.html");
+        Assert.Equal(HttpStatusCode.OK, ui.StatusCode);
+        Assert.Contains("text/html", ui.Content.Headers.ContentType?.ToString());
+        var document = await _client.GetFromJsonAsync<System.Text.Json.JsonElement>("/openapi/v1.json");
+        Assert.True(document.GetProperty("components").GetProperty("securitySchemes").TryGetProperty("Bearer", out _));
+        Assert.True(document.GetProperty("paths").GetProperty("/api/auth/me").GetProperty("get")
+            .TryGetProperty("security", out _));
+        Assert.False(document.GetProperty("paths").GetProperty("/api/auth/login").GetProperty("post")
+            .TryGetProperty("security", out _));
+    }
+
     [Theory]
     [InlineData("requester", "Requester")]
     [InlineData("approver", "Approver")]
