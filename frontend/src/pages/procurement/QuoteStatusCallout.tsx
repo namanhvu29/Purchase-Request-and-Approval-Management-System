@@ -1,4 +1,7 @@
-import { CheckCircle2, Clock, Info, MessageSquareWarning, Send } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Clock, Info, MessageSquareWarning, Send, ShoppingCart } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { hasPurchaseOrder } from '../../api/orders'
+import { newOrderPath } from './orders/orderFormat'
 import {
   canEditQuotations,
   MAX_QUOTATIONS,
@@ -13,6 +16,8 @@ interface Props {
   request: RequestDetail
   progress: QuoteProgress
   quotations: QuotationSummary[]
+  /** Ẩn nút trong khung (trang nhập báo giá có nút chính riêng). */
+  hideActions?: boolean
 }
 
 /**
@@ -20,7 +25,7 @@ interface Props {
  * PO gửi cho Finance (QuotationSubmitted). Finance so với ngân sách hiện tại rồi duyệt một báo giá
  * (QuoteApproved) hoặc trả lại cho PO sửa (QuotationReturned). Sau khi duyệt, PO đặt hàng.
  */
-export function QuoteStatusCallout({ request, progress, quotations }: Props) {
+export function QuoteStatusCallout({ request, progress, quotations, hideActions }: Props) {
   const count = quotations.length
 
   if (request.status === 'QuoteApproved') {
@@ -36,6 +41,29 @@ export function QuoteStatusCallout({ request, progress, quotations }: Props) {
             </p>
           )}
           <p>You can now create the purchase order from this quotation.</p>
+          {!hideActions && (
+            <Link to={newOrderPath(request.id, 'request')} className="button-link icon-text compare-link">
+              <ShoppingCart size={16} aria-hidden="true" />
+              Create Purchase Order
+            </Link>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  if (hasPurchaseOrder(request.status)) {
+    return (
+      <div className="callout callout-success">
+        <CheckCircle2 size={20} aria-hidden="true" />
+        <div className="callout-body">
+          <strong>Purchase order created</strong>
+          {!hideActions && (
+            <Link to={`/procurement/orders/${request.id}`} className="compare-link icon-text">
+              View purchase order
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          )}
         </div>
       </div>
     )

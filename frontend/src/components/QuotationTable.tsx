@@ -9,10 +9,14 @@ interface Props {
   confirmedQuoteId?: string | null
   /** Cột thao tác cuối mỗi dòng, ví dụ nút xóa. */
   actions?: (quotation: QuotationSummary) => ReactNode
+  /** Cột chọn một báo giá (radio) ở đầu mỗi dòng, dùng ở màn duyệt của Finance. */
+  selection?: { selectedId: string | null; onSelect: (id: string) => void }
+  /** Ngân sách còn lại để gắn nhãn "Over budget" cho báo giá có tổng vượt quá. */
+  budget?: number
 }
 
 /** Bảng báo giá: nhà cung cấp, hạn hiệu lực, thời gian giao, tiền hàng, thuế, phí giao và tổng (VND). */
-export function QuotationTable({ quotations, confirmedQuoteId, actions }: Props) {
+export function QuotationTable({ quotations, confirmedQuoteId, actions, selection, budget }: Props) {
   const lowest = quotations.length > 1 ? Math.min(...quotations.map((q) => q.grandTotal)) : null
   const fastest = quotations.length > 1 ? Math.min(...quotations.map((q) => q.leadTimeDays)) : null
 
@@ -21,6 +25,11 @@ export function QuotationTable({ quotations, confirmedQuoteId, actions }: Props)
       <table className="data-table quote-table">
         <thead>
           <tr>
+            {selection && (
+              <th scope="col">
+                <span className="visually-hidden">Select</span>
+              </th>
+            )}
             <th scope="col">Supplier</th>
             <th scope="col">Valid until</th>
             <th scope="col" className="num">Lead time</th>
@@ -38,9 +47,26 @@ export function QuotationTable({ quotations, confirmedQuoteId, actions }: Props)
         <tbody>
           {quotations.map((q) => {
             const expired = isPastDate(q.validUntil)
-            const highlighted = q.isSelected || q.id === confirmedQuoteId
+            const chosen = selection?.selectedId === q.id
+            const highlighted = q.isSelected || q.id === confirmedQuoteId || chosen
+            const overBudget = budget !== undefined && q.grandTotal > budget
             return (
-              <tr key={q.id} className={highlighted ? 'highlight-row' : undefined}>
+              <tr
+                key={q.id}
+                className={[highlighted ? 'highlight-row' : '', selection ? 'clickable-row' : ''].join(' ').trim() || undefined}
+                onClick={selection ? () => selection.onSelect(q.id) : undefined}
+              >
+                {selection && (
+                  <td className="select-cell">
+                    <input
+                      type="radio"
+                      name="quotation"
+                      checked={chosen}
+                      onChange={() => selection.onSelect(q.id)}
+                      aria-label={`Select quotation from ${q.supplierName}`}
+                    />
+                  </td>
+                )}
                 <td>
                   <div className="quote-supplier">
                     <span>{q.supplierName}</span>
@@ -51,6 +77,7 @@ export function QuotationTable({ quotations, confirmedQuoteId, actions }: Props)
                       )}
                       {q.grandTotal === lowest && <span className="status-badge stage-waiting">Lowest total</span>}
                       {q.leadTimeDays === fastest && <span className="status-badge stage-waiting">Fastest delivery</span>}
+                      {overBudget && <span className="status-badge status-rejected">Over budget</span>}
                     </span>
                   </div>
                 </td>

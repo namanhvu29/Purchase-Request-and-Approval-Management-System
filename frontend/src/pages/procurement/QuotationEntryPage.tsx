@@ -1,7 +1,9 @@
-import { ArrowLeft, ArrowRight, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ShoppingCart, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
+import { hasPurchaseOrder } from '../../api/orders'
+import { newOrderPath } from './orders/orderFormat'
 import {
   canEditQuotations,
   deleteQuotation,
@@ -63,6 +65,10 @@ export function QuotationEntryPage() {
   const editable = canEditQuotations(request.status)
   const canAdd = editable && count < MAX_QUOTATIONS
   const comparePath = `${LIST_PATH}/${request.id}/compare`
+  // Finance đã duyệt báo giá: chỉ còn xem lại báo giá và tạo/xem đơn hàng.
+  const approved = request.status === 'QuoteApproved'
+  const ordered = hasPurchaseOrder(request.status)
+  const decided = approved || ordered
 
   async function confirmDelete() {
     if (!toDelete || deleting) return
@@ -104,10 +110,10 @@ export function QuotationEntryPage() {
 
       {/* Khi đủ báo giá hoặc đề xuất đã qua bước này: cho biết đang chờ ai. */}
       {(count >= MIN_QUOTATIONS || !editable) && (
-        <QuoteStatusCallout request={request} progress={progress} quotations={quotations} />
+        <QuoteStatusCallout request={request} progress={progress} quotations={quotations} hideActions={decided} />
       )}
 
-      <div className="entry-layout">
+      <div className={decided ? 'entry-layout single' : 'entry-layout'}>
         <div className="entry-side">
           <div className="panel-card">
             <div className="panel-head">
@@ -180,7 +186,17 @@ export function QuotationEntryPage() {
                   ))}
                 </ul>
               )}
-              {count < MIN_QUOTATIONS ? (
+              {approved ? (
+                <Link to={newOrderPath(request.id, 'request')} className="button-link icon-text compare-link">
+                  <ShoppingCart size={16} aria-hidden="true" />
+                  Create Purchase Order
+                </Link>
+              ) : ordered ? (
+                <Link to={`/procurement/orders/${request.id}`} className="button-link icon-text compare-link">
+                  View purchase order
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              ) : count < MIN_QUOTATIONS ? (
                 <p className="muted">
                   Add {MIN_QUOTATIONS}–{MAX_QUOTATIONS} quotations to compare suppliers.
                 </p>
@@ -194,6 +210,7 @@ export function QuotationEntryPage() {
           </div>
         </div>
 
+        {!decided && (
         <div className="entry-main">
           {canAdd ? (
             <QuotationForm
@@ -232,6 +249,7 @@ export function QuotationEntryPage() {
             </div>
           )}
         </div>
+        )}
       </div>
 
       <ConfirmDialog

@@ -14,6 +14,10 @@ export const APPROVER_LABELS: Partial<Record<RequestStatus, string>> = {
   Returned: 'Returned',
   Rejected: 'Rejected',
   QuoteApproved: 'Approved',
+  Ordered: 'Approved',
+  PartiallyReceived: 'Approved',
+  Received: 'Approved',
+  Closed: 'Approved',
 }
 
 export function isApproverStatus(value: string): value is ApproverStatus {

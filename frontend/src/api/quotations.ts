@@ -94,6 +94,33 @@ export function sendQuotationsToFinance(requestId: string, version: number): Pro
 export const MIN_QUOTATIONS = 2
 export const MAX_QUOTATIONS = 3
 
+/** Kết quả kiểm tra ngân sách: đạt thì có `quoteId`; vượt ngân sách/hạn mức thì đề xuất bị trả về QuotationReturned. */
+export type FinancialCheckResult =
+  | { version: number; quoteId: string; amount: number }
+  | { id: string; status: 'QuotationReturned'; version: number; reason: string }
+
+/**
+ * POST /api/requests/{id}/quotations/{quoteId}/financial-check — Finance đối chiếu tổng tiền của báo giá
+ * với ngân sách tháng hiện tại và hạn mức. Chỉ khi đề xuất ở QuotationSubmitted.
+ */
+export function financialCheck(requestId: string, quoteId: string, version: number): Promise<FinancialCheckResult> {
+  return apiFetch(`/api/requests/${requestId}/quotations/${quoteId}/financial-check`, {
+    method: 'POST',
+    body: JSON.stringify({ version }),
+  })
+}
+
+/**
+ * POST /api/requests/{id}/quotations/{quoteId}/approve — Finance duyệt báo giá đã qua kiểm tra ngân sách.
+ * QuotationSubmitted → QuoteApproved.
+ */
+export function approveQuotation(requestId: string, quoteId: string, version: number): Promise<unknown> {
+  return apiFetch(`/api/requests/${requestId}/quotations/${quoteId}/approve`, {
+    method: 'POST',
+    body: JSON.stringify({ version }),
+  })
+}
+
 /** PO chỉ thêm, xóa và gửi báo giá khi chưa gửi cho Finance, hoặc khi Finance đã trả lại. */
 export function canEditQuotations(status: string): boolean {
   return status === 'NeedApproved' || status === 'QuotationReturned'

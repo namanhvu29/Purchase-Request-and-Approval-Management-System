@@ -153,6 +153,10 @@ function DecisionPanel({ request, history, onReload }: DecisionPanelProps) {
         </div>
       )
     case 'QuoteApproved':
+    case 'Ordered':
+    case 'PartiallyReceived':
+    case 'Received':
+    case 'Closed':
       return (
         <div className="callout callout-success">
           <CheckCircle2 size={20} aria-hidden="true" />

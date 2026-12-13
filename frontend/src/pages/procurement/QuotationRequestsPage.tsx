@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
+import { hasPurchaseOrder } from '../../api/orders'
 import { canEditQuotations, MIN_QUOTATIONS, quoteProgress, type QuoteProgress } from '../../api/quotations'
 import { getRequestHistory, listRequests, type PagedResult, type RequestSummary } from '../../api/requests'
 import { FlashNotice, useFlashNotice } from '../../components/RequestInfo'
@@ -12,7 +13,7 @@ const PAGE_SIZE = 20
  * Tiến độ báo giá: khi PO còn nhập được (NeedApproved/QuotationReturned) thì theo số báo giá;
  * sau đó là đã gửi Finance, bị Finance trả lại, hoặc đã duyệt.
  */
-type Progress = 'not-started' | 'in-progress' | 'ready' | 'returned' | 'sent' | 'approved'
+type Progress = 'not-started' | 'in-progress' | 'ready' | 'returned' | 'sent' | 'approved' | 'ordered'
 
 /** Bộ lọc "Quotation progress" trên URL (`?progress=`); không có tham số nghĩa là All. */
 const FILTERS: { value: Progress | 'all'; label: string }[] = [
@@ -23,6 +24,7 @@ const FILTERS: { value: Progress | 'all'; label: string }[] = [
   { value: 'returned', label: 'Returned by finance' },
   { value: 'sent', label: 'Sent to finance' },
   { value: 'approved', label: 'Quotation approved' },
+  { value: 'ordered', label: 'Order created' },
 ]
 type Filter = (typeof FILTERS)[number]['value']
 
@@ -34,6 +36,7 @@ const EMPTY_TEXT: Record<Filter, string> = {
   returned: 'No quotations have been returned by finance.',
   sent: 'No quotations are waiting for finance.',
   approved: 'No quotations have been approved yet.',
+  ordered: 'No purchase orders have been created yet.',
 }
 
 interface Row {
@@ -49,6 +52,7 @@ function progressOf(row: Row): Progress | null {
   if (status === 'QuotationSubmitted') return 'sent'
   if (status === 'QuoteApproved') return 'approved'
   if (status === 'QuotationReturned') return 'returned'
+  if (hasPurchaseOrder(status)) return 'ordered'
   if (!canEditQuotations(status)) return null
   const count = row.progress.quotationCount
   if (count === 0) return 'not-started'
@@ -240,12 +244,14 @@ const BADGE_CLASS: Record<Progress, string> = {
   returned: 'status-returned',
   sent: 'stage-waiting',
   approved: 'stage-ready',
+  ordered: 'stage-ready',
 }
 
 const FIXED_LABEL: Partial<Record<Progress, string>> = {
   returned: 'Returned by finance',
   sent: 'Sent to finance',
   approved: 'Quotation approved',
+  ordered: 'Order created',
 }
 
 /** Số báo giá đã nhập, ví dụ "1 quotation"; màu theo tiến độ. */
