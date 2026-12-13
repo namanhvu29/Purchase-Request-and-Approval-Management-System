@@ -10,6 +10,14 @@ import { RequestDetailPage } from './pages/requester/RequestDetailPage'
 import { EditRequestPage } from './pages/requester/EditRequestPage'
 import { NeedQueuePage } from './pages/approver/NeedQueuePage'
 import { NeedReviewPage } from './pages/approver/NeedReviewPage'
+import { QuoteQueuePage } from './pages/finance/QuoteQueuePage'
+import { QuoteReviewPage } from './pages/finance/QuoteReviewPage'
+import { QuotationRequestsPage } from './pages/procurement/QuotationRequestsPage'
+import { QuotationEntryPage } from './pages/procurement/QuotationEntryPage'
+import { NewOrderPage } from './pages/procurement/orders/NewOrderPage'
+import { OrderDetailPage } from './pages/procurement/orders/OrderDetailPage'
+import { PurchaseOrdersPage } from './pages/procurement/orders/PurchaseOrdersPage'
+import { CompareQuotationsPage } from './pages/procurement/CompareQuotationsPage'
 import { ForbiddenPage, NotFoundPage, PlaceholderPage } from './pages/StatusPages'
 
 /** Màn hình đã làm, theo đường dẫn đầy đủ; mục menu chưa có ở đây hiển thị PlaceholderPage. */
@@ -17,6 +25,9 @@ const PAGES: Record<string, ReactElement> = {
   '/requester/requests': <MyRequestsPage />,
   '/requester/requests/new': <NewRequestPage />,
   '/approver/need-queue': <NeedQueuePage />,
+  '/procurement/quotations': <QuotationRequestsPage />,
+  '/procurement/orders': <PurchaseOrdersPage />,
+  '/finance/quote-queue': <QuoteQueuePage />,
 }
 
 /** Màn hình không có trên menu (ví dụ trang chi tiết), theo đường dẫn gốc của vai trò. */
@@ -26,6 +37,13 @@ const EXTRA_ROUTES: Record<string, { path: string; element: ReactElement }[]> = 
     { path: 'requests/:id/edit', element: <EditRequestPage /> },
   ],
   '/approver': [{ path: 'need-queue/:id', element: <NeedReviewPage /> }],
+  '/finance': [{ path: 'quote-queue/:id', element: <QuoteReviewPage /> }],
+  '/procurement': [
+    { path: 'quotations/:id', element: <QuotationEntryPage /> },
+    { path: 'quotations/:id/compare', element: <CompareQuotationsPage /> },
+    { path: 'orders/new', element: <NewOrderPage /> },
+    { path: 'orders/:id', element: <OrderDetailPage /> },
+  ],
 }
 
 export function App() {

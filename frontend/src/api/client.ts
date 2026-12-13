@@ -57,3 +57,21 @@ const STATUS_MESSAGES: Record<number, string> = {
 function statusMessage(status: number): string {
   return STATUS_MESSAGES[status] ?? `Request failed (HTTP ${status}).`
 }
+
+/** Gọi API trả văn bản (ví dụ XML xuất báo giá); lỗi xử lý giống apiFetch. */
+export async function apiFetchText(path: string, accept: string, signal?: AbortSignal): Promise<string> {
+  const headers = new Headers({ Accept: accept })
+  if (authToken) headers.set('Authorization', `Bearer ${authToken}`)
+  let response: Response
+  try {
+    response = await fetch(`${BASE_URL}${path}`, { headers, signal })
+  } catch (err) {
+    if (signal?.aborted) throw err
+    throw new ApiError(0, 'Cannot reach the server. Please check that the backend is running.')
+  }
+  if (!response.ok) {
+    if (response.status === 401 && authToken) onUnauthorized?.()
+    throw new ApiError(response.status, statusMessage(response.status))
+  }
+  return response.text()
+}

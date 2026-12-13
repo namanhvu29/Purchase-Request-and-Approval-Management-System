@@ -109,16 +109,25 @@ function DecisionPanel({ request, history, onReload }: DecisionPanelProps) {
 
   switch (request.status) {
     case 'NeedApproved':
+    case 'QuotationSubmitted':
+    case 'QuotationReturned': {
+      const needEvent = [...history].reverse().find((e) => e.action === 'NeedApproved')
+      const approvedBy = needEvent ? ` by ${needEvent.actorId}, ${formatDateTime(needEvent.atUtc)}` : ''
       return (
         <div className="callout callout-success">
           <CheckCircle2 size={20} aria-hidden="true" />
           <div className="callout-body">
             <strong>Approved</strong>
-            <span className="muted">{decidedBy}</span>
-            <p>The procurement team will now collect supplier quotations.</p>
+            <span className="muted">{approvedBy}</span>
+            <p>
+              {request.status === 'QuotationSubmitted'
+                ? 'The procurement team has sent quotations to finance for approval.'
+                : 'The procurement team is collecting supplier quotations.'}
+            </p>
           </div>
         </div>
       )
+    }
     case 'Returned':
       return (
         <div className="callout callout-warning">
@@ -144,12 +153,16 @@ function DecisionPanel({ request, history, onReload }: DecisionPanelProps) {
         </div>
       )
     case 'QuoteApproved':
+    case 'Ordered':
+    case 'PartiallyReceived':
+    case 'Received':
+    case 'Closed':
       return (
         <div className="callout callout-success">
           <CheckCircle2 size={20} aria-hidden="true" />
           <div className="callout-body">
             <strong>Approved</strong>
-            <p>The need was approved. Its quotation is handled in the Quotation Approval Queue.</p>
+            <p>The need was approved. Finance has approved its quotation.</p>
           </div>
         </div>
       )
