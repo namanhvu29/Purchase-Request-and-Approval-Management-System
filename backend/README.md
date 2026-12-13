@@ -64,3 +64,9 @@ Không dùng `Auth__DemoPassword` ngoài Development. Nếu thiếu cấu hình 
 Supplier, quotation, comparison, financial-check, and quotation-approval endpoints are documented in `../docs/api-contract.md`. Migration `SupplierQuotations` adds their tables. In local SQLite development, `EnsureCreated` creates the schema on a fresh database; an existing local database created before this change must be recreated or migrated separately. In PostgreSQL, apply EF migrations before using these endpoints.
 
 An Administrator must configure the current month's available budget and each Approver's limit. Finance then confirms a specific quotation; the same Approver who approved the need may approve that quotation only when two or three valid quotations exist. DB-02 integration with Kiên is still needed for the final budget model, reservation, and refund behavior. XML import/export and XSD validation are covered by QA-03.
+
+## Issue #5 order and receiving flow
+
+After quotation approval, Procurement creates one PO from the selected quotation. Finance records one or more receipt batches, signs handover after full receipt, records document transfer, and closes the request. These endpoints and JSON bodies are listed in `../docs/api-contract.md`. Apply the `OrdersAndReceiving` migration to PostgreSQL; a fresh SQLite development database is needed when using `EnsureCreated`.
+
+Quotation return now uses `QuotationReturned` and goes back to Procurement for resubmission. Quotation rejection is terminal. The temporary budget model from issue #4 still needs reconciliation with Kiên's DB-02 work.

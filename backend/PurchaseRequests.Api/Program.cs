@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using PurchaseRequests.Api;
 using PurchaseRequests.Api.Requests;
 using PurchaseRequests.Api.Quotations;
+using PurchaseRequests.Api.Orders;
 
 if (args is ["hash-password"])
 {
@@ -145,6 +146,7 @@ app.MapGet("/api/admin/access-check", () => Results.Ok(new { allowed = true }))
 
 app.MapRequestEndpoints();
 app.MapQuotationEndpoints();
+app.MapOrderEndpoints();
 
 app.Run();
 

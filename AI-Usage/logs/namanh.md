@@ -72,3 +72,12 @@ AI accelerated the API scaffold and request-flow implementation. The useful cont
 - **AI-assisted output:** Supplier and quotation models, JSON APIs, comparison calculation, configurable budget/limit gate, migration, tests, and API documentation on branch `feat/issue-4-suppliers-quotations`.
 - **Evaluation and verification:** Built with .NET 10 (zero errors/warnings). The test suite passed 20/20 after the first quotation API test was added. Final verification and peer review should be recorded after the branch is ready. Budget integration with Kiên remains an explicit dependency.
 - **Correction status:** The earlier one-quotation exception discussed in planning was a *hypothetical exercise*, not an actual AI suggestion in this implementation. Do not count it as C3. No verified third correction case is claimed here.
+
+### N-05 — 13/12/2026 — Issue #5: diagram-aligned order and receiving flow
+
+- **Verbatim prompt:** "oke hãy triển khai đi"
+- **Follow-up decision:** Nam Anh selected "finance làm hết" for receipt recording, handover signing, document transfer, and workflow closure.
+- **AI-assisted output:** Added a separate `QuotationReturned` path for quotation revisions, explicit quotation rejection, a single PO snapshot from the selected quotation, batch receipts, handover, document transfer, closure, migration, API contract, and an end-to-end integration test.
+- **Output evaluation and verification:** The first new integration test failed because the generated order response serialized `status` as a numeric enum, while the API contract and UI expect a string. The response was corrected to `status = request.Status.ToString()`; the full .NET 10 test suite then passed 21/21. The test also exercises wrong/excess goods, partial receipt, full receipt, signature, transfer, and closure.
+- **Human verification:** Nam Anh specified the Finance role assignment. Separate human review of the final code and API behavior has not yet been recorded.
+- **Correction evidence:** This is a documented AI-generated defect and test-driven correction, but it is not yet entered as the team's C3 case because Nam Anh has not independently reviewed and confirmed it. Do not present the hypothetical one-quotation example as real.

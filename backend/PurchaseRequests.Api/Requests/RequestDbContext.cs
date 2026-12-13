@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace PurchaseRequests.Api.Requests;
 
-public enum RequestStatus { Draft, Submitted, Returned, NeedApproved, Rejected, QuoteApproved }
+public enum RequestStatus { Draft, Submitted, Returned, NeedApproved, QuotationReturned, Rejected, QuoteApproved, Ordered, PartiallyReceived, Received, Closed }
 
 public sealed class PurchaseRequest
 {
@@ -97,6 +97,69 @@ public sealed class ApprovalLimit
     public decimal MaximumAmount { get; set; }
 }
 
+public sealed class PurchaseOrder
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid RequestId { get; set; }
+    public Guid QuotationId { get; set; }
+    public Guid SupplierId { get; set; }
+    public string SupplierName { get; set; } = "";
+    public string Currency { get; set; } = "VND";
+    public decimal Subtotal { get; set; }
+    public decimal TaxAmount { get; set; }
+    public decimal ShippingFee { get; set; }
+    public decimal GrandTotal { get; set; }
+    public string CreatedBy { get; set; } = "";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public List<PurchaseOrderLine> Lines { get; set; } = [];
+    public List<GoodsReceipt> Receipts { get; set; } = [];
+    public Handover? Handover { get; set; }
+    public DocumentTransfer? DocumentTransfer { get; set; }
+}
+
+public sealed class PurchaseOrderLine
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid PurchaseOrderId { get; set; }
+    public Guid RequestLineId { get; set; }
+    public string ProductName { get; set; } = "";
+    public int Quantity { get; set; }
+    public decimal UnitPrice { get; set; }
+}
+
+public sealed class GoodsReceipt
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid PurchaseOrderId { get; set; }
+    public string RecordedBy { get; set; } = "";
+    public DateTime ReceivedAtUtc { get; set; } = DateTime.UtcNow;
+    public List<GoodsReceiptLine> Lines { get; set; } = [];
+}
+
+public sealed class GoodsReceiptLine
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid GoodsReceiptId { get; set; }
+    public Guid PurchaseOrderLineId { get; set; }
+    public int Quantity { get; set; }
+}
+
+public sealed class Handover
+{
+    public Guid PurchaseOrderId { get; set; }
+    public string SignedBy { get; set; } = "";
+    public DateTime SignedAtUtc { get; set; } = DateTime.UtcNow;
+    public string Note { get; set; } = "";
+}
+
+public sealed class DocumentTransfer
+{
+    public Guid PurchaseOrderId { get; set; }
+    public string TransferredBy { get; set; } = "";
+    public DateTime TransferredAtUtc { get; set; } = DateTime.UtcNow;
+    public string Note { get; set; } = "";
+}
+
 public sealed class RequestDbContext(DbContextOptions<RequestDbContext> options) : DbContext(options)
 {
     public DbSet<PurchaseRequest> Requests => Set<PurchaseRequest>();
@@ -108,6 +171,12 @@ public sealed class RequestDbContext(DbContextOptions<RequestDbContext> options)
     public DbSet<QuoteFinancialCheck> QuoteFinancialChecks => Set<QuoteFinancialCheck>();
     public DbSet<MonthlyBudget> MonthlyBudgets => Set<MonthlyBudget>();
     public DbSet<ApprovalLimit> ApprovalLimits => Set<ApprovalLimit>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
+    public DbSet<GoodsReceipt> GoodsReceipts => Set<GoodsReceipt>();
+    public DbSet<GoodsReceiptLine> GoodsReceiptLines => Set<GoodsReceiptLine>();
+    public DbSet<Handover> Handovers => Set<Handover>();
+    public DbSet<DocumentTransfer> DocumentTransfers => Set<DocumentTransfer>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -187,6 +256,55 @@ public sealed class RequestDbContext(DbContextOptions<RequestDbContext> options)
             entity.ToTable("approval_limits"); entity.HasKey(x => x.ApproverId);
             entity.Property(x => x.ApproverId).HasMaxLength(100);
             entity.Property(x => x.MaximumAmount).HasPrecision(18, 2);
+        });
+        model.Entity<PurchaseOrder>(entity =>
+        {
+            entity.ToTable("purchase_orders"); entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.RequestId).IsUnique();
+            entity.HasOne<PurchaseRequest>().WithOne().HasForeignKey<PurchaseOrder>(x => x.RequestId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Quotation>().WithMany().HasForeignKey(x => x.QuotationId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Supplier>().WithMany().HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.Restrict);
+            entity.Property(x => x.SupplierName).HasMaxLength(200);
+            entity.Property(x => x.Currency).HasMaxLength(3);
+            entity.Property(x => x.CreatedBy).HasMaxLength(100);
+            entity.Property(x => x.Subtotal).HasPrecision(18, 2);
+            entity.Property(x => x.TaxAmount).HasPrecision(18, 2);
+            entity.Property(x => x.ShippingFee).HasPrecision(18, 2);
+            entity.Property(x => x.GrandTotal).HasPrecision(18, 2);
+            entity.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.PurchaseOrderId);
+            entity.HasMany(x => x.Receipts).WithOne().HasForeignKey(x => x.PurchaseOrderId);
+            entity.HasOne(x => x.Handover).WithOne().HasForeignKey<Handover>(x => x.PurchaseOrderId);
+            entity.HasOne(x => x.DocumentTransfer).WithOne().HasForeignKey<DocumentTransfer>(x => x.PurchaseOrderId);
+        });
+        model.Entity<PurchaseOrderLine>(entity =>
+        {
+            entity.ToTable("purchase_order_lines"); entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.PurchaseOrderId, x.RequestLineId }).IsUnique();
+            entity.Property(x => x.ProductName).HasMaxLength(200);
+            entity.Property(x => x.UnitPrice).HasPrecision(18, 2);
+        });
+        model.Entity<GoodsReceipt>(entity =>
+        {
+            entity.ToTable("goods_receipts"); entity.HasKey(x => x.Id);
+            entity.Property(x => x.RecordedBy).HasMaxLength(100);
+            entity.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.GoodsReceiptId);
+        });
+        model.Entity<GoodsReceiptLine>(entity =>
+        {
+            entity.ToTable("goods_receipt_lines"); entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.GoodsReceiptId, x.PurchaseOrderLineId }).IsUnique();
+        });
+        model.Entity<Handover>(entity =>
+        {
+            entity.ToTable("handovers"); entity.HasKey(x => x.PurchaseOrderId);
+            entity.Property(x => x.SignedBy).HasMaxLength(100);
+            entity.Property(x => x.Note).HasMaxLength(1000);
+        });
+        model.Entity<DocumentTransfer>(entity =>
+        {
+            entity.ToTable("document_transfers"); entity.HasKey(x => x.PurchaseOrderId);
+            entity.Property(x => x.TransferredBy).HasMaxLength(100);
+            entity.Property(x => x.Note).HasMaxLength(1000);
         });
     }
 }
