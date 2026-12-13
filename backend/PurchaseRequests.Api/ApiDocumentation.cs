@@ -38,6 +38,8 @@ internal static class ApiDocumentation
         ["GET /api/requests/{requestId}/quotations/compare"] = (200, "Request ID, status, version and quotations sorted by total then lead time."),
         ["POST /api/requests/{requestId}/quotations/{quoteId}/financial-check"] = (200, "Confirmed quote ID, amount and version; an insufficient budget or limit returns QuotationReturned with a reason."),
         ["POST /api/requests/{requestId}/quotations/{quoteId}/approve"] = (200, "Request ID, QuoteApproved status, version and selectedQuotationId."),
+        ["POST /api/requests/{requestId}/quotations/import-xml"] = (201, "Created quotation ID, supplier details, updated request version and Location header."),
+        ["GET /api/requests/{requestId}/quotations/{quoteId}/export-xml"] = (200, "XSD-valid quotation XML attachment."),
         ["GET /api/requests/{requestId}/order"] = (200, "Order detail with lines, receipts, remaining quantities, handover and document transfer."),
         ["POST /api/requests/{requestId}/order"] = (201, "Created order detail and Location header."),
         ["POST /api/requests/{requestId}/order/receipts"] = (200, "Order detail with the new receipt and updated request status/version."),
@@ -84,9 +86,12 @@ internal static class ApiDocumentation
             Description = success.Description,
             Content = success.Status == 204 ? null : new Dictionary<string, OpenApiMediaType>
             {
-                ["application/json"] = new()
+                [key == "GET /api/requests/{requestId}/quotations/{quoteId}/export-xml"
+                    ? "application/xml" : "application/json"] = new()
                 {
-                    Schema = ArrayResults.Contains(key)
+                    Schema = key == "GET /api/requests/{requestId}/quotations/{quoteId}/export-xml"
+                        ? new OpenApiSchema { Type = JsonSchemaType.String }
+                        : ArrayResults.Contains(key)
                         ? new OpenApiSchema { Type = JsonSchemaType.Array, Items = new OpenApiSchema { Type = JsonSchemaType.Object } }
                         : new OpenApiSchema { Type = JsonSchemaType.Object }
                 }

@@ -68,6 +68,8 @@ public sealed class QuotationApiTests
             return (id, request.Version);
         }
         var first = await AddQuote(supplier1.Id, 100, 2);
+        Assert.Equal(HttpStatusCode.NotFound, (await finance.GetAsync(
+            $"/api/requests/{request.Id}/quotations/{first.Id}/export-xml")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await procurement.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/submit", new VersionRequest(request.Version))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
@@ -89,6 +91,8 @@ public sealed class QuotationApiTests
         Assert.Equal("QuotationSubmitted", sentBody.GetProperty("status").GetString());
         request = request with { Version = sentBody.GetProperty("version").GetInt32() };
         Assert.Equal(HttpStatusCode.OK, (await finance.GetAsync($"/api/requests/{request.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await finance.GetAsync(
+            $"/api/requests/{request.Id}/quotations/{first.Id}/export-xml")).StatusCode);
         var financeQueue = await finance.GetFromJsonAsync<JsonElement>("/api/requests?status=QuotationSubmitted");
         Assert.Equal(1, financeQueue.GetProperty("totalCount").GetInt32());
         var history = await procurement.GetFromJsonAsync<JsonElement>($"/api/requests/{request.Id}/history");

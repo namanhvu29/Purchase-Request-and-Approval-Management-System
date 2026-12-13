@@ -18,4 +18,8 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\xml-samples\quotation.xsd" LogicalName="PurchaseRequests.Api.XmlSchemas.quotation.xsd" />
+  </ItemGroup>
+
 </Project>
