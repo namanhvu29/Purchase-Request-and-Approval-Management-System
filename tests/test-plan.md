@@ -24,12 +24,12 @@ Tài liệu bao phủ kiểm thử từ mức API/XSD đến kiểm thử đầu
 ### Chặng 2 — Đề xuất mua sắm & Phê duyệt nhu cầu (`BE-02` / `QA-02`)
 | Mã TC | Mô tả kịch bản | Kết quả mong đợi | Trạng thái |
 | --- | --- | --- | --- |
-| TC-REQ-01 | Tạo `Draft`, thêm/sửa/xóa dòng hàng (chỉ tên hàng, số lượng, lý do; không có giá dự kiến) | Thành công; sửa/xóa được khi ở `Draft` | Chờ `BE-02` |
-| TC-REQ-02 | Gửi đề xuất không có dòng hàng nào | Bị chặn (`400`/`409`) | Chờ `BE-02` |
-| TC-REQ-03 | Cố sửa/xóa đề xuất sau khi đã `Submitted` | Bị chặn (`409 Conflict` / `403`) | Chờ `BE-02` |
-| TC-REQ-04 | `Approver` trả lại (`Returned`) → người lập sửa & gửi lại (`Submitted`) | Chuyển trạng thái đúng, lưu đủ `HistoryEvent` | Chờ `BE-02` |
-| TC-REQ-05 | `Approver` từ chối (`Rejected`) → cố mở lại hoặc sửa | Bị chặn, không mở lại được | Chờ `BE-02` |
-| TC-REQ-06 | `Approver` cố tự duyệt đề xuất do chính mình tạo | Bị chặn (`403`/`409`) | Chờ `BE-02` |
+| TC-REQ-01 | Tạo `Draft`, thêm/sửa/xóa dòng hàng (chỉ tên hàng, số lượng, lý do; không có giá dự kiến) | Thành công; sửa/xóa được khi ở `Draft` | Đã tự động hóa (`RequestApiTests`) |
+| TC-REQ-02 | Gửi đề xuất không có dòng hàng nào | Bị chặn (`400`/`409`) | Đã tự động hóa (`RequestApiTests`) |
+| TC-REQ-03 | Cố sửa/xóa đề xuất sau khi đã `Submitted` | Bị chặn (`409 Conflict` / `403`) | Đã tự động hóa (`RequestApiTests`) |
+| TC-REQ-04 | `Approver` trả lại (`Returned`) → người lập sửa & gửi lại (`Submitted`) | Chuyển trạng thái đúng, lưu đủ `HistoryEvent` | Đã tự động hóa (`RequestApiTests`) |
+| TC-REQ-05 | `Approver` từ chối (`Rejected`) → cố mở lại hoặc sửa | Bị chặn, không mở lại được | Đã tự động hóa (`RequestApiTests`) |
+| TC-REQ-06 | `Approver` cố tự duyệt đề xuất do chính mình tạo | Bị chặn (`403`/`409`) | Đã tự động hóa (`RequestApiTests`) |
 
 ### Chặng 3 — Báo giá, XML/XSD, Ngân sách & Hạn mức (`BE-03` / `DB-02` / `QA-01`, `QA-03`)
 | Mã TC | Mô tả kịch bản | Kết quả mong đợi | Trạng thái |
@@ -39,16 +39,16 @@ Tài liệu bao phủ kiểm thử từ mức API/XSD đến kiểm thử đầu
 | TC-XML-03 | Gửi XML chứa `<!DOCTYPE ...>` (XXE) | Bị chặn ngay bởi `DtdProcessing.Prohibit` | Đã tự động hóa (`QuotationXsdValidationTests`) |
 | TC-XML-04 | Import XML sai (2 mẫu sai, XXE, sai tổng tiền) lên API khi đã có DB | Bị chặn `400 ProblemDetails` trước khi ghi DB, **0 bản ghi nào bị lưu dở dang**, `version` không đổi | Đã tự động hóa (`QuotationXmlApiTests`) |
 | TC-XML-05 | Import `quotation-valid.xml` → `201` rồi Export XML → `200` và validate lại qua `quotation.xsd` | Lưu DB thành công và XML xuất ra pass `quotation.xsd` (0 lỗi) | Đã tự động hóa (`QuotationXmlApiTests`) |
-| TC-QUO-01 | Duyệt báo giá khi mới có 0 hoặc 1 báo giá | Bị chặn (bắt buộc 2–3 báo giá) | Chờ `BE-03` |
-| TC-QUO-02 | Duyệt báo giá khi `FinanceOfficer` chưa xác nhận ngân sách tháng hoặc vượt hạn mức | Bị chặn | Chờ `BE-03` + `DB-02` |
+| TC-QUO-01 | Duyệt báo giá khi mới có 0 hoặc 1 báo giá | Bị chặn (bắt buộc 2–3 báo giá) | Đã tự động hóa (`QuotationApiTests`) |
+| TC-QUO-02 | Duyệt báo giá khi `FinanceOfficer` chưa xác nhận ngân sách tháng hoặc vượt hạn mức | Bị chặn | Đã tự động hóa (`QuotationApiTests`) |
 
 ### Chặng 4 — PO, Nhận hàng nhiều đợt & Bàn giao (`BE-04` / `DB-03` / `QA-03`, `QA-04`)
 | Mã TC | Mô tả kịch bản | Kết quả mong đợi | Trạng thái |
 | --- | --- | --- | --- |
-| TC-PO-01 | Tạo PO thứ 2 cho cùng 1 đề xuất đã có PO | Bị chặn (tối đa 1 PO / đề xuất) | Chờ `BE-04` |
-| TC-REC-01 | Nhận hàng sai mặt hàng hoặc số lượng vượt PO / số lượng duyệt | Bị chặn | Chờ `BE-04` |
-| TC-REC-02 | Nhận thiếu đúng mặt hàng (đợt 1) → cố đóng quy trình | Ghi nhận `PartiallyReceived` + sai lệch; **cấm đóng** | Chờ `BE-04` |
-| TC-REC-03 | Nhận đủ (đợt 2) → ký bàn giao & chuyển chứng từ | Chuyển `Received` → `Closed` | Chờ `BE-04` |
+| TC-PO-01 | Tạo PO thứ 2 cho cùng 1 đề xuất đã có PO | Bị chặn (tối đa 1 PO / đề xuất) | Đã tự động hóa (`OrderFlowTests`) |
+| TC-REC-01 | Nhận hàng sai mặt hàng hoặc số lượng vượt PO / số lượng duyệt | Bị chặn | Đã tự động hóa (`OrderFlowTests`) |
+| TC-REC-02 | Nhận thiếu đúng mặt hàng (đợt 1) → cố đóng quy trình | Ghi nhận `PartiallyReceived` + sai lệch; **cấm đóng** | Đã tự động hóa (`OrderFlowTests`) |
+| TC-REC-03 | Nhận đủ (đợt 2) → ký bàn giao & chuyển chứng từ | Chuyển `Received` → `Closed` | Đã tự động hóa (`OrderFlowTests`) |
 
 ### Chặng 5 — Dashboard, Báo cáo & Triển khai E2E (`DB-04`, `FE-04`, `QA-04`)
 | Mã TC | Mô tả kịch bản | Kết quả mong đợi | Trạng thái |
