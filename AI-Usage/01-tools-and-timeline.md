@@ -20,6 +20,6 @@
 | 09/12 | `BE-01` merge & chuẩn bị | Review PR #22, rà soát các điểm chưa chốt | Merge thành công PR #22 |
 | 10/12 | `QA-01` | Dựng ma trận checklist, dàn ý báo cáo, khung `AI-Usage`, `quotation.xsd` + 3 XML mẫu + khung xUnit test | Chạy `dotnet test` xác thực XSD & API Auth |
 | 11–12/12 | `BE-02` / issue #3 | AI-assisted analysis, plan, request/approval endpoints, tests, and API documentation | Commit `7568f62`; PR #24 merged as `9de3d84`. Separate manual test transcript not retained; see `logs/namanh.md` |
-| 13–15/12 | `QA-03`, `BE-03..04`, `DB-02..03` | *(Cập nhật theo thực tế)* | |
+| 13/12 | `QA-03`, `BE-03..04` | Tích hợp nhập/xuất XML báo giá + validate `quotation.xsd` (`QuotationXml.cs`) và integration test round-trip/rollback | Chạy `dotnet test` (7/7 test XML/XSD pass) |
 | 16–18/12 | `QA-04`, `DB-04`, `FE-04` | *(Cập nhật theo thực tế)* | |
 | 19–20/12 | `QA-05` & Nộp hồ sơ | Tổng hợp báo cáo, `AI-Usage`, slide, video, kiểm tra cuối | Kiểm tra chéo 4 thành viên |

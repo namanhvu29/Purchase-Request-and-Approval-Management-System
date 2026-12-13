@@ -22,9 +22,12 @@
   - **Tầng Business Validation (C#):** kiểm tra `validUntil >= issuedDate`, `grandTotal == subtotal + taxAmount + shippingFee`, khớp danh sách mặt hàng với đề xuất, kiểm tra trùng lặp báo giá và chỉ ghi DB khi hợp lệ 100%.
 - **Bảo mật XXE:** Luôn cấu hình `DtdProcessing = DtdProcessing.Prohibit` và `XmlResolver = null` trên `XmlReaderSettings`.
 
-## 3. Chạy kiểm chứng XSD bằng .NET 10
-Từ thư mục gốc repo:
+## 3. Endpoint API & Kiểm chứng tự động (`QA-03`)
+- `POST /api/requests/{requestId}/quotations/import-xml?version={int}` (`ProcurementOfficer`) — kiểm tra XSD 1.0 + XXE trước khi truy vấn/ghi DB; lỗi trả `400 ProblemDetails` kèm danh sách `errors` và không ghi dở dang.
+- `GET /api/requests/{requestId}/quotations/{quoteId}/export-xml` — xuất XML UTF-8 hợp chuẩn `quotation.xsd`.
+
+Chạy kiểm chứng XSD và tích hợp API XML từ thư mục gốc repo:
 
 ```powershell
-dotnet test tests/PurchaseRequests.Tests --filter QuotationXsdValidationTests
+dotnet test tests/PurchaseRequests.Tests --filter "FullyQualifiedName~QuotationXsdValidationTests|FullyQualifiedName~QuotationXmlApiTests"
 ```

@@ -24,6 +24,7 @@ public static class QuotationEndpoints
         quotes.MapGet("/quotations/compare", Compare);
         quotes.MapPost("/quotations/{quoteId:guid}/financial-check", FinancialCheck).RequireAuthorization(Policies.FinanceOfficer);
         quotes.MapPost("/quotations/{quoteId:guid}/approve", Approve).RequireAuthorization(Policies.Approver);
+        quotes.MapQuotationXmlEndpoints();
     }
 
     static string Actor(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;

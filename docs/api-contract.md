@@ -132,4 +132,14 @@ The request-level status now distinguishes `Returned` (need review, requester re
 
 All updates append request history and check the request version. An unexpected order line, duplicate receipt line, nonpositive or excess quantity, duplicate PO, or early closure is rejected. The PO stores supplier and line names/prices at creation. No payment or inventory process is introduced.
 
-**Integration note:** The budget configuration from issue #4 is still temporary and needs reconciliation with Kiên's DB-02 model before production deployment. XML quotation import/export remains in QA-03. The user confirmed on 13/12 that Finance performs receipt recording, handover signing, document transfer, and closure for this implementation.
+**Integration note:** The budget configuration from issue #4 is still temporary and needs reconciliation with Kiên's DB-02 model before production deployment. The user confirmed on 13/12 that Finance performs receipt recording, handover signing, document transfer, and closure for this implementation.
+
+## Quotation XML Import & Export (`QA-03` — Implemented)
+
+- **Schema:** `xml-samples/quotation.xsd` (`urn:ssi03:quotation:v1`, XSD 1.0).
+- **Security & Atomicity:** XML is parsed with `DtdProcessing.Prohibit` and `XmlResolver = null` (XXE protection, 1 MB body limit) and validated against XSD **before** querying or modifying the database. Any XSD, arithmetic, or business validation error returns `application/problem+json` (`400`/`409`) with `errors` details and writes nothing to the database.
+
+| Method & Path | Role | Request | Success Response | Errors |
+| --- | --- | --- | --- | --- |
+| `POST /api/requests/{requestId}/quotations/import-xml?version={int}` | `ProcurementOfficer` | Raw XML body (`application/xml` or `text/xml`) matching `quotation.xsd` | `201 Created` `{"id","supplierId","supplierCode","version"}` + `Location` | `400` (XSD/XXE/math/line mismatch/unknown supplier), `401`, `403`, `404`, `409` (state/version/max 3 quotes/duplicate supplier) |
+| `GET /api/requests/{requestId}/quotations/{quoteId}/export-xml` | `ProcurementOfficer`, `FinanceOfficer`, `Approver`, or request owner | None | `200 OK` (`application/xml; charset=utf-8`), attachment `quotation-{id}.xml` valid against `quotation.xsd` | `401`, `403`, `404` |

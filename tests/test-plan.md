@@ -37,7 +37,8 @@ Tài liệu bao phủ kiểm thử từ mức API/XSD đến kiểm thử đầu
 | TC-XML-01 | Validate `quotation-valid.xml` qua `quotation.xsd` | Hợp lệ, 0 lỗi | Đã tự động hóa (`QuotationXsdValidationTests`) |
 | TC-XML-02 | Validate `quotation-invalid-missing-fields.xml` & `quotation-invalid-constraints.xml` | Bị chặn ở tầng XSD, trả thông báo lỗi cụ thể dòng/cột | Đã tự động hóa (`QuotationXsdValidationTests`) |
 | TC-XML-03 | Gửi XML chứa `<!DOCTYPE ...>` (XXE) | Bị chặn ngay bởi `DtdProcessing.Prohibit` | Đã tự động hóa (`QuotationXsdValidationTests`) |
-| TC-XML-04 | Import XML sai lên API khi đã có DB | Bị chặn trước khi ghi DB, **0 bản ghi nào bị lưu dở dang** | Chờ `QA-03` |
+| TC-XML-04 | Import XML sai (2 mẫu sai, XXE, sai tổng tiền) lên API khi đã có DB | Bị chặn `400 ProblemDetails` trước khi ghi DB, **0 bản ghi nào bị lưu dở dang**, `version` không đổi | Đã tự động hóa (`QuotationXmlApiTests`) |
+| TC-XML-05 | Import `quotation-valid.xml` → `201` rồi Export XML → `200` và validate lại qua `quotation.xsd` | Lưu DB thành công và XML xuất ra pass `quotation.xsd` (0 lỗi) | Đã tự động hóa (`QuotationXmlApiTests`) |
 | TC-QUO-01 | Duyệt báo giá khi mới có 0 hoặc 1 báo giá | Bị chặn (bắt buộc 2–3 báo giá) | Chờ `BE-03` |
 | TC-QUO-02 | Duyệt báo giá khi `FinanceOfficer` chưa xác nhận ngân sách tháng hoặc vượt hạn mức | Bị chặn | Chờ `BE-03` + `DB-02` |
 
