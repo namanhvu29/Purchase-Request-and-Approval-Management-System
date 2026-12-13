@@ -33,11 +33,17 @@ public sealed class QuotationApiTests
 
         var created = await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Restock office paper"));
         var request = (await created.Content.ReadFromJsonAsync<RequestDetail>())!;
+        Assert.Equal(HttpStatusCode.NotFound, (await approver.GetAsync(
+            $"/api/requests/{request.Id}/quotations/compare")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await procurement.GetAsync(
+            $"/api/requests/{request.Id}/quotations")).StatusCode);
         var added = await requester.PostAsJsonAsync($"/api/requests/{request.Id}/lines",
             new LineRequest("A4 paper", 2, request.Version));
         request = (await added.Content.ReadFromJsonAsync<RequestDetail>())!;
         var submitted = await requester.PostAsJsonAsync($"/api/requests/{request.Id}/submit", new VersionRequest(request.Version));
         request = (await submitted.Content.ReadFromJsonAsync<RequestDetail>())!;
+        Assert.Equal(HttpStatusCode.NotFound, (await finance.GetAsync(
+            $"/api/requests/{request.Id}/quotations/compare")).StatusCode);
         var approved = await approver.PostAsJsonAsync($"/api/requests/{request.Id}/approve-need", new VersionRequest(request.Version));
         request = (await approved.Content.ReadFromJsonAsync<RequestDetail>())!;
         Assert.Equal(HttpStatusCode.OK, (await procurement.GetAsync($"/api/requests/{request.Id}")).StatusCode);
@@ -86,5 +92,66 @@ public sealed class QuotationApiTests
         Assert.Equal(HttpStatusCode.OK, result.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await approver.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{second.Id}/approve", new VersionRequest(request.Version))).StatusCode);
+    }
+
+    [Fact]
+    public async Task FinancialCheck_ReturnsQuotationForInsufficientBudgetOrApprovalLimit()
+    {
+        using var factory = new RequestApiFactory();
+        using var requester = await Client(factory, "requester");
+        using var approver = await Client(factory, "approver");
+        using var procurement = await Client(factory, "procurementofficer");
+        using var finance = await Client(factory, "financeofficer");
+        using var admin = await Client(factory, "administrator");
+
+        var request = (await (await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Paper")))
+            .Content.ReadFromJsonAsync<RequestDetail>())!;
+        request = (await (await requester.PostAsJsonAsync($"/api/requests/{request.Id}/lines",
+            new LineRequest("A4 paper", 2, request.Version))).Content.ReadFromJsonAsync<RequestDetail>())!;
+        request = (await (await requester.PostAsJsonAsync($"/api/requests/{request.Id}/submit",
+            new VersionRequest(request.Version))).Content.ReadFromJsonAsync<RequestDetail>())!;
+        request = (await (await approver.PostAsJsonAsync($"/api/requests/{request.Id}/approve-need",
+            new VersionRequest(request.Version))).Content.ReadFromJsonAsync<RequestDetail>())!;
+
+        async Task<Guid> AddQuote(string code)
+        {
+            var supplier = (await (await procurement.PostAsJsonAsync("/api/suppliers",
+                new SupplierInput(code, code, null))).Content.ReadFromJsonAsync<Supplier>())!;
+            var result = await procurement.PostAsJsonAsync($"/api/requests/{request.Id}/quotations",
+                new QuotationInput(supplier.Id, "VND", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10)),
+                    2, 0, 0, [new QuotationLineInput(request.Lines[0].Id, 100)], request.Version));
+            Assert.Equal(HttpStatusCode.Created, result.StatusCode);
+            var body = await result.Content.ReadFromJsonAsync<JsonElement>();
+            request = request with { Version = body.GetProperty("version").GetInt32() };
+            return body.GetProperty("id").GetGuid();
+        }
+
+        var selected = await AddQuote("BUDGET-A");
+        await AddQuote("BUDGET-B");
+        var month = DateTime.UtcNow.ToString("yyyyMM");
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/config/budgets/{month}", new MoneyInput(150))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/config/approval-limits/approver", new MoneyInput(500))).StatusCode);
+        var budgetReturn = await finance.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/{selected}/financial-check", new FinancialCheckInput(request.Version));
+        Assert.Equal(HttpStatusCode.OK, budgetReturn.StatusCode);
+        var returned = await budgetReturn.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("QuotationReturned", returned.GetProperty("status").GetString());
+        Assert.Equal("Insufficient monthly budget.", returned.GetProperty("reason").GetString());
+        request = request with { Version = returned.GetProperty("version").GetInt32() };
+        Assert.Equal(HttpStatusCode.Conflict, (await approver.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/{selected}/approve", new VersionRequest(request.Version))).StatusCode);
+
+        var resubmitted = await procurement.PostAsJsonAsync($"/api/requests/{request.Id}/quotations/submit",
+            new VersionRequest(request.Version));
+        Assert.Equal(HttpStatusCode.OK, resubmitted.StatusCode);
+        request = request with { Version = (await resubmitted.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("version").GetInt32() };
+        await admin.PutAsJsonAsync($"/api/config/budgets/{month}", new MoneyInput(500));
+        await admin.PutAsJsonAsync("/api/config/approval-limits/approver", new MoneyInput(150));
+        var limitReturn = await finance.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/{selected}/financial-check", new FinancialCheckInput(request.Version));
+        Assert.Equal(HttpStatusCode.OK, limitReturn.StatusCode);
+        returned = await limitReturn.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("QuotationReturned", returned.GetProperty("status").GetString());
+        Assert.Equal("Approval limit exceeded.", returned.GetProperty("reason").GetString());
     }
 }

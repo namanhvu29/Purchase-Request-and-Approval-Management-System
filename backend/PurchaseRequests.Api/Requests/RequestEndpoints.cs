@@ -26,7 +26,7 @@ public static class RequestEndpoints
 
     private static string Actor(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;
     private static string Role(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.Role)!;
-    private static bool CanView(PurchaseRequest item, ClaimsPrincipal user) =>
+    internal static bool CanView(PurchaseRequest item, ClaimsPrincipal user) =>
         item.RequesterId == Actor(user) ||
         (Role(user) == Roles.Approver && item.Status != RequestStatus.Draft) ||
         (Role(user) is Roles.ProcurementOfficer or Roles.FinanceOfficer) &&
@@ -38,6 +38,7 @@ public static class RequestEndpoints
     private static IResult Bad(string title) => Results.Problem(statusCode: 400, title: title);
     private static IResult Conflict(string title) => Results.Problem(statusCode: 409, title: title);
     private static IResult Forbidden() => Results.Problem(statusCode: 403, title: "Not authorized for this request.");
+    private static IResult Missing() => Results.Problem(statusCode: 404, title: "Resource not found.");
 
     private static async Task<IResult> List(RequestDbContext db, ClaimsPrincipal user,
         int page = 1, int pageSize = 20, string? status = null, string? search = null,
@@ -106,7 +107,7 @@ public static class RequestEndpoints
     private static async Task<IResult> Get(Guid id, RequestDbContext db, ClaimsPrincipal user)
     {
         var item = await Find(db, id);
-        return item is null || !CanView(item, user) ? Results.NotFound() : Results.Ok(ToDetail(item));
+        return item is null || !CanView(item, user) ? Missing() : Results.Ok(ToDetail(item));
     }
 
     private static async Task<IResult> Edit(Guid id, EditRequest body, RequestDbContext db, ClaimsPrincipal user)
@@ -122,7 +123,7 @@ public static class RequestEndpoints
     private static async Task<IResult> Delete(Guid id, int version, RequestDbContext db, ClaimsPrincipal user)
     {
         var item = await Find(db, id);
-        if (item is null) return Results.NotFound();
+        if (item is null) return Missing();
         if (item.RequesterId != Actor(user)) return Forbidden();
         if (item.Status != RequestStatus.Draft) return Conflict("Only draft requests can be deleted.");
         if (item.Version != version) return Conflict("The request version has changed.");
@@ -149,7 +150,7 @@ public static class RequestEndpoints
         var error = EditGuard(item, user, body.Version);
         if (error is not null) return error;
         var line = item!.Lines.FirstOrDefault(x => x.Id == lineId);
-        if (line is null) return Results.NotFound();
+        if (line is null) return Missing();
         line.ProductName = body.ProductName!.Trim();
         line.Quantity = body.Quantity;
         return await Save(db, item, "LineEdited", Actor(user), item.Status);
@@ -161,7 +162,7 @@ public static class RequestEndpoints
         var error = EditGuard(item, user, version);
         if (error is not null) return error;
         var line = item!.Lines.FirstOrDefault(x => x.Id == lineId);
-        if (line is null) return Results.NotFound();
+        if (line is null) return Missing();
         item.Lines.Remove(line);
         db.RequestLines.Remove(line);
         return await Save(db, item, "LineDeleted", Actor(user), item.Status);
@@ -191,7 +192,7 @@ public static class RequestEndpoints
         if (target != RequestStatus.NeedApproved && !ValidReason(reason))
             return Bad("A reason is required when returning or rejecting a request.");
         var item = await Find(db, id);
-        if (item is null) return Results.NotFound();
+        if (item is null) return Missing();
         if (item.RequesterId == Actor(user)) return Forbidden();
         if (item.Status != RequestStatus.Submitted) return Conflict("The request is not awaiting approval.");
         if (item.Version != version) return Conflict("The request version has changed.");
@@ -202,7 +203,7 @@ public static class RequestEndpoints
     private static async Task<IResult> History(Guid id, RequestDbContext db, ClaimsPrincipal user)
     {
         var item = await Find(db, id);
-        if (item is null || !CanView(item, user)) return Results.NotFound();
+        if (item is null || !CanView(item, user)) return Missing();
         var events = await db.RequestHistory.AsNoTracking().Where(x => x.RequestId == id)
             .OrderBy(x => x.AtUtc).ThenBy(x => x.Version)
             .Select(x => new HistoryResponse(x.Action, x.ActorId,
@@ -216,7 +217,7 @@ public static class RequestEndpoints
 
     private static IResult? EditGuard(PurchaseRequest? item, ClaimsPrincipal user, int version)
     {
-        if (item is null) return Results.NotFound();
+        if (item is null) return Missing();
         if (item.RequesterId != Actor(user)) return Forbidden();
         if (!CanEdit(item, user)) return Conflict("Only draft or returned requests can be edited.");
         if (item.Version != version) return Conflict("The request version has changed.");

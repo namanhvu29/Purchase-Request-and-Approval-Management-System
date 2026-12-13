@@ -31,6 +31,7 @@ public static class QuotationEndpoints
     static IResult Bad(string message) => Results.Problem(statusCode: 400, title: message);
     static IResult Conflict(string message) => Results.Problem(statusCode: 409, title: message);
     static IResult Forbidden() => Results.Problem(statusCode: 403, title: "Not authorized for this request.");
+    static IResult Missing() => Results.Problem(statusCode: 404, title: "Resource not found.");
 
     static async Task<IResult> ListSuppliers(RequestDbContext db, string? search = null)
     {
@@ -82,11 +83,10 @@ public static class QuotationEndpoints
     static async Task<IResult> ListQuotations(Guid requestId, RequestDbContext db, ClaimsPrincipal user)
     {
         var request = await db.Requests.AsNoTracking().Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
-        if (request is null) return Results.NotFound();
-        if (Role(user) is not (Roles.ProcurementOfficer or Roles.FinanceOfficer or Roles.Approver) &&
-            request.RequesterId != Actor(user)) return Forbidden();
+        if (request is null) return Missing();
+        if (!RequestEndpoints.CanView(request, user)) return Missing();
         var quotes = await db.Quotations.AsNoTracking().Include(x => x.Supplier).Include(x => x.Lines)
-            .Where(x => x.RequestId == requestId).OrderBy(x => x.CreatedAtUtc).ToListAsync();
+            .Where(x => x.RequestId == requestId).OrderBy(x => x.CreatedAtUtc).ThenBy(x => x.Id).ToListAsync();
         return Results.Ok(quotes.Select(x => Summary(x, request, null)));
     }
 
@@ -94,7 +94,7 @@ public static class QuotationEndpoints
     {
         var request = await db.Requests.Include(x => x.Lines).Include(x => x.Quotations)
             .FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
-        if (request is null) return Results.NotFound();
+        if (request is null) return Missing();
         if (request.Status is not (RequestStatus.NeedApproved or RequestStatus.QuotationReturned)) return Conflict("Needs must be approved before quotations can be added.");
         if (request.Version != input.Version) return Conflict("Request version has changed.");
         if (request.Quotations.Count >= 3) return Conflict("At most three quotations are allowed.");
@@ -127,11 +127,11 @@ public static class QuotationEndpoints
         RequestDbContext db, ClaimsPrincipal user)
     {
         var request = await db.Requests.FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
-        if (request is null) return Results.NotFound();
+        if (request is null) return Missing();
         if (request.Status is not (RequestStatus.NeedApproved or RequestStatus.QuotationReturned) || request.Version != version)
             return Conflict("Request state or version has changed.");
         var quote = await db.Quotations.FirstOrDefaultAsync(x => x.Id == quoteId && x.RequestId == requestId);
-        if (quote is null) return Results.NotFound();
+        if (quote is null) return Missing();
         db.Quotations.Remove(quote);
         var check = await db.QuoteFinancialChecks.FirstOrDefaultAsync(x => x.RequestId == requestId);
         if (check is not null) db.QuoteFinancialChecks.Remove(check);
@@ -148,20 +148,19 @@ public static class QuotationEndpoints
     {
         var request = await db.Requests.AsNoTracking().Include(x => x.Lines)
             .FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
-        if (request is null) return Results.NotFound();
-        if (Role(user) is not (Roles.ProcurementOfficer or Roles.FinanceOfficer or Roles.Approver) &&
-            request.RequesterId != Actor(user)) return Forbidden();
+        if (request is null) return Missing();
+        if (!RequestEndpoints.CanView(request, user)) return Missing();
         var quotes = await db.Quotations.AsNoTracking().Include(x => x.Supplier).Include(x => x.Lines)
             .Where(x => x.RequestId == requestId).ToListAsync();
         return Results.Ok(new { requestId, status = request.Status.ToString(), request.Version,
             quotations = quotes.Select(x => Summary(x, request, null))
-                .OrderBy(x => x.GrandTotal).ThenBy(x => x.LeadTimeDays).ToList() });
+                .OrderBy(x => x.GrandTotal).ThenBy(x => x.LeadTimeDays).ThenBy(x => x.Id).ToList() });
     }
 
     static async Task<IResult> SubmitQuotations(Guid requestId, VersionRequest input, RequestDbContext db, ClaimsPrincipal user)
     {
         var request = await db.Requests.FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
-        if (request is null) return Results.NotFound();
+        if (request is null) return Missing();
         if (request.Status != RequestStatus.QuotationReturned || request.Version != input.Version)
             return Conflict("Request state or version has changed.");
         var quotes = await db.Quotations.Include(x => x.Lines).Where(x => x.RequestId == requestId).ToListAsync();
@@ -189,7 +188,7 @@ public static class QuotationEndpoints
         if (string.IsNullOrWhiteSpace(input.Reason) || input.Reason.Trim().Length > 1000)
             return Bad("A reason is required.");
         var request = await db.Requests.FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
-        if (request is null) return Results.NotFound();
+        if (request is null) return Missing();
         if (request.Status != RequestStatus.NeedApproved || request.Version != input.Version)
             return Conflict("Request state or version has changed.");
         if (request.RequesterId == Actor(user)) return Forbidden();
@@ -221,12 +220,12 @@ public static class QuotationEndpoints
         RequestDbContext db, ClaimsPrincipal user)
     {
         var request = await db.Requests.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
-        if (request is null) return Results.NotFound();
+        if (request is null) return Missing();
         if (request.Status != RequestStatus.NeedApproved || request.Version != input.Version)
             return Conflict("Request state or version has changed.");
         var quote = await db.Quotations.Include(x => x.Lines).Include(x => x.Supplier)
             .FirstOrDefaultAsync(x => x.Id == quoteId && x.RequestId == requestId);
-        if (quote is null) return Results.NotFound();
+        if (quote is null) return Missing();
         var monthKey = DateTime.UtcNow.Year * 100 + DateTime.UtcNow.Month;
         var budget = await db.MonthlyBudgets.FindAsync(monthKey);
         if (budget is null) return Conflict("Monthly budget is not configured.");
@@ -270,7 +269,7 @@ public static class QuotationEndpoints
         RequestDbContext db, ClaimsPrincipal user)
     {
         var request = await db.Requests.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
-        if (request is null) return Results.NotFound();
+        if (request is null) return Missing();
         if (request.RequesterId == Actor(user)) return Forbidden();
         if (request.Status != RequestStatus.NeedApproved || request.Version != input.Version)
             return Conflict("Request state or version has changed.");
@@ -284,7 +283,7 @@ public static class QuotationEndpoints
             x.Lines.Select(line => line.RequestLineId).Except(request.Lines.Select(line => line.Id)).Any()))
             return Conflict("Two or three valid quotations are required.");
         var quote = quotes.FirstOrDefault(x => x.Id == quoteId);
-        if (quote is null) return Results.NotFound();
+        if (quote is null) return Missing();
         var check = await db.QuoteFinancialChecks.AsNoTracking().FirstOrDefaultAsync(x => x.RequestId == requestId);
         var amount = Summary(quote, request, null).GrandTotal;
         var monthKey = DateTime.UtcNow.Year * 100 + DateTime.UtcNow.Month;

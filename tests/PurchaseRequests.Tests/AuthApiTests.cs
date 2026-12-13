@@ -47,6 +47,36 @@ public sealed class AuthApiTests(AuthApiFactory factory) : IClassFixture<AuthApi
             .TryGetProperty("security", out _));
         Assert.False(document.GetProperty("paths").GetProperty("/api/auth/login").GetProperty("post")
             .TryGetProperty("security", out _));
+        var paths = document.GetProperty("paths");
+        var create = paths.GetProperty("/api/requests").GetProperty("post");
+        Assert.True(create.GetProperty("requestBody").GetProperty("content").TryGetProperty("application/json", out _));
+        Assert.True(create.GetProperty("responses").TryGetProperty("201", out _));
+        Assert.False(create.GetProperty("responses").TryGetProperty("200", out _));
+        foreach (var status in new[] { "400", "401", "403", "409" })
+            Assert.True(create.GetProperty("responses").TryGetProperty(status, out _));
+        Assert.True(create.GetProperty("responses").GetProperty("409").GetProperty("content")
+            .TryGetProperty("application/problem+json", out _));
+        Assert.True(create.GetProperty("responses").GetProperty("201").GetProperty("content")
+            .TryGetProperty("application/json", out _));
+        var listParameters = paths.GetProperty("/api/requests").GetProperty("get")
+            .GetProperty("parameters").EnumerateArray().ToArray();
+        Assert.Contains(listParameters, parameter => parameter.GetProperty("name").GetString() == "pageSize" &&
+            parameter.GetProperty("description").GetString()!.Contains("1–100"));
+        Assert.True(paths.GetProperty("/api/requests/{id}").GetProperty("delete")
+            .GetProperty("responses").TryGetProperty("204", out _));
+        Assert.True(paths.GetProperty("/api/requests/{requestId}/order").GetProperty("post")
+            .GetProperty("responses").TryGetProperty("201", out _));
+        Assert.True(paths.GetProperty("/api/auth/login").GetProperty("post")
+            .GetProperty("responses").TryGetProperty("401", out _));
+        foreach (var path in paths.EnumerateObject())
+        foreach (var method in path.Value.EnumerateObject())
+        {
+            if (method.Name is not ("get" or "post" or "put" or "patch" or "delete")) continue;
+            var responses = method.Value.GetProperty("responses");
+            Assert.False(responses.TryGetProperty("default", out _));
+            foreach (var response in responses.EnumerateObject())
+                Assert.NotEqual("OK", response.Value.GetProperty("description").GetString());
+        }
     }
 
     [Theory]
@@ -78,6 +108,15 @@ public sealed class AuthApiTests(AuthApiFactory factory) : IClassFixture<AuthApi
             new LoginRequest(username, password));
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Login_WithMalformedJson_Returns400ProblemDetails()
+    {
+        var response = await _client.PostAsync("/api/auth/login",
+            new StringContent("{", System.Text.Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 

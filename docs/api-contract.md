@@ -1,12 +1,12 @@
-# Hợp đồng API — bản đầu cho issue #1
+# Hợp đồng API SSI-03 — trạng thái backend hiện tại
 
-**Trạng thái:** Nam Anh cập nhật ngày 11/12/2026. Endpoint đăng nhập và các endpoint đề xuất/duyệt nhu cầu bên dưới đã có mã chạy. Trang và Kiên cần rà soát schema, quyền xem và định danh người dùng trước khi coi đây là hợp đồng chung cuối cùng.
+**Trạng thái:** cập nhật 13/12/2026 trên nhánh `feat/issue-6-api-docs`; các endpoint dưới đây đã có mã chạy. Mô tả phản ánh backend hiện tại, chưa phải hợp đồng tích hợp cuối cùng với Trang và Kiên. Xem `be05-integration-contract-review.md` để biết các điểm đang chờ xác nhận.
 
 ## Quy ước đang triển khai
 
 - Base path: `/api`. JSON dùng `camelCase`, UTF-8.
 - API trả `application/problem+json` cho lỗi. Endpoint cần đăng nhập nhận header `Authorization: Bearer <accessToken>`.
-- `401` nghĩa là chưa đăng nhập hoặc token không hợp lệ; `403` nghĩa là đã đăng nhập nhưng sai vai trò. Không dùng HTTP 200 cho lỗi nghiệp vụ.
+- `401` nghĩa là chưa đăng nhập hoặc token không hợp lệ; `403` nghĩa là đã đăng nhập nhưng sai vai trò hoặc quyền trên bản ghi. Lỗi dữ liệu, không tìm thấy và xung đột dùng mã HTTP riêng; bước Finance trả báo giá do thiếu ngân sách/hạn mức là một chuyển trạng thái thành công (`200` + `QuotationReturned`).
 - Tài khoản demo gồm năm vai trò: `Requester`, `Approver`, `ProcurementOfficer`, `FinanceOfficer`, `Administrator`. Phương thức JWT Bearer và cách cấp tài khoản hiện là lựa chọn triển khai của bản đầu, chờ nhóm xác nhận tại `decisions.md`.
 
 ## Endpoint đã triển khai
@@ -75,13 +75,13 @@ Ví dụ `RequestDetail` dùng làm response cho tạo/xem/sửa/gửi/duyệt:
 }
 ```
 
-`id` và các mốc giờ do server tạo; `quantity` là số nguyên dương. `version` dự kiến dùng để phát hiện sửa đồng thời. Với mọi endpoint dưới đây, `401` nếu chưa đăng nhập, `403` nếu không có quyền, `404` nếu không tìm thấy hoặc không được phép nhìn thấy, `409` nếu trạng thái hoặc phiên bản không phù hợp. `400` nếu JSON/giá trị đầu vào không hợp lệ. Quyền xem cụ thể và cách ẩn bản ghi chưa được nhóm chốt.
+`id` và các mốc giờ do server tạo; `quantity` là số nguyên dương. `version` đang được dùng để phát hiện sửa đồng thời. Các endpoint cần đăng nhập trả `401` khi thiếu/token không hợp lệ; thao tác trái quyền trả `403`; tài nguyên thiếu hoặc bị ẩn khi đọc trả `404`; trạng thái hoặc phiên bản không phù hợp trả `409`; JSON/truy vấn/giá trị đầu vào sai trả `400`. Quyền xem cuối cùng vẫn cần nhóm xác nhận.
 
-| Phương thức/đường dẫn | Quyền dự kiến | Request | Response thành công | Trạng thái trước → sau |
+| Phương thức/đường dẫn | Quyền hiện tại | Request | Response thành công | Trạng thái trước → sau |
 | --- | --- | --- | --- | --- |
-| `GET /api/requests?page=1&pageSize=20&status=Draft` | Chủ đề xuất thấy của mình; Approver thấy đề xuất không còn là nháp | Query; không có body | `200` danh sách `items` tóm tắt, `page`, `pageSize`, `totalCount` | Không đổi |
+| `GET /api/requests?page=1&pageSize=20&status=Draft` | Người lập thấy của mình; Approver thấy các đề xuất không còn là nháp; Procurement/Finance thấy từ `NeedApproved` trở đi, trừ `Rejected` | Query; không có body | `200` danh sách `items` tóm tắt, `page`, `pageSize`, `totalCount` | Không đổi |
 | `POST /api/requests` | Requester, Approver, Procurement, Finance | `{"reason":"Bổ sung vật tư làm việc tháng 12"}` | `201` `RequestDetail`, header `Location` | Tạo `Draft` |
-| `GET /api/requests/{id}` | Chủ đề xuất; Approver nếu không còn là nháp | Không có body | `200` `RequestDetail` | Không đổi |
+| `GET /api/requests/{id}` | Người lập; Approver nếu không còn là nháp; Procurement/Finance từ `NeedApproved` trở đi, trừ `Rejected` | Không có body | `200` `RequestDetail` | Không đổi |
 | `PATCH /api/requests/{id}` | Chủ đề xuất | `{"reason":"Lý do đã sửa","version":1}` | `200` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
 | `DELETE /api/requests/{id}?version=1` | Chủ đề xuất | `version` trong query; không có body | `204` | Chỉ ẩn `Draft`, giữ lịch sử trong DB |
 | `POST /api/requests/{id}/lines` | Chủ đề xuất | `{"productName":"Giấy A4","quantity":5,"version":1}` | `201` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
@@ -91,22 +91,22 @@ Ví dụ `RequestDetail` dùng làm response cho tạo/xem/sửa/gửi/duyệt:
 | `POST /api/requests/{id}/approve-need` | Approver khác người lập | `{"version":5}` | `200` `RequestDetail` | `Submitted` → `NeedApproved` |
 | `POST /api/requests/{id}/return` | Approver khác người lập | `{"reason":"Cần điều chỉnh số lượng","version":5}` | `200` `RequestDetail` | `Submitted` → `Returned` |
 | `POST /api/requests/{id}/reject` | Approver khác người lập | `{"reason":"Không cần mua","version":5}` | `200` `RequestDetail` | `Submitted` → `Rejected` |
-| `GET /api/requests/{id}/history` | Chủ đề xuất; Approver nếu không còn là nháp | Không có body | `200` mảng `HistoryEvent` | Không đổi |
+| `GET /api/requests/{id}/history` | Cùng quyền xem chi tiết đề xuất | Không có body | `200` mảng `HistoryEvent` | Không đổi |
 
 Ví dụ `HistoryEvent`: `{"action":"Returned","fromStatus":"Submitted","toStatus":"Returned","actorId":"approver","reason":"Cần điều chỉnh số lượng","atUtc":"2026-12-08T09:00:00Z","version":2,"snapshotJson":"{...}"}`. `snapshotJson` là chuỗi JSON mô tả đề xuất sau hành động; lịch sử lưu cả việc sửa rồi gửi lại.
 
-**Các lựa chọn tạm cần nhóm xác nhận:** mọi người mang vai trò Approver có thể duyệt đề xuất không phải của mình; Approver lập đề xuất sẽ chưa có người duyệt thay thế trong bộ tài khoản demo; chỉ chủ đề xuất và Approver xem dữ liệu; `reason` ở cấp đề xuất; `version` trong JSON/query; xóa bản nháp theo kiểu ẩn; `RequesterId`/`ActorId` dùng username từ JWT. Sau bước này là nhà cung cấp/báo giá → ngân sách/xác nhận → PO → biên nhận/bàn giao → dashboard/xuất báo cáo.
+**Các lựa chọn tạm cần nhóm xác nhận:** mọi người mang vai trò Approver có thể duyệt đề xuất không phải của mình; Approver lập đề xuất sẽ chưa có người duyệt thay thế trong bộ tài khoản demo; `RequesterId`/`ActorId` dùng username từ JWT; quyền xem cuối cùng cần Trang và Kiên rà soát. `reason` ở cấp đề xuất, `version` trong JSON/query và xóa mềm bản nháp là hành vi backend hiện tại. Dashboard/xuất báo cáo thuộc DB-04 và chưa có endpoint trong checkout này.
 
-## Issue #4 — suppliers, quotations, and quotation approval (implementation draft)
+## Issue #4 — suppliers, quotations, and quotation approval
 
-Procurement and Finance may read request lists, details, and history after need approval (`NeedApproved` or `QuoteApproved`) to work with the request lines. Requester access remains restricted to their own requests.
+Procurement and Finance may read request lists, details, and history from `NeedApproved` through `Closed`, including `QuotationReturned`, but not `Rejected`. Requester access remains restricted to their own requests.
 
 - `GET /api/suppliers`: authenticated supplier list.
 - `POST /api/suppliers`: Procurement Officer creates a supplier. Body: `{ "code": "S1", "name": "Supplier One", "contactEmail": null }`.
-- `GET /api/requests/{requestId}/quotations`: lists quotations with calculated totals.
-- `POST /api/requests/{requestId}/quotations`: Procurement Officer adds one quotation while the request is `NeedApproved`. Body: `{ "supplierId": "<guid>", "currency": "VND", "validUntil": "2026-12-31", "leadTimeDays": 2, "shippingFee": 10000, "taxRate": 8, "lines": [{ "requestLineId": "<guid>", "unitPrice": 50000 }], "version": 3 }`. Each quotation must price every request line exactly once. One quotation per supplier; at most three per request.
-- `DELETE /api/requests/{requestId}/quotations/{quoteId}?version=3`: Procurement Officer removes a quotation in `NeedApproved` or `Returned`; invalidates the prior finance confirmation.
-- `GET /api/requests/{requestId}/quotations/compare`: calculated `subtotal`, `taxAmount`, `shippingFee`, `grandTotal`, and `leadTimeDays`; ordered by lowest grand total, then shortest delivery time.
+- `GET /api/requests/{requestId}/quotations`: lists quotations with calculated totals. Uses the same request-visibility rule as `GET /api/requests/{id}`; an inaccessible request returns `404`.
+- `POST /api/requests/{requestId}/quotations`: Procurement Officer adds one quotation while the request is `NeedApproved` or `QuotationReturned`. Body: `{ "supplierId": "<guid>", "currency": "VND", "validUntil": "2026-12-31", "leadTimeDays": 2, "shippingFee": 10000, "taxRate": 8, "lines": [{ "requestLineId": "<guid>", "unitPrice": 50000 }], "version": 3 }`. Each quotation must price every request line exactly once. One quotation per supplier; at most three per request.
+- `DELETE /api/requests/{requestId}/quotations/{quoteId}?version=3`: Procurement Officer removes a quotation in `NeedApproved` or `QuotationReturned`; invalidates the prior finance confirmation.
+- `GET /api/requests/{requestId}/quotations/compare`: same visibility rule; calculated `subtotal`, `taxAmount`, `shippingFee`, `grandTotal`, and `leadTimeDays`; ordered by lowest grand total, then shortest delivery time, then quotation ID.
 - `PUT /api/config/budgets/{yyyyMM}`: Administrator configures available monthly budget; body `{ "amount": 1000000 }`.
 - `PUT /api/config/approval-limits/{approverId}`: Administrator configures an Approver's monetary limit; same body.
 - `POST /api/requests/{requestId}/quotations/{quoteId}/financial-check`: Finance Officer confirms configured current-month budget and the need Approver's configured limit for the selected quotation; body `{ "version": 3 }`. Insufficient budget or excess limit returns HTTP 200 with status `QuotationReturned`, a reason, and an audit entry. This temporary interface must be reconciled with Kiên's DB-02 budget model before deployment.
@@ -150,8 +150,41 @@ In Development, open `/swagger` for the interactive UI or `/openapi/v1.json` for
 
 The response remains `{ items, page, pageSize, totalCount }`. Visibility filters apply before searching and counting; ties are ordered by request ID so pages are deterministic. Example: `/api/requests?status=Submitted&search=paper&sortBy=reason&sortDirection=asc&page=1&pageSize=20`.
 
+Ví dụ response `200` của danh sách đề xuất (mỗi `items[]` là `RequestSummary`, không chứa dòng hàng):
+
+```json
+{
+  "items": [{"id":"b75e6bf5-e8f4-4cbe-ac44-8debc631aef9","requesterId":"requester","reason":"Office paper","status":"Submitted","version":3,"createdAtUtc":"2026-12-13T08:00:00Z","updatedAtUtc":"2026-12-13T08:05:00Z"}],
+  "page": 1,
+  "pageSize": 20,
+  "totalCount": 1
+}
+```
+
 `GET /api/suppliers?search=paper` supports optional case-insensitive search by code or name, limited to 100 characters. It still returns the existing array shape, ordered by name then ID. A request has at most three quotations and one PO, so those request-scoped resources do not need list pagination.
+
+Successful response shapes for the remaining steps:
+
+| Endpoint group | Success shape |
+| --- | --- |
+| `GET /api/suppliers`, `POST /api/suppliers` | Array of `{ id, name, code, contactEmail }` (`200`), or one created supplier (`201` + `Location`) |
+| `GET /api/requests/{id}/quotations`, `GET /api/requests/{id}/quotations/compare` | Quotation summaries with `id`, `supplierId`, `supplierName`, `validUntil`, `leadTimeDays`, `subtotal`, `taxAmount`, `shippingFee`, `grandTotal`, `isSelected`, `note`; comparison wraps the array in `{ requestId, status, version, quotations }` |
+| `POST /api/requests/{id}/quotations` | `201` `{ id, version }` plus `Location`; `DELETE` returns `200` `{ version }` |
+| Quotation decisions and approval | `200` with request `id`, `status`, `version`; approval also returns `selectedQuotationId`. Finance confirmation returns `{ version, quoteId, amount }`, or `{ id, status, version, reason }` when it moves to `QuotationReturned` |
+| `GET/POST /api/requests/{id}/order` and receipt/handover/transfer/close | Order detail: PO IDs, supplier, totals, `status`, `version`, `lines` (ordered, received and remaining quantities), `receipts`, `handover`, `documentTransfer`. Creation returns `201` + `Location`; other successful operations return `200` |
+
+All request and quotation mutations that take `version` require the current request version; clients should reload after a `409`. List responses are filtered by the authenticated user's visibility before `totalCount` is computed.
 
 ## Error responses
 
-API failures use `application/problem+json` with `status`, `title`, and `traceId`. HTTP 400 means invalid input/query; 401 means missing or invalid bearer token; 403 means authenticated but wrong role or forbidden action; 404 means missing or inaccessible resource; 409 means state, version, duplicate, or quantity conflict. Error titles returned by the backend are in English. Clients should use HTTP status and the response title rather than parsing a particular sentence. Unexpected server errors use the exception handler; no exception details are included in ordinary responses.
+API failures use `application/problem+json` with `status`, `title`, and `traceId`. The OpenAPI document includes success codes (`200`, `201`, `204` as applicable), response media types, and applicable error codes for each endpoint. `204` has no body.
+
+| HTTP code | Meaning | Example |
+| --- | --- | --- |
+| `400` | Invalid input, malformed JSON, invalid path/query value | `page=abc`, `pageSize=101`, nonpositive line quantity |
+| `401` | Missing/invalid Bearer token, or invalid login credentials | `GET /api/auth/me` without a token |
+| `403` | Authenticated user lacks a role or ownership needed for the action | Requester tries to create a PO |
+| `404` | Missing resource or a request hidden from that reader | Approver reads another person's draft; body is Problem Details |
+| `409` | State, version, duplicate or quantity conflict | Second PO for one request; receipt exceeds approved quantity |
+
+Error titles returned by the backend are in English. Clients should use HTTP status and `title`, without parsing a particular sentence. Invalid typed query values such as `page=abc` now return `400` instead of `500`; malformed JSON also returns `400`. Unexpected server errors use the exception handler; no exception details are included in ordinary responses. `GET /health` is not a database readiness check.

@@ -60,10 +60,11 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     };
     foreach (var path in document.Paths)
     {
-        if (path.Key is "/health" or "/api/auth/login") continue;
         if (path.Value.Operations is null) continue;
-        foreach (var operation in path.Value.Operations.Values)
+        foreach (var (method, operation) in path.Value.Operations)
         {
+            ApiDocumentation.Describe(path.Key, method.ToString().ToUpperInvariant(), operation);
+            if (path.Key is "/health" or "/api/auth/login") continue;
             operation.Security ??= [];
             operation.Security.Add(new OpenApiSecurityRequirement
             {
@@ -127,7 +128,12 @@ if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Api
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "SSI-03 API v1"));
 }
 
-app.UseExceptionHandler();
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = exception => exception is BadHttpRequestException bad
+        ? bad.StatusCode
+        : StatusCodes.Status500InternalServerError
+});
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();

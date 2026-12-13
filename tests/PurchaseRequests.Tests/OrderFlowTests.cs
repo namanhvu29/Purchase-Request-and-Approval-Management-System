@@ -127,7 +127,19 @@ public sealed class OrderFlowTests
         var partial = await Json(await finance.PostAsJsonAsync($"/api/requests/{request.Id}/order/receipts",
             new ReceiptInput([new ReceiptLineInput(orderLine, 2)], version)));
         Assert.Equal("PartiallyReceived", partial.GetProperty("status").GetString());
+        var previousVersion = version;
         version = partial.GetProperty("version").GetInt32();
+        Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/order/receipts",
+            new ReceiptInput([new ReceiptLineInput(orderLine, 4)], version))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/order/receipts",
+            new ReceiptInput([new ReceiptLineInput(orderLine, 1)], previousVersion))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await procurement.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/order/receipts",
+            new ReceiptInput([new ReceiptLineInput(orderLine, 1)], version))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/order/handover", new NoteInput("Too early", version))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/order/close", new VersionRequest(version))).StatusCode);
         var complete = await Json(await finance.PostAsJsonAsync($"/api/requests/{request.Id}/order/receipts",
