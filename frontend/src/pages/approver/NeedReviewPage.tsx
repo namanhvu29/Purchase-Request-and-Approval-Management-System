@@ -149,7 +149,7 @@ function DecisionPanel({ request, history, onReload }: DecisionPanelProps) {
           <CheckCircle2 size={20} aria-hidden="true" />
           <div className="callout-body">
             <strong>Approved</strong>
-            <p>The need was approved. Its quotation is handled in the Quotation Approval Queue.</p>
+            <p>The need was approved. Finance has approved its quotation.</p>
           </div>
         </div>
       )

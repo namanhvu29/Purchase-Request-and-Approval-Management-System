@@ -57,7 +57,6 @@ export const ROLE_AREAS: Record<Role, RoleArea> = {
     basePath: '/approver',
     nav: [
       { path: 'need-queue', label: 'Need Approval Queue', icon: ClipboardCheck },
-      { path: 'quote-queue', label: 'Quotation Approval Queue', icon: ReceiptText },
       { path: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     ],
   },
