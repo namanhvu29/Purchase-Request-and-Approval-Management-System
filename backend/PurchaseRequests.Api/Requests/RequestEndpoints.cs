@@ -26,38 +26,74 @@ public static class RequestEndpoints
 
     private static string Actor(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;
     private static string Role(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.Role)!;
-    private static bool CanView(PurchaseRequest item, ClaimsPrincipal user) =>
+    internal static bool CanView(PurchaseRequest item, ClaimsPrincipal user) =>
         item.RequesterId == Actor(user) ||
         (Role(user) == Roles.Approver && item.Status != RequestStatus.Draft) ||
-        (Role(user) is Roles.ProcurementOfficer or Roles.FinanceOfficer) &&
-        (item.Status is RequestStatus.NeedApproved or RequestStatus.QuoteApproved);
+        (Role(user) == Roles.ProcurementOfficer &&
+        (item.Status is RequestStatus.NeedApproved or RequestStatus.QuotationSubmitted or RequestStatus.QuotationReturned or
+            RequestStatus.QuoteApproved or RequestStatus.Ordered or RequestStatus.PartiallyReceived or
+            RequestStatus.Received or RequestStatus.Closed)) ||
+        (Role(user) == Roles.FinanceOfficer &&
+        (item.Status is RequestStatus.QuotationSubmitted or RequestStatus.QuoteApproved or
+            RequestStatus.Ordered or RequestStatus.PartiallyReceived or RequestStatus.Received or RequestStatus.Closed));
     private static bool CanEdit(PurchaseRequest item, ClaimsPrincipal user) =>
         item.RequesterId == Actor(user) && item.Status is RequestStatus.Draft or RequestStatus.Returned;
     private static IResult Bad(string title) => Results.Problem(statusCode: 400, title: title);
     private static IResult Conflict(string title) => Results.Problem(statusCode: 409, title: title);
-    private static IResult Forbidden() => Results.Problem(statusCode: 403, title: "Không có quyền với đề xuất này.");
+    private static IResult Forbidden() => Results.Problem(statusCode: 403, title: "Not authorized for this request.");
+    private static IResult Missing() => Results.Problem(statusCode: 404, title: "Resource not found.");
 
     private static async Task<IResult> List(RequestDbContext db, ClaimsPrincipal user,
-        int page = 1, int pageSize = 20, string? status = null)
+        int page = 1, int pageSize = 20, string? status = null, string? search = null,
+        string sortBy = "createdAtUtc", string sortDirection = "desc")
     {
         if (page < 1 || pageSize is < 1 or > 100 || (long)(page - 1) * pageSize > int.MaxValue)
-            return Bad("page hoặc pageSize không hợp lệ.");
+            return Bad("page must be positive and pageSize must be between 1 and 100.");
+        if (search?.Trim().Length > 100) return Bad("search must contain at most 100 characters.");
+        if (sortBy is not ("createdAtUtc" or "updatedAtUtc" or "reason" or "status") ||
+            sortDirection is not ("asc" or "desc"))
+            return Bad("Invalid sortBy or sortDirection.");
         RequestStatus? filter = null;
         if (status is not null)
         {
             if (!Enum.TryParse<RequestStatus>(status, true, out var parsed) || !Enum.IsDefined(parsed))
-                return Bad("Trạng thái lọc không hợp lệ.");
+                return Bad("Invalid status filter.");
             filter = parsed;
         }
         var actor = Actor(user);
         var role = Role(user);
         var query = db.Requests.AsNoTracking().Where(x => !x.IsDeleted &&
             (x.RequesterId == actor || (role == Roles.Approver && x.Status != RequestStatus.Draft) ||
-             (role == Roles.ProcurementOfficer || role == Roles.FinanceOfficer) &&
-             (x.Status == RequestStatus.NeedApproved || x.Status == RequestStatus.QuoteApproved)));
+             role == Roles.ProcurementOfficer &&
+             (x.Status == RequestStatus.NeedApproved || x.Status == RequestStatus.QuotationSubmitted ||
+              x.Status == RequestStatus.QuotationReturned ||
+              x.Status == RequestStatus.QuoteApproved || x.Status == RequestStatus.Ordered ||
+              x.Status == RequestStatus.PartiallyReceived || x.Status == RequestStatus.Received ||
+              x.Status == RequestStatus.Closed) ||
+             role == Roles.FinanceOfficer &&
+             (x.Status == RequestStatus.QuotationSubmitted || x.Status == RequestStatus.QuoteApproved ||
+              x.Status == RequestStatus.Ordered || x.Status == RequestStatus.PartiallyReceived ||
+              x.Status == RequestStatus.Received || x.Status == RequestStatus.Closed)));
         if (filter is not null) query = query.Where(x => x.Status == filter);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            query = query.Where(x => x.Reason.ToLower().Contains(term) ||
+                x.Lines.Any(line => line.ProductName.ToLower().Contains(term)));
+        }
         var totalCount = await query.CountAsync();
-        var items = await query.OrderByDescending(x => x.CreatedAtUtc).ThenBy(x => x.Id)
+        IOrderedQueryable<PurchaseRequest> sorted = (sortBy, sortDirection) switch
+        {
+            ("createdAtUtc", "asc") => query.OrderBy(x => x.CreatedAtUtc),
+            ("updatedAtUtc", "asc") => query.OrderBy(x => x.UpdatedAtUtc),
+            ("updatedAtUtc", _) => query.OrderByDescending(x => x.UpdatedAtUtc),
+            ("reason", "asc") => query.OrderBy(x => x.Reason),
+            ("reason", _) => query.OrderByDescending(x => x.Reason),
+            ("status", "asc") => query.OrderBy(x => x.Status),
+            ("status", _) => query.OrderByDescending(x => x.Status),
+            _ => query.OrderByDescending(x => x.CreatedAtUtc)
+        };
+        var items = await sorted.ThenBy(x => x.Id)
             .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(x => new RequestSummary(x.Id, x.RequesterId, x.Reason,
                 x.Status.ToString(), x.Version, x.CreatedAtUtc, x.UpdatedAtUtc))
@@ -68,7 +104,7 @@ public static class RequestEndpoints
     private static async Task<IResult> Create(CreateRequest body, RequestDbContext db, ClaimsPrincipal user)
     {
         if (Role(user) == Roles.Administrator) return Forbidden();
-        if (!ValidReason(body.Reason)) return Bad("Lý do mua phải dài từ 1 đến 1000 ký tự.");
+        if (!ValidReason(body.Reason)) return Bad("The purchase reason must be between 1 and 1000 characters.");
         var item = new PurchaseRequest { RequesterId = Actor(user), Reason = body.Reason!.Trim() };
         db.Requests.Add(item);
         Record(db, item, "Created", Actor(user), null, null);
@@ -79,12 +115,12 @@ public static class RequestEndpoints
     private static async Task<IResult> Get(Guid id, RequestDbContext db, ClaimsPrincipal user)
     {
         var item = await Find(db, id);
-        return item is null || !CanView(item, user) ? Results.NotFound() : Results.Ok(ToDetail(item));
+        return item is null || !CanView(item, user) ? Missing() : Results.Ok(ToDetail(item));
     }
 
     private static async Task<IResult> Edit(Guid id, EditRequest body, RequestDbContext db, ClaimsPrincipal user)
     {
-        if (!ValidReason(body.Reason)) return Bad("Lý do mua phải dài từ 1 đến 1000 ký tự.");
+        if (!ValidReason(body.Reason)) return Bad("The purchase reason must be between 1 and 1000 characters.");
         var item = await Find(db, id);
         var error = EditGuard(item, user, body.Version);
         if (error is not null) return error;
@@ -95,17 +131,17 @@ public static class RequestEndpoints
     private static async Task<IResult> Delete(Guid id, int version, RequestDbContext db, ClaimsPrincipal user)
     {
         var item = await Find(db, id);
-        if (item is null) return Results.NotFound();
+        if (item is null) return Missing();
         if (item.RequesterId != Actor(user)) return Forbidden();
-        if (item.Status != RequestStatus.Draft) return Conflict("Chỉ xóa được bản nháp.");
-        if (item.Version != version) return Conflict("Phiên bản đề xuất đã thay đổi.");
+        if (item.Status != RequestStatus.Draft) return Conflict("Only draft requests can be deleted.");
+        if (item.Version != version) return Conflict("The request version has changed.");
         item.IsDeleted = true;
         return await Save(db, item, "Deleted", Actor(user), item.Status, noContent: true);
     }
 
     private static async Task<IResult> AddLine(Guid id, LineRequest body, RequestDbContext db, ClaimsPrincipal user)
     {
-        if (!ValidLine(body.ProductName, body.Quantity)) return Bad("Tên hàng hoặc số lượng không hợp lệ.");
+        if (!ValidLine(body.ProductName, body.Quantity)) return Bad("Invalid product name or quantity.");
         var item = await Find(db, id);
         var error = EditGuard(item, user, body.Version);
         if (error is not null) return error;
@@ -117,12 +153,12 @@ public static class RequestEndpoints
 
     private static async Task<IResult> EditLine(Guid id, Guid lineId, LineRequest body, RequestDbContext db, ClaimsPrincipal user)
     {
-        if (!ValidLine(body.ProductName, body.Quantity)) return Bad("Tên hàng hoặc số lượng không hợp lệ.");
+        if (!ValidLine(body.ProductName, body.Quantity)) return Bad("Invalid product name or quantity.");
         var item = await Find(db, id);
         var error = EditGuard(item, user, body.Version);
         if (error is not null) return error;
         var line = item!.Lines.FirstOrDefault(x => x.Id == lineId);
-        if (line is null) return Results.NotFound();
+        if (line is null) return Missing();
         line.ProductName = body.ProductName!.Trim();
         line.Quantity = body.Quantity;
         return await Save(db, item, "LineEdited", Actor(user), item.Status);
@@ -134,7 +170,7 @@ public static class RequestEndpoints
         var error = EditGuard(item, user, version);
         if (error is not null) return error;
         var line = item!.Lines.FirstOrDefault(x => x.Id == lineId);
-        if (line is null) return Results.NotFound();
+        if (line is null) return Missing();
         item.Lines.Remove(line);
         db.RequestLines.Remove(line);
         return await Save(db, item, "LineDeleted", Actor(user), item.Status);
@@ -145,7 +181,7 @@ public static class RequestEndpoints
         var item = await Find(db, id);
         var error = EditGuard(item, user, body.Version);
         if (error is not null) return error;
-        if (item!.Lines.Count == 0) return Conflict("Cần ít nhất một dòng hàng trước khi gửi.");
+        if (item!.Lines.Count == 0) return Conflict("Add at least one line item before submission.");
         var before = item.Status;
         item.Status = RequestStatus.Submitted;
         return await Save(db, item, "Submitted", Actor(user), before);
@@ -162,12 +198,12 @@ public static class RequestEndpoints
         string action, RequestDbContext db, ClaimsPrincipal user)
     {
         if (target != RequestStatus.NeedApproved && !ValidReason(reason))
-            return Bad("Cần ghi lý do trả lại hoặc từ chối.");
+            return Bad("A reason is required when returning or rejecting a request.");
         var item = await Find(db, id);
-        if (item is null) return Results.NotFound();
+        if (item is null) return Missing();
         if (item.RequesterId == Actor(user)) return Forbidden();
-        if (item.Status != RequestStatus.Submitted) return Conflict("Đề xuất không ở trạng thái chờ duyệt.");
-        if (item.Version != version) return Conflict("Phiên bản đề xuất đã thay đổi.");
+        if (item.Status != RequestStatus.Submitted) return Conflict("The request is not awaiting approval.");
+        if (item.Version != version) return Conflict("The request version has changed.");
         item.Status = target;
         return await Save(db, item, action, Actor(user), RequestStatus.Submitted, reason?.Trim());
     }
@@ -175,7 +211,7 @@ public static class RequestEndpoints
     private static async Task<IResult> History(Guid id, RequestDbContext db, ClaimsPrincipal user)
     {
         var item = await Find(db, id);
-        if (item is null || !CanView(item, user)) return Results.NotFound();
+        if (item is null || !CanView(item, user)) return Missing();
         var events = await db.RequestHistory.AsNoTracking().Where(x => x.RequestId == id)
             .OrderBy(x => x.AtUtc).ThenBy(x => x.Version)
             .Select(x => new HistoryResponse(x.Action, x.ActorId,
@@ -189,10 +225,10 @@ public static class RequestEndpoints
 
     private static IResult? EditGuard(PurchaseRequest? item, ClaimsPrincipal user, int version)
     {
-        if (item is null) return Results.NotFound();
+        if (item is null) return Missing();
         if (item.RequesterId != Actor(user)) return Forbidden();
-        if (!CanEdit(item, user)) return Conflict("Chỉ sửa được bản nháp hoặc đề xuất bị trả lại.");
-        if (item.Version != version) return Conflict("Phiên bản đề xuất đã thay đổi.");
+        if (!CanEdit(item, user)) return Conflict("Only draft or returned requests can be edited.");
+        if (item.Version != version) return Conflict("The request version has changed.");
         return null;
     }
 
@@ -219,7 +255,7 @@ public static class RequestEndpoints
         }
         catch (DbUpdateConcurrencyException)
         {
-            return Conflict("Đề xuất đã được người khác cập nhật. Hãy tải lại trước khi thử tiếp.");
+            return Conflict("Another user has updated this request. Reload it before trying again.");
         }
     }
 

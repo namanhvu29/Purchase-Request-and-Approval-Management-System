@@ -74,6 +74,7 @@ export const ROLE_AREAS: Record<Role, RoleArea> = {
     basePath: '/finance',
     nav: [
       { path: 'budget', label: 'Budget Confirmation', icon: Wallet },
+      { path: 'quote-queue', label: 'Quotation Approval Queue', icon: ReceiptText },
       { path: 'receipts', label: 'Receiving & Reconciliation', icon: PackageCheck },
       { path: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     ],
