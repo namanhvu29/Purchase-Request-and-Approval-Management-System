@@ -1,0 +1,414 @@
+import { Plus, Save, Send, Trash2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ApiError } from '../../api/client'
+import {
+  addRequestLine,
+  createRequest,
+  deleteDraft,
+  deleteRequestLine,
+  editRequestLine,
+  editRequestReason,
+  PRODUCT_NAME_MAX_LENGTH,
+  QUANTITY_MAX,
+  REASON_MAX_LENGTH,
+  submitRequest,
+  type RequestDetail,
+} from '../../api/requests'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
+
+interface LineInput {
+  key: number
+  /** Id dòng hàng trên server; chưa có nghĩa là dòng mới chưa lưu. */
+  id?: string
+  productName: string
+  quantity: string
+}
+
+interface FieldErrors {
+  reason?: string
+  lines: Record<number, { productName?: string; quantity?: string }>
+}
+
+/** Trạng thái đã lưu trên server, dùng để so sánh và chỉ gửi phần thay đổi. */
+interface Baseline {
+  id: string
+  version: number
+  reason: string
+  lines: Map<string, { productName: string; quantity: number }>
+}
+
+type SaveMode = 'draft' | 'submit'
+type Confirm = 'submit' | 'delete' | null
+
+let nextKey = 1
+const emptyLine = (): LineInput => ({ key: nextKey++, productName: '', quantity: '' })
+
+function toBaseline(request: RequestDetail): Baseline {
+  return {
+    id: request.id,
+    version: request.version,
+    reason: request.reason,
+    lines: new Map(request.lines.map((l) => [l.id, { productName: l.productName, quantity: l.quantity }])),
+  }
+}
+
+function validate(reason: string, lines: LineInput[]): FieldErrors | null {
+  const errors: FieldErrors = { lines: {} }
+  let hasError = false
+
+  const trimmedReason = reason.trim()
+  if (!trimmedReason) {
+    errors.reason = 'Enter the reason for this purchase.'
+    hasError = true
+  } else if (trimmedReason.length > REASON_MAX_LENGTH) {
+    errors.reason = `Reason must be at most ${REASON_MAX_LENGTH} characters.`
+    hasError = true
+  }
+
+  for (const line of lines) {
+    const lineErrors: { productName?: string; quantity?: string } = {}
+    const name = line.productName.trim()
+    if (!name) lineErrors.productName = 'Enter the item name.'
+    else if (name.length > PRODUCT_NAME_MAX_LENGTH)
+      lineErrors.productName = `Item name must be at most ${PRODUCT_NAME_MAX_LENGTH} characters.`
+
+    const quantity = Number(line.quantity)
+    if (!line.quantity.trim()) lineErrors.quantity = 'Enter a quantity.'
+    else if (!Number.isInteger(quantity) || quantity < 1 || quantity > QUANTITY_MAX)
+      lineErrors.quantity = 'Quantity must be a whole number greater than 0.'
+
+    if (lineErrors.productName || lineErrors.quantity) {
+      errors.lines[line.key] = lineErrors
+      hasError = true
+    }
+  }
+
+  return hasError ? errors : null
+}
+
+interface RequestFormProps {
+  /** Đề xuất đang sửa (Draft hoặc Returned); không truyền nghĩa là tạo mới. */
+  initial?: RequestDetail
+}
+
+/**
+ * Form đề xuất của Requester, dùng cho cả tạo mới và sửa (Draft/Returned).
+ * Khi lưu, form so sánh với dữ liệu đã lưu trên server và chỉ gửi phần thay đổi: tạo đề xuất
+ * (nếu chưa có), sửa lý do, xóa/sửa/thêm dòng hàng, rồi gửi duyệt nếu chọn Submit. API chưa có
+ * endpoint lưu một lần, nên nếu lỗi giữa chừng, phần đã lưu được ghi nhận và lần bấm sau chỉ làm
+ * tiếp phần còn thiếu.
+ */
+export function RequestForm({ initial }: RequestFormProps) {
+  const navigate = useNavigate()
+  const isReturned = initial?.status === 'Returned'
+  const isDraft = initial?.status === 'Draft'
+
+  const [reason, setReason] = useState(initial?.reason ?? '')
+  const [lines, setLines] = useState<LineInput[]>(() =>
+    initial && initial.lines.length > 0
+      ? initial.lines.map((l) => ({
+          key: nextKey++,
+          id: l.id,
+          productName: l.productName,
+          quantity: String(l.quantity),
+        }))
+      : [emptyLine()],
+  )
+  const [errors, setErrors] = useState<FieldErrors>({ lines: {} })
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [saving, setSaving] = useState<SaveMode | 'delete' | null>(null)
+  const [confirm, setConfirm] = useState<Confirm>(null)
+  const baselineRef = useRef<Baseline | null>(initial ? toBaseline(initial) : null)
+  const busyRef = useRef(false)
+
+  const busy = saving !== null
+  const cancelTo = initial ? `/requester/requests/${initial.id}` : '/requester/requests'
+  const submitLabel = isReturned ? 'Resubmit' : 'Submit'
+
+  function updateLine(key: number, field: 'productName' | 'quantity', value: string) {
+    setLines((current) => current.map((l) => (l.key === key ? { ...l, [field]: value } : l)))
+  }
+
+  function removeLine(key: number) {
+    setLines((current) => current.filter((l) => l.key !== key))
+  }
+
+  /** Kiểm tra form; trả về true nếu hợp lệ. */
+  function checkForm(): boolean {
+    const found = validate(reason, lines)
+    setErrors(found ?? { lines: {} })
+    setSubmitError(found ? 'Please fix the highlighted fields.' : null)
+    return !found
+  }
+
+  function handleSaveDraft(event: FormEvent) {
+    event.preventDefault()
+    if (busyRef.current || !checkForm()) return
+    void save('draft')
+  }
+
+  function handleSubmitClick() {
+    if (busyRef.current || !checkForm()) return
+    setConfirm('submit')
+  }
+
+  async function save(mode: SaveMode) {
+    if (busyRef.current) return
+    busyRef.current = true
+    setSaving(mode)
+    setSubmitError(null)
+
+    // Làm trên bản sao để gán id cho dòng mới ngay khi lưu xong từng dòng.
+    const work = lines.map((l) => ({ ...l }))
+    const syncLines = () => setLines(work.map((l) => ({ ...l })))
+    let changed = false
+
+    try {
+      let base = baselineRef.current
+      const trimmedReason = reason.trim()
+
+      if (!base) {
+        base = toBaseline(await createRequest(trimmedReason))
+        baselineRef.current = base
+        changed = true
+      } else if (base.reason !== trimmedReason) {
+        const updated = await editRequestReason(base.id, trimmedReason, base.version)
+        base.version = updated.version
+        base.reason = updated.reason
+        changed = true
+      }
+
+      const keptIds = new Set(work.map((l) => l.id).filter(Boolean))
+      for (const lineId of [...base.lines.keys()]) {
+        if (keptIds.has(lineId)) continue
+        const updated = await deleteRequestLine(base.id, lineId, base.version)
+        base.version = updated.version
+        base.lines.delete(lineId)
+        changed = true
+      }
+
+      for (const line of work) {
+        const payload = { productName: line.productName.trim(), quantity: Number(line.quantity) }
+        if (line.id) {
+          const saved = base.lines.get(line.id)
+          if (saved && saved.productName === payload.productName && saved.quantity === payload.quantity) continue
+          const updated = await editRequestLine(base.id, line.id, payload, base.version)
+          base.version = updated.version
+          base.lines.set(line.id, payload)
+        } else {
+          const updated = await addRequestLine(base.id, payload, base.version)
+          base.version = updated.version
+          const added = updated.lines.find((l) => !base!.lines.has(l.id))
+          if (added) {
+            line.id = added.id
+            base.lines.set(added.id, payload)
+          }
+        }
+        changed = true
+      }
+      syncLines()
+
+      if (mode === 'submit') {
+        await submitRequest(base.id, base.version)
+        navigate('/requester/requests', {
+          state: {
+            notice: isReturned ? 'Request resubmitted for approval.' : 'Request submitted for approval.',
+          },
+        })
+        return
+      }
+
+      if (initial) {
+        navigate(`/requester/requests/${base.id}`, {
+          state: { notice: changed ? 'Changes saved.' : 'No changes to save.' },
+        })
+      } else {
+        navigate('/requester/requests', { state: { notice: 'Draft saved.' } })
+      }
+    } catch (err) {
+      syncLines()
+      const message =
+        err instanceof ApiError ? err.message : mode === 'submit' ? 'Could not submit.' : 'Could not save.'
+      const detail = changed
+        ? ` Some changes were saved before the error. Click ${mode === 'submit' ? submitLabel : 'Save'} again to finish.`
+        : ''
+      setSubmitError(message + detail)
+    } finally {
+      busyRef.current = false
+      setSaving(null)
+    }
+  }
+
+  async function handleDelete() {
+    const base = baselineRef.current
+    if (!base || busyRef.current) return
+    busyRef.current = true
+    setSaving('delete')
+    setSubmitError(null)
+    try {
+      await deleteDraft(base.id, base.version)
+      navigate('/requester/requests', { state: { notice: 'Draft deleted.' } })
+    } catch (err) {
+      setSubmitError(err instanceof ApiError ? err.message : 'Could not delete the draft.')
+    } finally {
+      busyRef.current = false
+      setSaving(null)
+    }
+  }
+
+  return (
+    <>
+      <form className="request-form" onSubmit={handleSaveDraft} noValidate>
+        <div className="field">
+          <label htmlFor="reason">
+            Reason for purchase <span className="required">*</span>
+          </label>
+          <textarea
+            id="reason"
+            rows={3}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            maxLength={REASON_MAX_LENGTH}
+            disabled={busy}
+            aria-invalid={errors.reason ? true : undefined}
+            aria-describedby="reason-hint"
+            placeholder="e.g. Restock office supplies for December"
+          />
+          <div className="field-meta" id="reason-hint">
+            {errors.reason ? <span className="error">{errors.reason}</span> : <span />}
+            <span className="muted">
+              {reason.trim().length}/{REASON_MAX_LENGTH}
+            </span>
+          </div>
+        </div>
+
+        <fieldset className="lines">
+          <legend>
+            Items <span className="required">*</span>
+          </legend>
+          <div className="line-header" aria-hidden="true">
+            <span>Item name</span>
+            <span>Quantity</span>
+            <span />
+          </div>
+          {lines.map((line, index) => {
+            const lineErrors = errors.lines[line.key] ?? {}
+            return (
+              <div className="line-row" key={line.key}>
+                <div>
+                  <input
+                    aria-label={`Item ${index + 1} name`}
+                    value={line.productName}
+                    onChange={(e) => updateLine(line.key, 'productName', e.target.value)}
+                    maxLength={PRODUCT_NAME_MAX_LENGTH}
+                    disabled={busy}
+                    aria-invalid={lineErrors.productName ? true : undefined}
+                    placeholder="e.g. A4 paper"
+                  />
+                  {lineErrors.productName && <span className="error">{lineErrors.productName}</span>}
+                </div>
+                <div>
+                  <input
+                    aria-label={`Item ${index + 1} quantity`}
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    step={1}
+                    value={line.quantity}
+                    onChange={(e) => updateLine(line.key, 'quantity', e.target.value)}
+                    disabled={busy}
+                    aria-invalid={lineErrors.quantity ? true : undefined}
+                  />
+                  {lineErrors.quantity && <span className="error">{lineErrors.quantity}</span>}
+                </div>
+                <button
+                  type="button"
+                  className="icon-button danger"
+                  onClick={() => removeLine(line.key)}
+                  disabled={busy || lines.length === 1}
+                  aria-label={`Remove item ${index + 1}`}
+                  title="Remove item"
+                >
+                  <Trash2 size={18} aria-hidden="true" />
+                </button>
+              </div>
+            )
+          })}
+          <button
+            type="button"
+            className="secondary icon-text"
+            onClick={() => setLines((current) => [...current, emptyLine()])}
+            disabled={busy}
+          >
+            <Plus size={16} aria-hidden="true" />
+            Add item
+          </button>
+        </fieldset>
+
+        {submitError && (
+          <div className="notice error" role="alert">
+            <span>{submitError}</span>
+          </div>
+        )}
+
+        <div className="form-actions">
+          {isDraft && (
+            <button
+              type="button"
+              className="danger-outline icon-text push-left"
+              onClick={() => setConfirm('delete')}
+              disabled={busy}
+            >
+              <Trash2 size={16} aria-hidden="true" />
+              {saving === 'delete' ? 'Deleting…' : 'Delete draft'}
+            </button>
+          )}
+          <Link to={cancelTo} className="link-button">
+            Cancel
+          </Link>
+          <button type="submit" className="secondary icon-text" disabled={busy}>
+            <Save size={16} aria-hidden="true" />
+            {saving === 'draft' ? 'Saving…' : isReturned ? 'Save changes' : 'Save Draft'}
+          </button>
+          <button type="button" className="icon-text" onClick={handleSubmitClick} disabled={busy}>
+            <Send size={16} aria-hidden="true" />
+            {saving === 'submit' ? 'Submitting…' : submitLabel}
+          </button>
+        </div>
+      </form>
+
+      <ConfirmDialog
+        open={confirm === 'submit'}
+        title={isReturned ? 'Resubmit this request?' : 'Submit this request?'}
+        confirmLabel={isReturned ? 'Yes, resubmit' : 'Yes, submit'}
+        onConfirm={() => {
+          setConfirm(null)
+          void save('submit')
+        }}
+        onCancel={() => setConfirm(null)}
+      >
+        <p>Are you sure you want to {isReturned ? 'resubmit' : 'submit'} this request for approval?</p>
+        <p className="muted">
+          After submitting, you cannot edit it unless the approver returns it to you.
+        </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={confirm === 'delete'}
+        title="Delete this draft?"
+        confirmLabel="Yes, delete draft"
+        danger
+        onConfirm={() => {
+          setConfirm(null)
+          void handleDelete()
+        }}
+        onCancel={() => setConfirm(null)}
+      >
+        <p>Are you sure you want to delete this draft?</p>
+        <p className="muted">It will be removed from your requests. This cannot be undone.</p>
+      </ConfirmDialog>
+    </>
+  )
+}

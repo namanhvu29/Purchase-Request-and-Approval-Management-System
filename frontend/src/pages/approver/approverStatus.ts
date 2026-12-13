@@ -1,0 +1,19 @@
+import type { RequestStatus } from '../../api/requests'
+
+// Hàng chờ duyệt nhu cầu chỉ có các trạng thái của bước duyệt nhu cầu; phần báo giá có mục
+// "Quotation Approval Queue" riêng trên menu. Mặc định là Submitted (đang chờ duyệt).
+export const APPROVER_STATUSES = ['Submitted', 'NeedApproved', 'Returned', 'Rejected'] as const
+export type ApproverStatus = (typeof APPROVER_STATUSES)[number]
+
+// Đề xuất đã qua bước báo giá (QuoteApproved) cũng là đã được duyệt nhu cầu, nên hiển thị "Approved".
+export const APPROVER_LABELS: Partial<Record<RequestStatus, string>> = {
+  Submitted: 'Waiting for approval',
+  NeedApproved: 'Approved',
+  Returned: 'Returned',
+  Rejected: 'Rejected',
+  QuoteApproved: 'Approved',
+}
+
+export function isApproverStatus(value: string): value is ApproverStatus {
+  return (APPROVER_STATUSES as readonly string[]).includes(value)
+}

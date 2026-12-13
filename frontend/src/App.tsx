@@ -1,9 +1,32 @@
+import type { ReactElement } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { HomeRedirect, RequireRole } from './auth/RequireRole'
 import { ROLE_AREAS, ROLES } from './auth/roles'
 import { AppLayout } from './layout/AppLayout'
 import { LoginPage } from './pages/LoginPage'
+import { MyRequestsPage } from './pages/requester/MyRequestsPage'
+import { NewRequestPage } from './pages/requester/NewRequestPage'
+import { RequestDetailPage } from './pages/requester/RequestDetailPage'
+import { EditRequestPage } from './pages/requester/EditRequestPage'
+import { NeedQueuePage } from './pages/approver/NeedQueuePage'
+import { NeedReviewPage } from './pages/approver/NeedReviewPage'
 import { ForbiddenPage, NotFoundPage, PlaceholderPage } from './pages/StatusPages'
+
+/** Màn hình đã làm, theo đường dẫn đầy đủ; mục menu chưa có ở đây hiển thị PlaceholderPage. */
+const PAGES: Record<string, ReactElement> = {
+  '/requester/requests': <MyRequestsPage />,
+  '/requester/requests/new': <NewRequestPage />,
+  '/approver/need-queue': <NeedQueuePage />,
+}
+
+/** Màn hình không có trên menu (ví dụ trang chi tiết), theo đường dẫn gốc của vai trò. */
+const EXTRA_ROUTES: Record<string, { path: string; element: ReactElement }[]> = {
+  '/requester': [
+    { path: 'requests/:id', element: <RequestDetailPage /> },
+    { path: 'requests/:id/edit', element: <EditRequestPage /> },
+  ],
+  '/approver': [{ path: 'need-queue/:id', element: <NeedReviewPage /> }],
+}
 
 export function App() {
   return (
@@ -19,7 +42,12 @@ export function App() {
             <Route element={<AppLayout />}>
               <Route index element={<Navigate to={area.nav[0].path} replace />} />
               {area.nav.map((item) => (
-                <Route key={item.path} path={item.path} element={<PlaceholderPage title={item.label} />} />
+                <Route key={item.path} path={item.path} element={
+                    PAGES[`${area.basePath}/${item.path}`] ?? <PlaceholderPage title={item.label} />
+                  } />
+              ))}
+              {(EXTRA_ROUTES[area.basePath] ?? []).map((route) => (
+                <Route key={route.path} path={route.path} element={route.element} />
               ))}
             </Route>
           </Route>
