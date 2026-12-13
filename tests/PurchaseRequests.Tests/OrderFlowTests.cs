@@ -30,6 +30,33 @@ public sealed class OrderFlowTests
     }
 
     [Fact]
+    public async Task QuotationRejection_IsTerminalAndRequiresOriginalApprover()
+    {
+        using var factory = new RequestApiFactory();
+        using var requester = await Client(factory, "requester");
+        using var approver = await Client(factory, "approver");
+        using var procurement = await Client(factory, "procurementofficer");
+        var request = (await (await requester.PostAsJsonAsync("/api/requests",
+            new CreateRequest("Pens"))).Content.ReadFromJsonAsync<RequestDetail>())!;
+        request = (await (await requester.PostAsJsonAsync($"/api/requests/{request.Id}/lines",
+            new LineRequest("Pen", 2, request.Version))).Content.ReadFromJsonAsync<RequestDetail>())!;
+        request = (await (await requester.PostAsJsonAsync($"/api/requests/{request.Id}/submit",
+            new VersionRequest(request.Version))).Content.ReadFromJsonAsync<RequestDetail>())!;
+        request = (await (await approver.PostAsJsonAsync($"/api/requests/{request.Id}/approve-need",
+            new VersionRequest(request.Version))).Content.ReadFromJsonAsync<RequestDetail>())!;
+        Assert.Equal(HttpStatusCode.Forbidden, (await requester.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/reject",
+            new DecisionRequest("No longer needed", request.Version))).StatusCode);
+        var rejected = await Json(await approver.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/reject",
+            new DecisionRequest("No longer needed", request.Version)));
+        Assert.Equal("Rejected", rejected.GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, (await procurement.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/submit",
+            new VersionRequest(rejected.GetProperty("version").GetInt32()))).StatusCode);
+    }
+
+    [Fact]
     public async Task FullFlow_RejectsWrongAndExcessItems_ClosesOnlyAfterHandoverAndTransfer()
     {
         using var factory = new RequestApiFactory();
