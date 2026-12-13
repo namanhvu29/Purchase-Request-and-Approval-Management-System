@@ -5,9 +5,9 @@
 ## Quy tắc đã thống nhất
 
 - Requester sửa/xóa bản nháp; sửa đề xuất bị trả lại rồi gửi lại. Sau khi gửi không tự sửa.
-- Approver duyệt hoặc trả lại hoặc từ chối toàn bộ nhu cầu; cùng người đó duyệt báo giá; không tự duyệt đề xuất của mình.
+- Approver duyệt hoặc trả lại hoặc từ chối nhu cầu; không tự duyệt đề xuất của mình.
 - Procurement Officer nhập 2–3 báo giá, so sánh và lập một PO từ báo giá được duyệt.
-- Finance Officer xác nhận ngân sách tháng trước khi duyệt báo giá; tham gia nhận hàng, đối soát và chuyển chứng từ.
+- Finance Officer xác nhận ngân sách tháng, duyệt/trả/từ chối báo giá, nhận hàng, đối soát và chuyển chứng từ.
 - Administrator quản lý tài khoản/cấu hình, không phê duyệt nghiệp vụ.
 - Chỉ nhận đúng mặt hàng, không nhận thừa; nhận thiếu chờ đợt sau. Chỉ đóng khi đủ hàng và ký bàn giao.
 
@@ -19,8 +19,9 @@
 | `Submitted` | Chờ duyệt nhu cầu | `NeedApproved`, `Returned`, `Rejected` |
 | `Returned` | Trả nhân viên sửa | `Submitted` |
 | `Rejected` | Từ chối cuối, không mở lại | Không có |
-| `NeedApproved` | Nhu cầu được duyệt, thu thập và xem xét báo giá | `QuotationReturned`, `Rejected`, hoặc `QuoteApproved` sau xác nhận tài chính |
-| `QuotationReturned` | Báo giá được trả về Procurement để sửa/thay | `NeedApproved` sau khi gửi lại 2–3 báo giá hợp lệ |
+| `NeedApproved` | Nhu cầu được duyệt, Procurement chuẩn bị báo giá | `QuotationSubmitted` khi Procurement chủ động gửi 2–3 báo giá hợp lệ |
+| `QuotationSubmitted` | Bộ báo giá đã gửi, chờ Finance xem xét | `QuotationReturned`, `Rejected`, hoặc `QuoteApproved` sau xác nhận tài chính |
+| `QuotationReturned` | Báo giá được trả về Procurement để sửa/thay | `QuotationSubmitted` sau khi gửi lại 2–3 báo giá hợp lệ |
 | `QuoteApproved` | Chọn một báo giá | `Ordered` |
 | `Ordered` | Đã tạo một PO | `PartiallyReceived` hoặc `Received` |
 | `PartiallyReceived` | Đã nhận đúng hàng nhưng còn thiếu | `Received` qua các đợt giao |
@@ -36,14 +37,14 @@ Lịch sử chuyển trạng thái cần lưu người thực hiện, thời gia
 | Tạo, sửa/xóa nháp của mình | Có | Có nếu là người lập | Có nếu là người lập | Có nếu là người lập | Chưa chốt |
 | Gửi/gửi lại đề xuất của mình | Có | Có nếu là người lập | Có nếu là người lập | Có nếu là người lập | Chưa chốt |
 | Duyệt/trả lại/từ chối nhu cầu | Không | Có, trừ đề xuất của mình | Không | Không | Không |
-| Nhập, so sánh báo giá | Không | Xem để duyệt | Có | Xem để xác nhận | Không |
+| Nhập, so sánh báo giá | Không | Xem | Có | Xem để duyệt | Không |
 | Xác nhận ngân sách tháng | Không | Không | Không | Có | Không |
-| Duyệt báo giá | Không | Có, trừ đề xuất của mình; cần xác nhận ngân sách/hạn mức | Không | Không | Không |
+| Duyệt/trả/từ chối báo giá | Không | Không | Không | Có, cần xác nhận ngân sách/hạn mức trước khi duyệt | Không |
 | Tạo PO | Không | Không | Có | Không | Không |
 | Ghi nhận/đối soát hàng | Chưa chốt | Không | Chưa chốt | Có tham gia | Không |
 | Ký bàn giao | Chưa chốt | Không | Chưa chốt | Chưa chốt | Không |
 | Quản lý tài khoản/cấu hình | Không | Không | Không | Không | Có |
 
-**Cần nhóm quyết định:** người duyệt thay thế khi Approver tự lập đề xuất; ai ghi biên nhận và ai ký bàn giao; Finance có quyền chặn hay chỉ xác nhận số liệu; quyền đọc danh sách/chi tiết cuối cùng; cách trả lại/từ chối ở giai đoạn báo giá. Backend hiện triển khai các thao tác đề xuất/duyệt nhu cầu; các thao tác nghiệp vụ còn lại trong bảng chưa có mã chạy.
+**Cần nhóm quyết định:** người duyệt thay thế khi Approver tự lập đề xuất; mô hình ngân sách và hạn mức cuối cùng; quyền đọc danh sách/chi tiết cuối cùng. Backend hiện đã có API cho duyệt nhu cầu, báo giá, PO và nhận hàng; frontend nghiệp vụ vẫn là màn hình giữ chỗ.
 
 Một tài khoản hiện mang một vai trò trong token demo. Vì mọi nhân viên có thể lập đề xuất, nhóm cần chốt tài khoản có thể mang nhiều vai trò hay quyền tạo đề xuất được cấp cho các vai trò nhân viên. Không dùng chính sách `RequesterOnly` một cách máy móc để chặn Approver/Procurement/Finance tự lập đề xuất.

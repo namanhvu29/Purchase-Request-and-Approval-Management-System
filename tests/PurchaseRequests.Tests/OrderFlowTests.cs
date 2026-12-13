@@ -30,11 +30,12 @@ public sealed class OrderFlowTests
     }
 
     [Fact]
-    public async Task QuotationRejection_IsTerminalAndRequiresOriginalApprover()
+    public async Task QuotationRejection_IsTerminalAndRequiresFinance()
     {
         using var factory = new RequestApiFactory();
         using var requester = await Client(factory, "requester");
         using var approver = await Client(factory, "approver");
+        using var finance = await Client(factory, "financeofficer");
         using var procurement = await Client(factory, "procurementofficer");
         var request = (await (await requester.PostAsJsonAsync("/api/requests",
             new CreateRequest("Pens"))).Content.ReadFromJsonAsync<RequestDetail>())!;
@@ -44,10 +45,29 @@ public sealed class OrderFlowTests
             new VersionRequest(request.Version))).Content.ReadFromJsonAsync<RequestDetail>())!;
         request = (await (await approver.PostAsJsonAsync($"/api/requests/{request.Id}/approve-need",
             new VersionRequest(request.Version))).Content.ReadFromJsonAsync<RequestDetail>())!;
+        Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/reject",
+            new DecisionRequest("No longer needed", request.Version))).StatusCode);
+        foreach (var code in new[] { "REJECT-A", "REJECT-B" })
+        {
+            var supplier = await Json(await procurement.PostAsJsonAsync("/api/suppliers",
+                new SupplierInput(code, code, null)));
+            var quotation = await Json(await procurement.PostAsJsonAsync($"/api/requests/{request.Id}/quotations",
+                new QuotationInput(supplier.GetProperty("id").GetGuid(), "VND",
+                    DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10)), 2, 0, 0,
+                    [new QuotationLineInput(request.Lines[0].Id, 100)], request.Version)));
+            request = request with { Version = quotation.GetProperty("version").GetInt32() };
+        }
+        var sent = await Json(await procurement.PostAsJsonAsync($"/api/requests/{request.Id}/quotations/submit",
+            new VersionRequest(request.Version)));
+        request = request with { Version = sent.GetProperty("version").GetInt32() };
         Assert.Equal(HttpStatusCode.Forbidden, (await requester.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/reject",
             new DecisionRequest("No longer needed", request.Version))).StatusCode);
-        var rejected = await Json(await approver.PostAsJsonAsync(
+        Assert.Equal(HttpStatusCode.Forbidden, (await approver.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/reject",
+            new DecisionRequest("No longer needed", request.Version))).StatusCode);
+        var rejected = await Json(await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/reject",
             new DecisionRequest("No longer needed", request.Version)));
         Assert.Equal("Rejected", rejected.GetProperty("status").GetString());
@@ -87,24 +107,29 @@ public sealed class OrderFlowTests
         }
         var selected = await AddQuote(supplier1.GetProperty("id").GetGuid(), 100);
         await AddQuote(supplier2.GetProperty("id").GetGuid(), 120);
-        var returned = await Json(await approver.PostAsJsonAsync(
+        var sent = await Json(await procurement.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/submit", new VersionRequest(request.Version)));
+        Assert.Equal("QuotationSubmitted", sent.GetProperty("status").GetString());
+        request = request with { Version = sent.GetProperty("version").GetInt32() };
+        var returned = await Json(await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/return",
             new DecisionRequest("Revise delivery terms", request.Version)));
         Assert.Equal("QuotationReturned", returned.GetProperty("status").GetString());
         request = request with { Version = returned.GetProperty("version").GetInt32() };
-        Assert.Equal(HttpStatusCode.Conflict, (await approver.PostAsJsonAsync(
+        Assert.Equal(HttpStatusCode.NotFound, (await finance.GetAsync($"/api/requests/{request.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{selected}/approve",
             new VersionRequest(request.Version))).StatusCode);
         var resubmitted = await Json(await procurement.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/submit", new VersionRequest(request.Version)));
-        Assert.Equal("NeedApproved", resubmitted.GetProperty("status").GetString());
+        Assert.Equal("QuotationSubmitted", resubmitted.GetProperty("status").GetString());
         request = request with { Version = resubmitted.GetProperty("version").GetInt32() };
         await Json(await admin.PutAsJsonAsync($"/api/config/budgets/{DateTime.UtcNow:yyyyMM}", new MoneyInput(1000)));
         await Json(await admin.PutAsJsonAsync("/api/config/approval-limits/approver", new MoneyInput(1000)));
         var confirmed = await Json(await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{selected}/financial-check", new FinancialCheckInput(request.Version)));
         var version = confirmed.GetProperty("version").GetInt32();
-        var quoteApproved = await Json(await approver.PostAsJsonAsync(
+        var quoteApproved = await Json(await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{selected}/approve", new VersionRequest(version)));
         version = quoteApproved.GetProperty("version").GetInt32();
 

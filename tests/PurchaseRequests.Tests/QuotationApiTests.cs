@@ -22,7 +22,7 @@ public sealed class QuotationApiTests
     }
 
     [Fact]
-    public async Task QuoteApproval_RequiresTwoQuotesFinanceAndOriginalApprover()
+    public async Task QuoteApproval_RequiresTwoQuotesFinanceCheckAndFinanceDecision()
     {
         using var factory = new RequestApiFactory();
         using var requester = await Client(factory, "requester");
@@ -47,7 +47,7 @@ public sealed class QuotationApiTests
         var approved = await approver.PostAsJsonAsync($"/api/requests/{request.Id}/approve-need", new VersionRequest(request.Version));
         request = (await approved.Content.ReadFromJsonAsync<RequestDetail>())!;
         Assert.Equal(HttpStatusCode.OK, (await procurement.GetAsync($"/api/requests/{request.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await finance.GetAsync($"/api/requests/{request.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await finance.GetAsync($"/api/requests/{request.Id}")).StatusCode);
 
         var supplier1 = (await (await procurement.PostAsJsonAsync("/api/suppliers", new SupplierInput("S1", "Supplier One", null)))
             .Content.ReadFromJsonAsync<Supplier>())!;
@@ -68,11 +68,41 @@ public sealed class QuotationApiTests
             return (id, request.Version);
         }
         var first = await AddQuote(supplier1.Id, 100, 2);
-        Assert.Equal(HttpStatusCode.Conflict, (await approver.PostAsJsonAsync(
+        Assert.Equal(HttpStatusCode.Conflict, (await procurement.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/submit", new VersionRequest(request.Version))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{first.Id}/approve", new VersionRequest(request.Version))).StatusCode);
         var second = await AddQuote(supplier2.Id, 100, 5);
-        Assert.Equal(HttpStatusCode.Conflict, (await approver.PostAsJsonAsync(
+        Assert.Equal(HttpStatusCode.NotFound, (await finance.GetAsync($"/api/requests/{request.Id}")).StatusCode);
+        var beforeSend = await finance.GetFromJsonAsync<JsonElement>("/api/requests?status=NeedApproved");
+        Assert.Equal(0, beforeSend.GetProperty("totalCount").GetInt32());
+        Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/{first.Id}/financial-check", new FinancialCheckInput(request.Version))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{first.Id}/approve", new VersionRequest(request.Version))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await finance.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/submit", new VersionRequest(request.Version))).StatusCode);
+        var sent = await procurement.PostAsJsonAsync($"/api/requests/{request.Id}/quotations/submit",
+            new VersionRequest(request.Version));
+        Assert.Equal(HttpStatusCode.OK, sent.StatusCode);
+        var sentBody = await sent.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("QuotationSubmitted", sentBody.GetProperty("status").GetString());
+        request = request with { Version = sentBody.GetProperty("version").GetInt32() };
+        Assert.Equal(HttpStatusCode.OK, (await finance.GetAsync($"/api/requests/{request.Id}")).StatusCode);
+        var financeQueue = await finance.GetFromJsonAsync<JsonElement>("/api/requests?status=QuotationSubmitted");
+        Assert.Equal(1, financeQueue.GetProperty("totalCount").GetInt32());
+        var history = await procurement.GetFromJsonAsync<JsonElement>($"/api/requests/{request.Id}/history");
+        var submission = history.EnumerateArray().Single(x => x.GetProperty("action").GetString() == "QuotationsSubmitted");
+        Assert.Equal("procurementofficer", submission.GetProperty("actorId").GetString());
+        Assert.Equal("NeedApproved", submission.GetProperty("fromStatus").GetString());
+        Assert.Equal("QuotationSubmitted", submission.GetProperty("toStatus").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, (await procurement.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/submit", new VersionRequest(request.Version))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await procurement.PostAsJsonAsync($"/api/requests/{request.Id}/quotations",
+            new QuotationInput(supplier1.Id, "VND", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10)),
+                2, 0, 0, [new QuotationLineInput(request.Lines[0].Id, 100)], request.Version))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await procurement.DeleteAsync(
+            $"/api/requests/{request.Id}/quotations/{second.Id}?version={request.Version}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/config/budgets/{DateTime.UtcNow:yyyyMM}",
             new MoneyInput(1000))).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/config/approval-limits/approver",
@@ -84,13 +114,15 @@ public sealed class QuotationApiTests
             request = request with { Version = json.RootElement.GetProperty("version").GetInt32() };
         Assert.Equal(HttpStatusCode.Forbidden, (await requester.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{first.Id}/approve", new VersionRequest(request.Version))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await approver.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/{first.Id}/approve", new VersionRequest(request.Version))).StatusCode);
         var comparison = await approver.GetFromJsonAsync<JsonElement>($"/api/requests/{request.Id}/quotations/compare");
         Assert.Equal(230, comparison.GetProperty("quotations")[0].GetProperty("grandTotal").GetDecimal());
         Assert.Equal(first.Id, comparison.GetProperty("quotations")[0].GetProperty("id").GetGuid());
-        var result = await approver.PostAsJsonAsync(
+        var result = await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{first.Id}/approve", new VersionRequest(request.Version));
         Assert.Equal(HttpStatusCode.OK, result.StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await approver.PostAsJsonAsync(
+        Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{second.Id}/approve", new VersionRequest(request.Version))).StatusCode);
     }
 
@@ -128,6 +160,10 @@ public sealed class QuotationApiTests
 
         var selected = await AddQuote("BUDGET-A");
         await AddQuote("BUDGET-B");
+        var sent = await procurement.PostAsJsonAsync($"/api/requests/{request.Id}/quotations/submit",
+            new VersionRequest(request.Version));
+        Assert.Equal(HttpStatusCode.OK, sent.StatusCode);
+        request = request with { Version = (await sent.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("version").GetInt32() };
         var month = DateTime.UtcNow.ToString("yyyyMM");
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/config/budgets/{month}", new MoneyInput(150))).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/config/approval-limits/approver", new MoneyInput(500))).StatusCode);
@@ -138,7 +174,7 @@ public sealed class QuotationApiTests
         Assert.Equal("QuotationReturned", returned.GetProperty("status").GetString());
         Assert.Equal("Insufficient monthly budget.", returned.GetProperty("reason").GetString());
         request = request with { Version = returned.GetProperty("version").GetInt32() };
-        Assert.Equal(HttpStatusCode.Conflict, (await approver.PostAsJsonAsync(
+        Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{selected}/approve", new VersionRequest(request.Version))).StatusCode);
 
         var resubmitted = await procurement.PostAsJsonAsync($"/api/requests/{request.Id}/quotations/submit",

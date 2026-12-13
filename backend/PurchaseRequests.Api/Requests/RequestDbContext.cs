@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace PurchaseRequests.Api.Requests;
 
-public enum RequestStatus { Draft, Submitted, Returned, NeedApproved, QuotationReturned, Rejected, QuoteApproved, Ordered, PartiallyReceived, Received, Closed }
+public enum RequestStatus { Draft, Submitted, Returned, NeedApproved, QuotationSubmitted, QuotationReturned, Rejected, QuoteApproved, Ordered, PartiallyReceived, Received, Closed }
 
 public sealed class PurchaseRequest
 {

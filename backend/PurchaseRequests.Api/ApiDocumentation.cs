@@ -32,7 +32,7 @@ internal static class ApiDocumentation
         ["GET /api/requests/{requestId}/quotations"] = (200, "Array of quotation summaries with calculated totals."),
         ["POST /api/requests/{requestId}/quotations"] = (201, "Created quotation ID and updated request version."),
         ["DELETE /api/requests/{requestId}/quotations/{quoteId}"] = (200, "Updated request version."),
-        ["POST /api/requests/{requestId}/quotations/submit"] = (200, "Request ID, NeedApproved status and version."),
+        ["POST /api/requests/{requestId}/quotations/submit"] = (200, "Request ID, QuotationSubmitted status and version; Procurement sends two or three valid quotations to Finance."),
         ["POST /api/requests/{requestId}/quotations/return"] = (200, "Request ID, QuotationReturned status and version."),
         ["POST /api/requests/{requestId}/quotations/reject"] = (200, "Request ID, Rejected status and version."),
         ["GET /api/requests/{requestId}/quotations/compare"] = (200, "Request ID, status, version and quotations sorted by total then lead time."),

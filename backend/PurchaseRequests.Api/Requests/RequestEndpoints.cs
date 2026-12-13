@@ -29,10 +29,13 @@ public static class RequestEndpoints
     internal static bool CanView(PurchaseRequest item, ClaimsPrincipal user) =>
         item.RequesterId == Actor(user) ||
         (Role(user) == Roles.Approver && item.Status != RequestStatus.Draft) ||
-        (Role(user) is Roles.ProcurementOfficer or Roles.FinanceOfficer) &&
-        (item.Status is RequestStatus.NeedApproved or RequestStatus.QuotationReturned or
+        (Role(user) == Roles.ProcurementOfficer &&
+        (item.Status is RequestStatus.NeedApproved or RequestStatus.QuotationSubmitted or RequestStatus.QuotationReturned or
             RequestStatus.QuoteApproved or RequestStatus.Ordered or RequestStatus.PartiallyReceived or
-            RequestStatus.Received or RequestStatus.Closed);
+            RequestStatus.Received or RequestStatus.Closed)) ||
+        (Role(user) == Roles.FinanceOfficer &&
+        (item.Status is RequestStatus.QuotationSubmitted or RequestStatus.QuoteApproved or
+            RequestStatus.Ordered or RequestStatus.PartiallyReceived or RequestStatus.Received or RequestStatus.Closed));
     private static bool CanEdit(PurchaseRequest item, ClaimsPrincipal user) =>
         item.RequesterId == Actor(user) && item.Status is RequestStatus.Draft or RequestStatus.Returned;
     private static IResult Bad(string title) => Results.Problem(statusCode: 400, title: title);
@@ -61,11 +64,16 @@ public static class RequestEndpoints
         var role = Role(user);
         var query = db.Requests.AsNoTracking().Where(x => !x.IsDeleted &&
             (x.RequesterId == actor || (role == Roles.Approver && x.Status != RequestStatus.Draft) ||
-             (role == Roles.ProcurementOfficer || role == Roles.FinanceOfficer) &&
-             (x.Status == RequestStatus.NeedApproved || x.Status == RequestStatus.QuotationReturned ||
+             role == Roles.ProcurementOfficer &&
+             (x.Status == RequestStatus.NeedApproved || x.Status == RequestStatus.QuotationSubmitted ||
+              x.Status == RequestStatus.QuotationReturned ||
               x.Status == RequestStatus.QuoteApproved || x.Status == RequestStatus.Ordered ||
               x.Status == RequestStatus.PartiallyReceived || x.Status == RequestStatus.Received ||
-              x.Status == RequestStatus.Closed)));
+              x.Status == RequestStatus.Closed) ||
+             role == Roles.FinanceOfficer &&
+             (x.Status == RequestStatus.QuotationSubmitted || x.Status == RequestStatus.QuoteApproved ||
+              x.Status == RequestStatus.Ordered || x.Status == RequestStatus.PartiallyReceived ||
+              x.Status == RequestStatus.Received || x.Status == RequestStatus.Closed)));
         if (filter is not null) query = query.Where(x => x.Status == filter);
         if (!string.IsNullOrWhiteSpace(search))
         {

@@ -67,7 +67,9 @@ Không dùng `Auth__DemoPassword` ngoài Development. Nếu thiếu cấu hình 
 
 Supplier, quotation, comparison, financial-check, and quotation-approval endpoints are documented in `../docs/api-contract.md`. Migration `SupplierQuotations` adds their tables. In local SQLite development, `EnsureCreated` creates the schema on a fresh database; an existing local database created before this change must be recreated or migrated separately. In PostgreSQL, apply EF migrations before using these endpoints.
 
-An Administrator must configure the current month's available budget and each Approver's limit. Finance then confirms a specific quotation; the same Approver who approved the need may approve that quotation only when two or three valid quotations exist. DB-02 integration with Kiên is still needed for the final budget model, reservation, and refund behavior. XML import/export and XSD validation are covered by QA-03.
+An Administrator must configure the current month's available budget and each need Approver's limit. Finance confirms a specific quotation and then approves it when two or three valid quotations exist. DB-02 integration with Kiên is still needed for the final budget model, reservation, and refund behavior. XML import/export and XSD validation are covered by QA-03.
+
+After entering two or three valid quotations, Procurement must call `POST /api/requests/{requestId}/quotations/submit` with the current `{ "version": n }`. This works both for the initial submission from `NeedApproved` and resubmission from `QuotationReturned`. It moves the request to `QuotationSubmitted`; Finance can only check, return, reject or approve quotations after this step. Procurement cannot add or delete quotations while they are submitted.
 
 ## Issue #5 order and receiving flow
 

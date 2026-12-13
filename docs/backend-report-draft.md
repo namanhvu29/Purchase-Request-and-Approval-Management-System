@@ -23,9 +23,9 @@ API xác thực bằng JWT Bearer. Khi đăng nhập, server kiểm tra mật kh
 | Vai trò | Quyền chính đang triển khai | Giới hạn cần nêu khi bảo vệ |
 | --- | --- | --- |
 | Requester | Lập đề xuất, sửa dòng/lý do khi `Draft` hoặc `Returned`, gửi đề xuất và xem dữ liệu của mình | Không tự duyệt, tạo báo giá/PO hoặc ghi nhận hàng |
-| Approver | Xem đề xuất đã gửi; duyệt/trả/từ chối nhu cầu; người đã duyệt nhu cầu có thể xử lý và duyệt báo giá | Không được duyệt đề xuất của mình; duyệt báo giá cần 2–3 bản hợp lệ và Finance xác nhận |
-| Procurement Officer | Xem đề xuất từ `NeedApproved`; quản lý nhà cung cấp/báo giá, gửi lại báo giá và lập một PO | Không xác nhận ngân sách, không duyệt báo giá, không ghi biên nhận |
-| Finance Officer | Xem đề xuất từ `NeedApproved`; xác nhận ngân sách/hạn mức cho báo giá; ghi biên nhận, ký bàn giao, chuyển chứng từ, đóng | Không lập PO hoặc duyệt nhu cầu/báo giá |
+| Approver | Xem đề xuất đã gửi; duyệt/trả/từ chối nhu cầu | Không được duyệt đề xuất của mình; không duyệt báo giá |
+| Procurement Officer | Xem đề xuất từ `NeedApproved`; quản lý nhà cung cấp/báo giá, chủ động gửi hoặc gửi lại báo giá và lập một PO | Không xác nhận ngân sách, không duyệt báo giá, không ghi biên nhận |
+| Finance Officer | Xem đề xuất từ `QuotationSubmitted`; xác nhận ngân sách/hạn mức, duyệt/trả/từ chối báo giá; ghi biên nhận, ký bàn giao, chuyển chứng từ, đóng | Không lập PO hoặc duyệt nhu cầu |
 | Administrator | Cấu hình ngân sách tháng và hạn mức Approver; endpoint kiểm tra quyền admin | Không tham gia duyệt nghiệp vụ hoặc lập đề xuất |
 
 Backend kiểm tra cả **vai trò** và **trạng thái/quyền sở hữu bản ghi**. Ví dụ, endpoint xem báo giá dùng cùng quy tắc hiển thị như xem đề xuất; đề xuất `Draft` của người khác bị ẩn bằng `404`. Khi Approver tự lập đề xuất, API chặn tự duyệt bằng `403`. Các thao tác sửa và chuyển trạng thái nhận `version`; nếu phiên bản cũ hoặc trạng thái không hợp lệ thì trả `409` để client tải lại trước khi thử tiếp.
@@ -34,7 +34,7 @@ Lỗi dùng `application/problem+json` với `status`, `title` và `traceId`: `4
 
 ## 3. Quy trình trạng thái và lịch sử
 
-`PurchaseRequest.Status` hiện có **11 trạng thái**. `Returned` đưa đề xuất về người lập sửa; `QuotationReturned` đưa báo giá về Procurement sửa/thay; `Rejected` và `Closed` là trạng thái kết thúc. Trình tự chính:
+`PurchaseRequest.Status` hiện có **12 trạng thái**. `Returned` đưa đề xuất về người lập sửa; `QuotationSubmitted` cho biết Procurement đã gửi báo giá cho Finance; `QuotationReturned` đưa báo giá về Procurement sửa/thay; `Rejected` và `Closed` là trạng thái kết thúc. Trình tự chính:
 
 ```mermaid
 stateDiagram-v2
@@ -44,10 +44,11 @@ stateDiagram-v2
     Returned --> Submitted: Requester sửa và gửi lại
     Submitted --> Rejected: Approver từ chối
     Submitted --> NeedApproved: Approver duyệt nhu cầu
-    NeedApproved --> QuotationReturned: Approver/Finance trả báo giá
-    QuotationReturned --> NeedApproved: Procurement gửi lại 2–3 báo giá
-    NeedApproved --> Rejected: Approver từ chối báo giá
-    NeedApproved --> QuoteApproved: Finance xác nhận, Approver chọn báo giá
+    NeedApproved --> QuotationSubmitted: Procurement gửi 2–3 báo giá
+    QuotationSubmitted --> QuotationReturned: Finance trả báo giá
+    QuotationReturned --> QuotationSubmitted: Procurement gửi lại 2–3 báo giá
+    QuotationSubmitted --> Rejected: Finance từ chối báo giá
+    QuotationSubmitted --> QuoteApproved: Finance xác nhận và chọn báo giá
     QuoteApproved --> Ordered: Procurement lập PO
     Ordered --> PartiallyReceived: Finance nhận thiếu
     Ordered --> Received: Finance nhận đủ
@@ -66,7 +67,7 @@ Backend ánh xạ **36 endpoint** gồm health/auth/admin, đề xuất, nhà cu
 | Xác thực | `POST /api/auth/login`, `GET /api/auth/me` | Token Bearer và profile theo vai trò |
 | Đề xuất và duyệt nhu cầu | `GET/POST /api/requests`, `PATCH/DELETE /api/requests/{id}`, `/lines`, `/submit`, `/approve-need`, `/return`, `/reject`, `/history` | Chỉ sửa khi `Draft`/`Returned`; cần ít nhất một dòng khi gửi; chặn tự duyệt |
 | Nhà cung cấp và báo giá | `GET/POST /api/suppliers`, `/quotations`, `/quotations/compare`, `/financial-check`, `/approve` | Tối đa ba báo giá, tối thiểu hai bản hợp lệ khi duyệt; so sánh giá gồm tiền hàng, thuế và phí vận chuyển |
-| Cấu hình tạm | `PUT /api/config/budgets/{monthKey}`, `PUT /api/config/approval-limits/{approverId}` | Admin đặt ngân sách/hạn mức; Finance xác nhận trước khi Approver duyệt báo giá |
+| Cấu hình tạm | `PUT /api/config/budgets/{monthKey}`, `PUT /api/config/approval-limits/{approverId}` | Admin đặt ngân sách/hạn mức; Finance xác nhận trước khi duyệt báo giá |
 | PO và nhận hàng | `GET/POST /api/requests/{id}/order`, `/receipts`, `/handover`, `/document-transfer`, `/close` | Một PO/đề xuất; nhận đúng dòng, không vượt số lượng đặt hoặc duyệt; chỉ đóng sau khi nhận đủ và hoàn tất hai chứng từ |
 
 Danh sách đề xuất hỗ trợ lọc trạng thái, tìm theo lý do/tên hàng, sắp xếp và phân trang `pageSize` tối đa 100. Backend lọc dữ liệu theo quyền trước khi tìm/đếm và dùng ID làm khóa sắp xếp phụ để các trang ổn định. Danh sách nhà cung cấp hỗ trợ tìm theo mã/tên. Báo giá theo một đề xuất chỉ có tối đa ba bản nên không phân trang.
@@ -89,7 +90,7 @@ PO được tạo từ báo giá đã chọn và lưu bản chụp nhà cung c�
 | 1. Đăng nhập | Năm vai trò | JWT chứa vai trò; backend kiểm tra quyền, không chỉ ẩn nút ở frontend | `/api/auth/me` đúng role; một thao tác trái quyền trả `403` |
 | 2. Tạo và gửi đề xuất | Requester | Dòng hàng chỉ có tên/số lượng; `version` chống ghi đè; gửi cần ít nhất một dòng | `Draft` → `Submitted`, history có actor và version |
 | 3. Duyệt nhu cầu | Approver | Không tự duyệt; có thể trả lại để sửa hoặc từ chối dứt điểm | `NeedApproved`, hoặc `Returned`/`Rejected` khi minh họa ca âm tính |
-| 4. Báo giá và tài chính | Procurement, Finance, Approver | Hai đến ba báo giá, so sánh tổng tiền; Finance xác nhận ngân sách/hạn mức rồi đúng Approver chọn báo giá | `QuoteApproved`, `selectedQuotationId`; thiếu ngân sách chuyển `QuotationReturned` |
+| 4. Báo giá và tài chính | Procurement, Finance | Hai đến ba báo giá, so sánh tổng tiền; Finance xác nhận ngân sách/hạn mức rồi chọn và duyệt báo giá | `QuoteApproved`, `selectedQuotationId`; thiếu ngân sách chuyển `QuotationReturned` |
 | 5. PO | Procurement | Chỉ một PO, số lượng và đơn giá lấy từ báo giá đã duyệt | `Ordered`, PO line và `grandTotal`; PO thứ hai trả `409` |
 | 6. Nhận và đóng | Finance | Nhận nhiều đợt không vượt số lượng; cần nhận đủ, ký bàn giao, chuyển chứng từ | `PartiallyReceived` → `Received` → `Closed`; `remainingQuantity` về 0 |
 | 7. Kiểm chứng | Cả nhóm | Truy vết UI → API → PostgreSQL và history | Network tab, request ID, dữ liệu giữ nguyên sau tải lại, migration và báo cáo khớp |

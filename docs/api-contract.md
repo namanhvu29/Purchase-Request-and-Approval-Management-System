@@ -79,9 +79,9 @@ Ví dụ `RequestDetail` dùng làm response cho tạo/xem/sửa/gửi/duyệt:
 
 | Phương thức/đường dẫn | Quyền hiện tại | Request | Response thành công | Trạng thái trước → sau |
 | --- | --- | --- | --- | --- |
-| `GET /api/requests?page=1&pageSize=20&status=Draft` | Người lập thấy của mình; Approver thấy các đề xuất không còn là nháp; Procurement/Finance thấy từ `NeedApproved` trở đi, trừ `Rejected` | Query; không có body | `200` danh sách `items` tóm tắt, `page`, `pageSize`, `totalCount` | Không đổi |
+| `GET /api/requests?page=1&pageSize=20&status=Draft` | Người lập thấy của mình; Approver thấy các đề xuất không còn là nháp; Procurement thấy từ `NeedApproved`; Finance thấy từ `QuotationSubmitted`, trừ `QuotationReturned` và `Rejected` | Query; không có body | `200` danh sách `items` tóm tắt, `page`, `pageSize`, `totalCount` | Không đổi |
 | `POST /api/requests` | Requester, Approver, Procurement, Finance | `{"reason":"Bổ sung vật tư làm việc tháng 12"}` | `201` `RequestDetail`, header `Location` | Tạo `Draft` |
-| `GET /api/requests/{id}` | Người lập; Approver nếu không còn là nháp; Procurement/Finance từ `NeedApproved` trở đi, trừ `Rejected` | Không có body | `200` `RequestDetail` | Không đổi |
+| `GET /api/requests/{id}` | Người lập; Approver nếu không còn là nháp; Procurement từ `NeedApproved`; Finance từ `QuotationSubmitted`, trừ `QuotationReturned` và `Rejected` | Không có body | `200` `RequestDetail` | Không đổi |
 | `PATCH /api/requests/{id}` | Chủ đề xuất | `{"reason":"Lý do đã sửa","version":1}` | `200` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
 | `DELETE /api/requests/{id}?version=1` | Chủ đề xuất | `version` trong query; không có body | `204` | Chỉ ẩn `Draft`, giữ lịch sử trong DB |
 | `POST /api/requests/{id}/lines` | Chủ đề xuất | `{"productName":"Giấy A4","quantity":5,"version":1}` | `201` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
@@ -99,30 +99,30 @@ Ví dụ `HistoryEvent`: `{"action":"Returned","fromStatus":"Submitted","toStatu
 
 ## Issue #4 — suppliers, quotations, and quotation approval
 
-Procurement and Finance may read request lists, details, and history from `NeedApproved` through `Closed`, including `QuotationReturned`, but not `Rejected`. Requester access remains restricted to their own requests.
+Procurement may read requests from `NeedApproved` through `Closed`, including `QuotationReturned` and `QuotationSubmitted`. Finance sees a request only after Procurement explicitly submits its quotations (`QuotationSubmitted`); returned quotation drafts are hidden again until resubmission. Neither role sees `Rejected` requests owned by another user. Requester access remains restricted to their own requests.
 
 - `GET /api/suppliers`: authenticated supplier list.
 - `POST /api/suppliers`: Procurement Officer creates a supplier. Body: `{ "code": "S1", "name": "Supplier One", "contactEmail": null }`.
 - `GET /api/requests/{requestId}/quotations`: lists quotations with calculated totals. Uses the same request-visibility rule as `GET /api/requests/{id}`; an inaccessible request returns `404`.
-- `POST /api/requests/{requestId}/quotations`: Procurement Officer adds one quotation while the request is `NeedApproved` or `QuotationReturned`. Body: `{ "supplierId": "<guid>", "currency": "VND", "validUntil": "2026-12-31", "leadTimeDays": 2, "shippingFee": 10000, "taxRate": 8, "lines": [{ "requestLineId": "<guid>", "unitPrice": 50000 }], "version": 3 }`. Each quotation must price every request line exactly once. One quotation per supplier; at most three per request.
+- `POST /api/requests/{requestId}/quotations`: Procurement Officer adds one quotation while the request is `NeedApproved` or `QuotationReturned`. Body: `{ "supplierId": "<guid>", "currency": "VND", "validUntil": "2026-12-31", "leadTimeDays": 2, "shippingFee": 10000, "taxRate": 8, "lines": [{ "requestLineId": "<guid>", "unitPrice": 50000 }], "version": 3 }`. Each quotation must price every request line exactly once. One quotation per supplier; at most three per request. Adding quotations never submits them to Finance automatically.
 - `DELETE /api/requests/{requestId}/quotations/{quoteId}?version=3`: Procurement Officer removes a quotation in `NeedApproved` or `QuotationReturned`; invalidates the prior finance confirmation.
 - `GET /api/requests/{requestId}/quotations/compare`: same visibility rule; calculated `subtotal`, `taxAmount`, `shippingFee`, `grandTotal`, and `leadTimeDays`; ordered by lowest grand total, then shortest delivery time, then quotation ID.
 - `PUT /api/config/budgets/{yyyyMM}`: Administrator configures available monthly budget; body `{ "amount": 1000000 }`.
 - `PUT /api/config/approval-limits/{approverId}`: Administrator configures an Approver's monetary limit; same body.
-- `POST /api/requests/{requestId}/quotations/{quoteId}/financial-check`: Finance Officer confirms configured current-month budget and the need Approver's configured limit for the selected quotation; body `{ "version": 3 }`. Insufficient budget or excess limit returns HTTP 200 with status `QuotationReturned`, a reason, and an audit entry. This temporary interface must be reconciled with Kiên's DB-02 budget model before deployment.
-- `POST /api/requests/{requestId}/quotations/{quoteId}/approve`: the same Approver who approved need selects one quotation; body `{ "version": 4 }`. Requires two or three valid, unexpired quotations and finance confirmation. Moves the request to `QuoteApproved` and records the decision.
+- `POST /api/requests/{requestId}/quotations/{quoteId}/financial-check`: Finance Officer confirms configured current-month budget and the need Approver's configured limit for the selected quotation only in `QuotationSubmitted`; body `{ "version": 3 }`. Insufficient budget or excess limit returns HTTP 200 with status `QuotationReturned`, a reason, and an audit entry. This temporary interface must be reconciled with Kiên's DB-02 budget model before deployment.
+- `POST /api/requests/{requestId}/quotations/{quoteId}/approve`: Finance Officer selects one quotation from a `QuotationSubmitted` request; body `{ "version": 4 }`. Requires two or three valid, unexpired quotations and finance confirmation. Moves the request to `QuoteApproved` and records the decision. The Approver who approved the need has no quotation approval permission.
 
 All mutating endpoints require authentication and return a problem response for invalid input or business conflicts. The current implementation assumes VND only because currency conversion is not yet defined. The monthly budget amount is an available amount; reservation, deduction, and refund rules remain a DB-02 integration decision. XML import/export and XSD validation belong to QA-03 (#19), not this JSON API.
 
 ## Issue #5 — quotation decisions, purchase order, receipts, and closure
 
-The request-level status now distinguishes `Returned` (need review, requester revises) from `QuotationReturned` (quotation review, Procurement revises). The other downstream states are `Ordered`, `PartiallyReceived`, `Received`, and `Closed`. `Rejected` is terminal.
+The request-level status now distinguishes `Returned` (need review, requester revises), `NeedApproved` (Procurement prepares quotations), `QuotationSubmitted` (Finance review), and `QuotationReturned` (Procurement revises quotations). The other downstream states are `Ordered`, `PartiallyReceived`, `Received`, and `Closed`. `Rejected` is terminal.
 
 | Method/path | Role | Input | Effect |
 | --- | --- | --- | --- |
-| `POST /api/requests/{id}/quotations/return` | Same Approver who approved need | `{ "reason": "...", "version": 5 }` | `NeedApproved` → `QuotationReturned`; clears Finance confirmation |
-| `POST /api/requests/{id}/quotations/reject` | Same Approver | Same | `NeedApproved` → `Rejected`; clears Finance confirmation |
-| `POST /api/requests/{id}/quotations/submit` | Procurement | `{ "version": 6 }` | `QuotationReturned` → `NeedApproved` after 2–3 nonexpired quotations |
+| `POST /api/requests/{id}/quotations/return` | Finance | `{ "reason": "...", "version": 5 }` | `QuotationSubmitted` → `QuotationReturned`; clears Finance confirmation |
+| `POST /api/requests/{id}/quotations/reject` | Finance | Same | `QuotationSubmitted` → `Rejected`; clears Finance confirmation |
+| `POST /api/requests/{id}/quotations/submit` | Procurement | `{ "version": 6 }` | `NeedApproved`/`QuotationReturned` → `QuotationSubmitted` after 2–3 valid, nonexpired quotations; locks quotation edits and records submitter, time, and quote IDs in history |
 | `POST /api/requests/{id}/order` | Procurement | `{ "version": 7 }` | Creates one immutable PO snapshot from selected quotation; `QuoteApproved` → `Ordered`; returns 201 |
 | `GET /api/requests/{id}/order` | Request owner, Approver, Procurement, Finance | None | Returns PO lines, received/remaining quantities, batches, handover, and transfer |
 | `POST /api/requests/{id}/order/receipts` | Finance | `{ "lines": [{ "purchaseOrderLineId": "<guid>", "quantity": 2 }], "version": 8 }` | Adds one batch; `Ordered`/`PartiallyReceived` → `PartiallyReceived` or `Received` |
