@@ -202,6 +202,16 @@ Mẫu cho mỗi mục:
 - **Kiểm chứng:** Tôi đã xem màn Compare Quotations với hai báo giá. Màn hình hiển thị thời gian giao, thông tin báo giá có tổng thấp nhất và báo giá giao nhanh nhất. Tôi thấy các cột bên phải bị khuất và màn hình đang hiện Waiting for finance check. Tôi chưa thể thử thao tác gửi duyệt vì backend chưa có API riêng.
 - **Commit/PR:** `c0beaa3` trên nhánh `feat/issue-9-quotation-ui`.
 
+### P-14 — 13/12/2026 — Issue #9: nối nút gửi báo giá cho Finance
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Nam Anh xong backend rồi, nối nút gửi đi
+- **Ngữ cảnh đưa cho AI:** Nhánh `main` có API mới của Nam Anh (`POST /api/requests/{id}/quotations/submit`, trạng thái `QuotationSubmitted`, Finance trả lại/duyệt báo giá); nút Send to Finance for Approval (P-13).
+- **Tóm tắt đầu ra:** AI gộp `main` vào nhánh, nối nút với API gửi thật và thêm hai trạng thái mới. Sau khi gửi, trang hiện "Sent to finance" kèm người gửi và thời điểm, và khóa thêm/xóa báo giá. Khi Finance trả lại, trang hiện "Returned by finance" kèm lý do, cho PO sửa và gửi lại. Nút gửi bị tắt khi có báo giá hết hạn. Danh sách Approved Requests có thêm bộ lọc và nhãn "Sent to finance", "Returned by finance", "Quotation approved". Trang duyệt nhu cầu của Approver vẫn hiện "Approved" cho các đề xuất này.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `0033e19` trên nhánh `feat/issue-9-quotation-ui`.
+
 ## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
 
 <!-- Đề yêu cầu báo cáo có ít nhất 3 trường hợp cho cả nhóm. Ghi chi tiết để Mạnh lấy vào báo cáo. -->
@@ -225,7 +235,7 @@ Mẫu cho mỗi mục:
 | 10/12 | Tổng hợp nhiệm vụ, lập khung minh chứng AI | P-01, P-02 |
 | 11/12 | Tóm tắt project; dựng khung frontend, đăng nhập, điều hướng theo vai trò (issue #7); đổi giao diện sang tiếng Anh; thêm icon menu | P-03, P-04, P-05 |
 | 12/12 | Các trang đề xuất của Requester; hàng chờ duyệt của Approver (issue #8) | P-06, P-07, P-08, P-09, P-10 |
-| 13/12 | Hàng chờ duyệt báo giá của Approver (issue #8, sau đó bỏ theo quyết định của nhóm); danh sách đề xuất, nhập và so sánh báo giá của Procurement Officer (issue #9) | P-11, P-12, P-13 |
+| 13/12 | Hàng chờ duyệt báo giá của Approver (issue #8, sau đó bỏ theo quyết định của nhóm); danh sách đề xuất, nhập và so sánh báo giá của Procurement Officer; nối nút gửi báo giá cho Finance (P-14) (issue #9) | P-11, P-12, P-13 |
 
 ## 5. Phần đóng góp: tự làm và AI hỗ trợ
 
