@@ -28,7 +28,13 @@ Ghi ngày, người thống nhất và lựa chọn cuối cùng. Không viết 
 
 ## Issue #4 decisions (12/12/2026)
 
-- Nam Anh chose to return the request when configured monthly budget is insufficient or the need Approver's configured monetary limit is exceeded. The return records a reason in history; Procurement can replace old quotations before resubmission.
+- Nam Anh chose to return the quotation stage when configured monthly budget is insufficient or the need Approver's configured monetary limit is exceeded. Issue #5 implements this as `QuotationReturned`, with a reason in history; Procurement can replace quotations before resubmission.
 - Quotations are compared by grand total (items + tax + shipping). If grand totals tie, the shorter delivery time is listed first. The Approver still explicitly selects one quotation.
 - This backend stores a temporary monthly available-budget and per-Approver limit configuration to enforce the issue #4 gate. Kiên must reconcile it with the DB-02 budget/limit schema and decide reservation, deduction, and refund semantics before deployment.
 - VND is the current API currency. A rule for other currencies or conversion has not been agreed.
+
+## Issue #5 workflow decision (13/12/2026)
+
+- Quotation return now goes to `QuotationReturned` so Procurement can replace quotations and resubmit them; a returned need still goes to `Returned` for requester revision. Quotation rejection goes to terminal `Rejected`.
+- Finance records receipt batches, signs handover, transfers documents in the system, and closes the workflow, as Nam Anh specified. Closing requires full receipt, signed handover, and document transfer.
+- A PO is created only from the selected approved quotation; each request can have at most one PO. Order line names, quantities, and prices are stored as a snapshot.

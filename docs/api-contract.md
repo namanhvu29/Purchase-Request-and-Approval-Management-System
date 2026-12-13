@@ -109,7 +109,27 @@ Procurement and Finance may read request lists, details, and history after need 
 - `GET /api/requests/{requestId}/quotations/compare`: calculated `subtotal`, `taxAmount`, `shippingFee`, `grandTotal`, and `leadTimeDays`; ordered by lowest grand total, then shortest delivery time.
 - `PUT /api/config/budgets/{yyyyMM}`: Administrator configures available monthly budget; body `{ "amount": 1000000 }`.
 - `PUT /api/config/approval-limits/{approverId}`: Administrator configures an Approver's monetary limit; same body.
-- `POST /api/requests/{requestId}/quotations/{quoteId}/financial-check`: Finance Officer confirms configured current-month budget and the need Approver's configured limit for the selected quotation; body `{ "version": 3 }`. Insufficient budget or excess limit returns HTTP 200 with status `Returned`, a reason, and an audit entry. This temporary interface must be reconciled with Kiên's DB-02 budget model before deployment.
+- `POST /api/requests/{requestId}/quotations/{quoteId}/financial-check`: Finance Officer confirms configured current-month budget and the need Approver's configured limit for the selected quotation; body `{ "version": 3 }`. Insufficient budget or excess limit returns HTTP 200 with status `QuotationReturned`, a reason, and an audit entry. This temporary interface must be reconciled with Kiên's DB-02 budget model before deployment.
 - `POST /api/requests/{requestId}/quotations/{quoteId}/approve`: the same Approver who approved need selects one quotation; body `{ "version": 4 }`. Requires two or three valid, unexpired quotations and finance confirmation. Moves the request to `QuoteApproved` and records the decision.
 
 All mutating endpoints require authentication and return a problem response for invalid input or business conflicts. The current implementation assumes VND only because currency conversion is not yet defined. The monthly budget amount is an available amount; reservation, deduction, and refund rules remain a DB-02 integration decision. XML import/export and XSD validation belong to QA-03 (#19), not this JSON API.
+
+## Issue #5 — quotation decisions, purchase order, receipts, and closure
+
+The request-level status now distinguishes `Returned` (need review, requester revises) from `QuotationReturned` (quotation review, Procurement revises). The other downstream states are `Ordered`, `PartiallyReceived`, `Received`, and `Closed`. `Rejected` is terminal.
+
+| Method/path | Role | Input | Effect |
+| --- | --- | --- | --- |
+| `POST /api/requests/{id}/quotations/return` | Same Approver who approved need | `{ "reason": "...", "version": 5 }` | `NeedApproved` → `QuotationReturned`; clears Finance confirmation |
+| `POST /api/requests/{id}/quotations/reject` | Same Approver | Same | `NeedApproved` → `Rejected`; clears Finance confirmation |
+| `POST /api/requests/{id}/quotations/submit` | Procurement | `{ "version": 6 }` | `QuotationReturned` → `NeedApproved` after 2–3 nonexpired quotations |
+| `POST /api/requests/{id}/order` | Procurement | `{ "version": 7 }` | Creates one immutable PO snapshot from selected quotation; `QuoteApproved` → `Ordered`; returns 201 |
+| `GET /api/requests/{id}/order` | Request owner, Approver, Procurement, Finance | None | Returns PO lines, received/remaining quantities, batches, handover, and transfer |
+| `POST /api/requests/{id}/order/receipts` | Finance | `{ "lines": [{ "purchaseOrderLineId": "<guid>", "quantity": 2 }], "version": 8 }` | Adds one batch; `Ordered`/`PartiallyReceived` → `PartiallyReceived` or `Received` |
+| `POST /api/requests/{id}/order/handover` | Finance | `{ "note": "...", "version": 9 }` | Stores Finance signature after full receipt |
+| `POST /api/requests/{id}/order/document-transfer` | Finance | Same | Records in-system document transfer after signature |
+| `POST /api/requests/{id}/order/close` | Finance | `{ "version": 11 }` | `Received` → `Closed` only after full receipt, signature, and transfer |
+
+All updates append request history and check the request version. An unexpected order line, duplicate receipt line, nonpositive or excess quantity, duplicate PO, or early closure is rejected. The PO stores supplier and line names/prices at creation. No payment or inventory process is introduced.
+
+**Integration note:** The budget configuration from issue #4 is still temporary and needs reconciliation with Kiên's DB-02 model before production deployment. XML quotation import/export remains in QA-03. The user confirmed on 13/12 that Finance performs receipt recording, handover signing, document transfer, and closure for this implementation.

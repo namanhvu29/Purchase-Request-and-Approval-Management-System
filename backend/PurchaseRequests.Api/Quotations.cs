@@ -18,6 +18,9 @@ public static class QuotationEndpoints
         quotes.MapGet("/quotations", ListQuotations);
         quotes.MapPost("/quotations", CreateQuotation).RequireAuthorization(Policies.ProcurementOfficer);
         quotes.MapDelete("/quotations/{quoteId:guid}", DeleteQuotation).RequireAuthorization(Policies.ProcurementOfficer);
+        quotes.MapPost("/quotations/submit", SubmitQuotations).RequireAuthorization(Policies.ProcurementOfficer);
+        quotes.MapPost("/quotations/return", ReturnQuotations).RequireAuthorization(Policies.Approver);
+        quotes.MapPost("/quotations/reject", RejectQuotations).RequireAuthorization(Policies.Approver);
         quotes.MapGet("/quotations/compare", Compare);
         quotes.MapPost("/quotations/{quoteId:guid}/financial-check", FinancialCheck).RequireAuthorization(Policies.FinanceOfficer);
         quotes.MapPost("/quotations/{quoteId:guid}/approve", Approve).RequireAuthorization(Policies.Approver);
@@ -83,7 +86,7 @@ public static class QuotationEndpoints
         var request = await db.Requests.Include(x => x.Lines).Include(x => x.Quotations)
             .FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
         if (request is null) return Results.NotFound();
-        if (request.Status != RequestStatus.NeedApproved) return Conflict("Needs must be approved before quotations can be added.");
+        if (request.Status is not (RequestStatus.NeedApproved or RequestStatus.QuotationReturned)) return Conflict("Needs must be approved before quotations can be added.");
         if (request.Version != input.Version) return Conflict("Request version has changed.");
         if (request.Quotations.Count >= 3) return Conflict("At most three quotations are allowed.");
         if (!await db.Suppliers.AnyAsync(x => x.Id == input.SupplierId)) return Bad("Unknown supplier.");
@@ -116,7 +119,7 @@ public static class QuotationEndpoints
     {
         var request = await db.Requests.FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
         if (request is null) return Results.NotFound();
-        if (request.Status is not (RequestStatus.NeedApproved or RequestStatus.Returned) || request.Version != version)
+        if (request.Status is not (RequestStatus.NeedApproved or RequestStatus.QuotationReturned) || request.Version != version)
             return Conflict("Request state or version has changed.");
         var quote = await db.Quotations.FirstOrDefaultAsync(x => x.Id == quoteId && x.RequestId == requestId);
         if (quote is null) return Results.NotFound();
@@ -141,9 +144,59 @@ public static class QuotationEndpoints
             request.RequesterId != Actor(user)) return Forbidden();
         var quotes = await db.Quotations.AsNoTracking().Include(x => x.Supplier).Include(x => x.Lines)
             .Where(x => x.RequestId == requestId).ToListAsync();
-        return Results.Ok(new { requestId, request.Status, request.Version,
+        return Results.Ok(new { requestId, status = request.Status.ToString(), request.Version,
             quotations = quotes.Select(x => Summary(x, request, null))
                 .OrderBy(x => x.GrandTotal).ThenBy(x => x.LeadTimeDays).ToList() });
+    }
+
+    static async Task<IResult> SubmitQuotations(Guid requestId, VersionRequest input, RequestDbContext db, ClaimsPrincipal user)
+    {
+        var request = await db.Requests.FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
+        if (request is null) return Results.NotFound();
+        if (request.Status != RequestStatus.QuotationReturned || request.Version != input.Version)
+            return Conflict("Request state or version has changed.");
+        var quotes = await db.Quotations.Include(x => x.Lines).Where(x => x.RequestId == requestId).ToListAsync();
+        if (quotes.Count is < 2 or > 3 || quotes.Any(x => x.ValidUntil < DateOnly.FromDateTime(DateTime.UtcNow)))
+            return Conflict("Two or three valid quotations are required.");
+        request.Status = RequestStatus.NeedApproved;
+        request.Version++;
+        request.UpdatedAtUtc = DateTime.UtcNow;
+        db.RequestHistory.Add(new RequestHistory { RequestId = requestId, ActorId = Actor(user),
+            Action = "QuotationsResubmitted", FromStatus = RequestStatus.QuotationReturned,
+            ToStatus = request.Status, Version = request.Version, SnapshotJson = "{}" });
+        await db.SaveChangesAsync();
+        return Results.Ok(new { request.Id, status = request.Status.ToString(), request.Version });
+    }
+
+    static Task<IResult> ReturnQuotations(Guid requestId, DecisionRequest input, RequestDbContext db, ClaimsPrincipal user) =>
+        DecideQuotations(requestId, input, RequestStatus.QuotationReturned, "QuotationsReturned", db, user);
+
+    static Task<IResult> RejectQuotations(Guid requestId, DecisionRequest input, RequestDbContext db, ClaimsPrincipal user) =>
+        DecideQuotations(requestId, input, RequestStatus.Rejected, "QuotationsRejected", db, user);
+
+    static async Task<IResult> DecideQuotations(Guid requestId, DecisionRequest input, RequestStatus target,
+        string action, RequestDbContext db, ClaimsPrincipal user)
+    {
+        if (string.IsNullOrWhiteSpace(input.Reason) || input.Reason.Trim().Length > 1000)
+            return Bad("A reason is required.");
+        var request = await db.Requests.FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
+        if (request is null) return Results.NotFound();
+        if (request.Status != RequestStatus.NeedApproved || request.Version != input.Version)
+            return Conflict("Request state or version has changed.");
+        if (request.RequesterId == Actor(user)) return Forbidden();
+        var approver = await db.RequestHistory.AsNoTracking().Where(x => x.RequestId == requestId && x.Action == "NeedApproved")
+            .OrderByDescending(x => x.Version).Select(x => x.ActorId).FirstOrDefaultAsync();
+        if (approver != Actor(user)) return Forbidden();
+        var check = await db.QuoteFinancialChecks.FirstOrDefaultAsync(x => x.RequestId == requestId);
+        if (check is not null) db.QuoteFinancialChecks.Remove(check);
+        request.Status = target;
+        request.Version++;
+        request.UpdatedAtUtc = DateTime.UtcNow;
+        db.RequestHistory.Add(new RequestHistory { RequestId = requestId, ActorId = Actor(user),
+            Action = action, FromStatus = RequestStatus.NeedApproved, ToStatus = target,
+            Reason = input.Reason.Trim(), Version = request.Version, SnapshotJson = "{}" });
+        await db.SaveChangesAsync();
+        return Results.Ok(new { request.Id, status = request.Status.ToString(), request.Version });
     }
 
     static QuoteSummary Summary(Quotation quote, PurchaseRequest request, string? note)
@@ -175,15 +228,17 @@ public static class QuotationEndpoints
         var amount = Summary(quote, request, null).GrandTotal;
         if (amount > budget.AvailableAmount || amount > limit.MaximumAmount)
         {
-            request.Status = RequestStatus.Returned;
+            var previousCheck = await db.QuoteFinancialChecks.FirstOrDefaultAsync(x => x.RequestId == requestId);
+            if (previousCheck is not null) db.QuoteFinancialChecks.Remove(previousCheck);
+            request.Status = RequestStatus.QuotationReturned;
             request.Version++;
             request.UpdatedAtUtc = DateTime.UtcNow;
             db.RequestHistory.Add(new RequestHistory { RequestId = requestId, ActorId = Actor(user),
-                Action = "Returned", FromStatus = RequestStatus.NeedApproved, ToStatus = RequestStatus.Returned,
+                Action = "QuotationsReturned", FromStatus = RequestStatus.NeedApproved, ToStatus = RequestStatus.QuotationReturned,
                 Reason = amount > budget.AvailableAmount ? "Insufficient monthly budget." : "Approval limit exceeded.",
                 Version = request.Version, SnapshotJson = JsonSerializer.Serialize(new { quoteId, amount }) });
             await db.SaveChangesAsync();
-            return Results.Ok(new { request.Id, request.Status, request.Version,
+            return Results.Ok(new { request.Id, status = request.Status.ToString(), request.Version,
                 reason = amount > budget.AvailableAmount ? "Insufficient monthly budget." : "Approval limit exceeded." });
         }
         var check = await db.QuoteFinancialChecks.FirstOrDefaultAsync(x => x.RequestId == requestId);
@@ -238,7 +293,7 @@ public static class QuotationEndpoints
             Action = "QuoteApproved", FromStatus = RequestStatus.NeedApproved, ToStatus = request.Status,
             Version = request.Version, SnapshotJson = JsonSerializer.Serialize(new { quoteId, amount }) });
         await db.SaveChangesAsync();
-        return Results.Ok(new { request.Id, request.Status, request.Version, selectedQuotationId = quoteId });
+        return Results.Ok(new { request.Id, status = request.Status.ToString(), request.Version, selectedQuotationId = quoteId });
     }
 }
 

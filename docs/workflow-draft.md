@@ -19,13 +19,12 @@
 | `Submitted` | Chờ duyệt nhu cầu | `NeedApproved`, `Returned`, `Rejected` |
 | `Returned` | Trả nhân viên sửa | `Submitted` |
 | `Rejected` | Từ chối cuối, không mở lại | Không có |
-| `NeedApproved` | Nhu cầu được duyệt, chờ báo giá | `QuotesReady` |
-| `QuotesReady` | Có 2–3 báo giá hợp lệ | `BudgetConfirmed` hoặc trả lại/từ chối theo quy tắc cần chốt |
-| `BudgetConfirmed` | Kế toán xác nhận ngân sách | `QuoteApproved` hoặc trả lại/từ chối theo quy tắc cần chốt |
+| `NeedApproved` | Nhu cầu được duyệt, thu thập và xem xét báo giá | `QuotationReturned`, `Rejected`, hoặc `QuoteApproved` sau xác nhận tài chính |
+| `QuotationReturned` | Báo giá được trả về Procurement để sửa/thay | `NeedApproved` sau khi gửi lại 2–3 báo giá hợp lệ |
 | `QuoteApproved` | Chọn một báo giá | `Ordered` |
 | `Ordered` | Đã tạo một PO | `PartiallyReceived` hoặc `Received` |
 | `PartiallyReceived` | Đã nhận đúng hàng nhưng còn thiếu | `Received` qua các đợt giao |
-| `Received` | Đã nhận đủ | `Closed` sau ký bàn giao |
+| `Received` | Đã nhận đủ | `Closed` sau ký bàn giao và chuyển chứng từ cho Finance |
 | `Closed` | Hoàn thành quy trình | Không có |
 
 Lịch sử chuyển trạng thái cần lưu người thực hiện, thời gian, trạng thái trước/sau, lý do và phiên bản đề xuất. Từ chối/trả lại ở bước báo giá có thể cần trạng thái hoặc đích trả khác; nhóm chưa chốt nên bảng trên chưa dùng để triển khai logic.
