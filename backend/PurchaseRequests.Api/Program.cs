@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using PurchaseRequests.Api;
 using PurchaseRequests.Api.Requests;
 using PurchaseRequests.Api.Quotations;
@@ -12,7 +13,7 @@ using PurchaseRequests.Api.Orders;
 if (args is ["hash-password"])
 {
     var password = Console.ReadLine();
-    if (string.IsNullOrEmpty(password)) throw new InvalidOperationException("Cần nhập mật khẩu qua stdin.");
+    if (string.IsNullOrEmpty(password)) throw new InvalidOperationException("A password must be provided through stdin.");
     Console.WriteLine(PasswordHashes.Hash(password));
     return;
 }
@@ -38,13 +39,41 @@ var databaseConnection = builder.Configuration.GetConnectionString("PurchaseRequ
 var sqliteDevelopment = builder.Environment.IsDevelopment() &&
     string.Equals(builder.Configuration["Database:Provider"], "Sqlite", StringComparison.OrdinalIgnoreCase);
 if (!builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(databaseConnection))
-    throw new InvalidOperationException("ConnectionStrings:PurchaseRequests là bắt buộc ngoài Development.");
+    throw new InvalidOperationException("ConnectionStrings:PurchaseRequests is required outside Development.");
 builder.Services.AddDbContext<RequestDbContext>(options =>
 {
     if (sqliteDevelopment) options.UseSqlite(databaseConnection ?? "Data Source=ssi03-dev.db");
     else options.UseNpgsql(databaseConnection ?? "Host=127.0.0.1;Database=ssi03");
 });
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+{
+    document.Info.Title = "Purchase Request and Approval API";
+    document.Info.Description = "SSI-03 REST API. Login to obtain a JWT, then use Authorize for protected endpoints.";
+    document.Components ??= new OpenApiComponents();
+    document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+    document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Paste the JWT access token returned by /api/auth/login."
+    };
+    foreach (var path in document.Paths)
+    {
+        if (path.Value.Operations is null) continue;
+        foreach (var (method, operation) in path.Value.Operations)
+        {
+            ApiDocumentation.Describe(path.Key, method.ToString().ToUpperInvariant(), operation);
+            if (path.Key is "/health" or "/api/auth/login") continue;
+            operation.Security ??= [];
+            operation.Security.Add(new OpenApiSecurityRequirement
+            {
+                [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+            });
+        }
+    }
+    return Task.CompletedTask;
+}));
 builder.Services.AddProblemDetails();
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
@@ -58,11 +87,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             {
                 context.HandleResponse();
                 return Results.Problem(statusCode: StatusCodes.Status401Unauthorized,
-                    title: "Cần đăng nhập bằng token hợp lệ.").ExecuteAsync(context.HttpContext);
+                    title: "Authentication requires a valid token.").ExecuteAsync(context.HttpContext);
             },
             OnForbidden = context =>
                 Results.Problem(statusCode: StatusCodes.Status403Forbidden,
-                    title: "Tài khoản không có quyền thực hiện thao tác này.").ExecuteAsync(context.HttpContext)
+                    title: "This account is not authorized to perform this action.").ExecuteAsync(context.HttpContext)
         };
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -93,9 +122,18 @@ if (sqliteDevelopment)
     scope.ServiceProvider.GetRequiredService<RequestDbContext>().Database.EnsureCreated();
 }
 
-if (app.Environment.IsDevelopment()) app.MapOpenApi();
+if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("ApiDocs:Enabled"))
+{
+    app.MapOpenApi();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "SSI-03 API v1"));
+}
 
-app.UseExceptionHandler();
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = exception => exception is BadHttpRequestException bad
+        ? bad.StatusCode
+        : StatusCodes.Status500InternalServerError
+});
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -108,7 +146,7 @@ app.MapPost("/api/auth/login", (LoginRequest request, UserStore users, AuthOptio
     var user = users.ValidateCredentials(request.Username, request.Password);
     if (user is null)
         return Results.Problem(statusCode: StatusCodes.Status401Unauthorized,
-            title: "Tên đăng nhập hoặc mật khẩu không đúng.");
+            title: "Invalid username or password.");
 
     var now = DateTime.UtcNow;
     var expires = now.AddMinutes(settings.TokenLifetimeMinutes);

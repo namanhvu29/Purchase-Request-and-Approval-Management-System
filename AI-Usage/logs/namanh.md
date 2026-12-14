@@ -81,3 +81,33 @@ AI accelerated the API scaffold and request-flow implementation. The useful cont
 - **Output evaluation and verification:** The first new integration test failed because the generated order response serialized `status` as a numeric enum, while the API contract and UI expect a string. The response was corrected to `status = request.Status.ToString()`; the full .NET 10 test suite then passed 21/21. The test also exercises wrong/excess goods, partial receipt, full receipt, signature, transfer, and closure.
 - **Human verification:** Nam Anh specified the Finance role assignment. Separate human review of the final code and API behavior has not yet been recorded.
 - **Correction evidence:** This is a documented AI-generated defect and test-driven correction, but it is not yet entered as the team's C3 case because Nam Anh has not independently reviewed and confirmed it. Do not present the hypothetical one-quotation example as real.
+
+### N-06 — 13/12/2026 — Issue #6: API documentation and list queries
+
+- **Verbatim prompt:** "hãy thực thiện nhiệm vụ \"**API và tài liệu**\""
+- **Context:** Issue #6's 17/12 API/docs milestone, current backend code, API contract, and existing tests.
+- **AI-assisted output:** Development Swagger UI backed by the generated OpenAPI document, JWT Bearer scheme and protected-operation requirements, an explicit demo-enablement flag, request search/status filter/sort/pagination, supplier search, English API error titles, and updated backend/API documentation.
+- **Output evaluation:** Retained the existing supplier-list array shape and request-list paging shape to avoid breaking frontend callers. Request visibility is applied before searching/counting. Documentation is opt-in outside Development.
+- **Verification:** .NET 10 test suite passed 24/24, including a new Swagger/OpenAPI security test and a request search/sort/page visibility test. A deployed frontend-to-API test is a separate 18–20/12 integration milestone and is not claimed here.
+- **Correction status:** No fabricated AI correction is claimed. Record a real team-reviewed correction in the group C3 table only when the suggestion, correction, and evidence are available.
+
+### N-07 — 13/12/2026 — Issue #6: integration contract review and API/Swagger correction
+
+- **Verbatim prompts:** "oke hãy thực hiện việc **Chốt hợp đồng tích hợp** trước"; "oke hãy thực hiện việc **Hoàn tất API và Swagger**"; "oke hãy thực hiện việc **Cập nhật tài liệu**".
+- **Context:** The checkout still has placeholder business screens and no DB-02 implementation from Kiên. The earlier N-06 work made Swagger available but the generated OpenAPI response table reported `200` for operations that actually returned `201` or `204`.
+- **AI-assisted output:** Wrote `docs/be05-integration-contract-review.md` with screen-to-endpoint and schema questions explicitly awaiting Trang/Kiên. Added OpenAPI success/error descriptions and media types, query-parameter descriptions, and consistent Problem Details for missing resources. Updated backend and API documentation to match the current code.
+- **Observed defect and correction:** A new test for `GET /api/requests?page=abc` initially failed: the API returned `500` instead of the expected `400`. The exception handler was changed to preserve `BadHttpRequestException.StatusCode`; the same test then passed with `application/problem+json`. A malformed-JSON login test also passed with `400`. This records a real test-driven correction of AI-assisted code, but it has **not** been added to the team's C3 table without Nam Anh's independent review and confirmation.
+- **Verification:** .NET 10 Release build completed with 0 warnings and 0 errors; 25/25 tests passed after the API changes. The integration contract is still a review draft, and no deployed frontend → API → PostgreSQL result is claimed.
+
+### N-08 — 13/12/2026 — Issue #6: integration tests and quotation read access
+
+- **Verbatim prompt:** "hãy thực hiện nhiệm vụ Kiểm thử và sửa lỗi tích hợp".
+- **AI-assisted work:** Reviewed the existing role/state/quantity tests; added checks for quotation visibility before need approval, cumulative receipt quantity, stale versions, Finance-only receipt recording, early handover, and insufficient budget or approval limit. Updated `tests/bug-log.md` and `tests/test-plan.md` with observed coverage.
+- **Observed defect and correction:** Before the code change, a new test showed that Approver could call quotation comparison for a `Draft` request and receive HTTP 200 with its status/version, while request detail returned 404. Quotation list and comparison now use the same `RequestEndpoints.CanView` rule as request detail. The targeted test failed before the fix and passed afterward.
+- **Verification and limit:** 26/26 .NET 10 tests passed and Release build reported 0 warnings/errors. These tests use local SQLite through `RequestApiFactory`; this is not evidence of deployed frontend → API → PostgreSQL integration. Nam Anh has not independently confirmed a third group AI-correction case, so `AI-Usage/03-ai-corrections.md` remains at two confirmed cases.
+
+### N-09 — 13/12/2026 — Issue #6: backend report and defense draft
+
+- **Verbatim prompt:** "hãy thực hiện nhiệm vụ **Chuẩn bị hồ sơ cho Mạnh**".
+- **AI-assisted output:** Prepared `docs/backend-report-draft.md` with the current 11-state diagram, role matrix, API groups, JWT/PBKDF2 explanation, audit/history and PO/receipt rules, demo talking points and likely defense questions. Corrected `docs/report-outline.md` from 12 to 11 implemented states.
+- **Review boundary:** The draft cites local code and test evidence only. Railway dashboard access was supplied but no public API URL was available, so deployed Swagger, PostgreSQL migration and frontend-to-API evidence are still marked pending in `tests/deployment-verification.md`. Mạnh has not reviewed or received the draft directly through a messaging tool.

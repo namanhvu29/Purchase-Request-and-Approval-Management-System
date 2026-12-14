@@ -63,10 +63,10 @@ Mẫu cho mỗi mục:
 - **Prompt (nguyên văn):**
   > Dựng khung frontend chạy được trên máy cho t
 - **Ngữ cảnh đưa cho AI:** Ảnh chụp issue #7 [FE-01] và hợp đồng API đăng nhập. Claude tự đọc mã backend. Trang chọn React + Vite + TypeScript cho bản triển khai ban đầu. Claude thử cài .NET 10 qua Homebrew, sau đó dùng script của Microsoft để cài SDK và chạy backend có sẵn. Framework đang chờ nhóm xác nhận.
-- **Tóm tắt đầu ra:** Tạo `frontend/` (React 19, TypeScript, Vite, React Router): trang đăng nhập gọi `POST /api/auth/login`, lưu phiên trong `sessionStorage` và kiểm tra lại bằng `GET /api/auth/me`; mỗi vai trò có khu vực riêng (`/requester`, `/approver`, `/procurement`, `/finance`, `/admin`) với menu và màn hình giữ chỗ; vào khu vực vai trò khác bị chuyển tới trang 403; Vite proxy `/api` sang `localhost:5080`. Cập nhật `frontend/README.md`, `docs/decisions.md`, `README.md`.
+- **Tóm tắt đầu ra:** Dựng `frontend/` bằng React + TypeScript + Vite: trang đăng nhập nối API, lưu phiên đăng nhập, mỗi vai trò có khu vực và menu riêng, vào sai khu vực thì báo 403.
 - **Đánh giá:** Claude làm luôn phần đăng nhập khi tôi mới yêu cầu dựng khung frontend. Sau khi tự thử, tôi giữ phần đăng nhập và điều hướng vì cả năm vai trò đều vào đúng khu vực. Tôi yêu cầu chỉnh giao diện ở P-05.
 - **Kiểm chứng:** Tôi tự mở frontend trên trình duyệt và đăng nhập lần lượt bằng 5 tài khoản demo. Cả 5 tài khoản đều vào đúng khu vực và thấy menu tương ứng với vai trò. Khi nhập sai mật khẩu, trang đăng nhập hiện thông báo lỗi. Khi dùng tài khoản Approver mở `/requester`, giao diện hiện trang `403`. Tải lại trang vẫn giữ phiên đăng nhập. Sau khi đăng xuất, mở lại trang yêu cầu đăng nhập đưa tôi về màn hình đăng nhập.
-- **Commit/PR:** `be9c361` trên nhánh `feat/issue-7-frontend-login` (gộp chung với phần chỉnh giao diện P-05).
+- **Commit/PR:** `be9c361` trên nhánh `feat/issue-7-frontend-login`, PR #25 (gộp chung với phần chỉnh giao diện P-05).
 
 ### P-05 — 11/12/2026 — Issue #7: chỉnh giao diện (tiếng Anh, icon menu, màu nền)
 - **Công cụ:** Claude Code (Claude Opus 5.5)
@@ -79,13 +79,214 @@ Mẫu cho mỗi mục:
 
   > Cả tiêu đề ở trên cũng nên cùng màu với menu, nhưng màu menu bạn vừa chỉnh chưa đẹp lăm. Hơi tối so với chữ
 - **Ngữ cảnh đưa cho AI:** Ảnh chụp thanh trên của giao diện (tiêu đề "SSI-03 · Mua sắm văn phòng phẩm", tên "Demo Approver") và ảnh chụp khu vực Approver (thanh trên và menu bên trái).
-- **Tóm tắt đầu ra:**
-  - Đổi mọi chữ trên giao diện sang tiếng Anh (đăng nhập, menu 5 vai trò, trang 403/404, thông báo lỗi). Tiêu đề thành "Purchase Request and Approval Management System". Với tài khoản demo, thanh trên chỉ hiện tên vai trò (bỏ "Demo"); tài khoản thật sẽ hiện họ tên kèm tên vai trò. Vì backend trả thông báo lỗi tiếng Việt, frontend tự chọn thông báo tiếng Anh theo mã HTTP. AI cũng sửa lỗi bố cục màn hẹp (menu bị kéo cao) phát hiện khi kiểm tra.
-  - Thêm thư viện icon `lucide-react`; mỗi mục menu của 5 vai trò có icon riêng, có nhãn "MENU", mục đang chọn tô màu cả icon. Thanh trên có logo, biểu tượng người dùng, tên vai trò in đậm, nút "Sign out" có icon. Nới rộng menu lên 280px để tên mục không xuống dòng; trên màn hẹp ẩn biểu tượng người dùng và thu nhỏ tiêu đề.
-  - Menu đổi sang nền xanh xám nhạt, vùng nội dung đổi sang nền trắng để hai vùng tách rõ. Trang nhận xét màu đó hơi tối so với chữ; AI đổi sang tông nhạt hơn và cho thanh tiêu đề dùng cùng màu với menu.
+- **Tóm tắt đầu ra:** Đổi giao diện sang tiếng Anh, đổi tiêu đề, bỏ chữ "Demo"; thêm icon menu, in đậm tên vai trò; chỉnh màu nền menu và thanh tiêu đề theo góp ý.
 - **Đánh giá:** Tôi giữ các thay đổi vì giao diện sau khi chỉnh đã đúng ý tôi.
 - **Kiểm chứng:** Tôi mở lại trang đăng nhập và khu vực Approver, thấy nội dung hiển thị bằng tiếng Anh, các biểu tượng trên menu rõ ràng và thanh tiêu đề có cùng màu nền với menu.
-- **Commit/PR:** `be9c361` trên nhánh `feat/issue-7-frontend-login` (gộp chung với khung frontend P-04).
+- **Commit/PR:** `be9c361` trên nhánh `feat/issue-7-frontend-login`, PR #25 (gộp chung với khung frontend P-04).
+
+### P-06 — 12/12/2026 — Issue #8: trang danh sách đề xuất của Requester
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Giờ làm FE-02 nhé. Trước mắt bạn làm giúp t trang danh sách đề xuất cho Requester, giữ giao diện tiếng Anh như FE-01.
+- **Prompt tiếp theo:**
+  > Vai trò requester chỉ gửi được đề xuất cho approver về tiêu chí cần thiết thôi. Còn PO mới là người gửi đề xuất về phần giá cho approver. Nên phần Status chỉ cần những trạng thái là Draft, Submitted, Returned-Need Change, aprroved thôi
+
+  > đúng rồi, vẫn có phần rejected
+- **Ngữ cảnh đưa cho AI:** Ảnh chụp issue #8 [FE-02]; repo có `docs/api-contract.md` và API đề xuất của Nam Anh (`GET /api/requests`).
+- **Tóm tắt đầu ra:** Trang "My Requests": bảng đề xuất có lọc theo trạng thái và phân trang. Theo góp ý của Trang, bộ lọc chỉ giữ các trạng thái của bước duyệt nhu cầu.
+- **Đánh giá:** Trang My Requests đã có các thông tin cần xem như lý do, trạng thái và ngày cập nhật. Tôi yêu cầu chỉnh bộ lọc để chỉ giữ năm trạng thái liên quan đến bước duyệt nhu cầu của Requester.
+- **Kiểm chứng:** Tôi tự đăng nhập bằng tài khoản Requester, mở trang My Requests và lần lượt chọn cả 5 trạng thái trong bộ lọc để xem danh sách hiển thị ra sao với từng trạng thái.
+- **Commit/PR:** `08679b2` trên nhánh `feat/issue-8-request-ui`, PR #27.
+
+### P-07 — 12/12/2026 — Issue #8: form tạo đề xuất (New Request)
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Giờ làm giúp t form New Request cho Requester. Form có lý do mua, tên mặt hàng và số lượng. Nối API để bấm Save Draft thì lưu được bản nháp.
+- **Prompt tiếp theo:**
+  > phần tạo request nên có thêm nút submit nếu người dùng muốn gửi luôn, trước khi submit hiện câu hỏi có chắc chắn muốn submit không
+- **Ngữ cảnh đưa cho AI:** Trang danh sách đề xuất đã làm ở P-06; `docs/api-contract.md` và mã backend của Nam Anh (`POST /api/requests`, `POST /api/requests/{id}/lines`).
+- **Tóm tắt đầu ra:** Form "New Request" (lý do mua, tên hàng, số lượng) có kiểm tra dữ liệu, nút "Save Draft" lưu bản nháp qua API. Theo góp ý của Trang, thêm nút "Submit" có hộp thoại xác nhận trước khi gửi.
+- **Đánh giá:** Tôi giữ nút Save Draft để người dùng có thể lưu và sửa tiếp. Tôi yêu cầu thêm nút Submit để người dùng gửi duyệt ngay từ form, kèm hộp thoại xác nhận để tránh gửi nhầm.
+- **Kiểm chứng:** Claude báo đã thử form trống, số lượng bằng 0 và lưu bản nháp có hai mặt hàng, rồi đối chiếu dữ liệu qua API. Ảnh chụp My Requests cho thấy thông báo “Request submitted for approval.” và đề xuất có trạng thái Submitted.
+- **Commit/PR:** `7dc75a9` trên nhánh `feat/issue-8-request-ui`, PR #27.
+
+### P-08 — 12/12/2026 — Issue #8: rút gọn bảng My Requests, trang chi tiết đề xuất
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Chỉnh bảng My Requests giúp t còn 3 cột Request, Status và Last updated. Cột Request hiện lý do tối đa 2 dòng. Còn muốn xem đầy đủ và chi tiết thì ấn vào request đó sẽ hiện ra 1 trang chi tiết gồm đầy đủ thông tin
+- **Ngữ cảnh đưa cho AI:** Trang danh sách (P-06) và form tạo đề xuất (P-07) đã làm; API `GET /api/requests/{id}` và `GET /api/requests/{id}/history` của Nam Anh.
+- **Tóm tắt đầu ra:** Bảng My Requests còn 3 cột, lý do tối đa 2 dòng; bấm vào một dòng mở trang chi tiết gồm lý do đầy đủ, mặt hàng, lịch sử xử lý và ghi chú của Approver.
+- **Đánh giá:** Tôi yêu cầu rút bảng My Requests còn ba cột Request, Status và Last updated để dễ đọc. Lý do mua chỉ hiện tối đa hai dòng trên bảng. Khi cần xem đầy đủ, người dùng có thể mở đề xuất để xem lý do, mặt hàng và số lượng.
+- **Kiểm chứng:** Claude báo đã kiểm tra trên trình duyệt rằng lý do dài được rút còn hai dòng và bấm vào dòng sẽ mở đúng trang chi tiết. Claude cũng đã thử mở một đề xuất bị trả lại và thấy ghi chú của Approver cùng lịch sử xử lý.
+- **Commit/PR:** `7dc75a9` trên nhánh `feat/issue-8-request-ui`, PR #27.
+
+### P-09 — 12/12/2026 — Issue #8: thao tác trên trang chi tiết theo trạng thái
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Phần trang xem chi tiết request, phải tuỳ theo từng status. Nếu ở trạng thái Draft phải cho người dùng tới giao diện tạo request để có thể chỉnh sửa tiếp/ gửi/ cancel draft đó. Ở trạng thái Submitted thì không cho làm gì, chỉ chờ phê duyệt. Trạng thái Returned thì cần cho người dùng sửa lại request để gửi lại cho approver. Ở trạng thái Approved thì không làm gì, cho xem trạng thái đơn hàng/ request. Ở trạng thái Rejected cũng không làm gì.
+- **Prompt tiếp theo:**
+  > sao không có phần request nào trong trạng thái returned để tôi thử
+
+  > bên cạnh nút continue editing nên để thêm nút xoá ở cạnh luôn
+- **Ngữ cảnh đưa cho AI:** Trang chi tiết (P-08) và form tạo đề xuất (P-07); API sửa/xóa đề xuất và dòng hàng của Nam Anh.
+- **Tóm tắt đầu ra:** Trang chi tiết hiện khung thao tác theo trạng thái: Draft có nút sửa tiếp và nút xóa bản nháp (nút xóa thêm theo góp ý của Trang); Returned mở form để sửa và gửi lại; Submitted và Rejected chỉ xem; Approved hiện tiến độ xử lý.
+- **Đánh giá:** Tôi yêu cầu trang chi tiết hiển thị thao tác phù hợp với từng trạng thái để Requester biết mình có thể làm gì tiếp theo. Với bản nháp, tôi đề nghị đặt nút Delete cạnh Continue editing để có thể xóa ngay trên trang chi tiết.
+- **Kiểm chứng:** Tôi tự đăng nhập bằng tài khoản Requester và kiểm tra trang chi tiết ở cả năm trạng thái. Với Draft, tôi thử sửa tiếp, gửi duyệt và xóa bản nháp. Với Returned, tôi thử sửa rồi gửi lại. Với Submitted và Rejected, tôi kiểm tra trang chỉ cho xem. Với Approved, tôi kiểm tra phần tiến độ xử lý.
+- **Commit/PR:** `7dc75a9` trên nhánh `feat/issue-8-request-ui`, PR #27.
+
+### P-10 — 12/12/2026 — Issue #8: hàng chờ duyệt nhu cầu của Approver
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Giờ làm hàng chờ duyệt cho Approver nhé
+- **Prompt tiếp theo:**
+  > phần status này cần gì phải chia ra là need approved và quotation vì trên menu đã chia sẵn ra 2 mục rồi?
+- **Ngữ cảnh đưa cho AI:** Các trang của Requester đã làm (P-06 đến P-09); API duyệt, trả lại, từ chối của Nam Anh.
+- **Tóm tắt đầu ra:** Trang "Need Approval Queue" liệt kê đề xuất chờ duyệt (lọc được để xem lại đề xuất đã quyết định); trang duyệt có nút Approve, Return, Reject, đều hỏi xác nhận, Return và Reject bắt buộc ghi lý do; Approver không duyệt được đề xuất của chính mình. Theo góp ý của Trang, bộ lọc bỏ trạng thái báo giá vì menu đã có mục Quotation Approval Queue riêng.
+- **Đánh giá:** Tôi giữ phần hàng chờ và trang duyệt vì cả ba thao tác duyệt, trả lại và từ chối đều chạy đúng khi tôi tự thử. Lý do giúp Requester hiểu quyết định của Approver. Riêng với đề xuất bị trả lại, ghi chú giúp Requester biết cần sửa gì trước khi gửi lại.
+- **Kiểm chứng:** Tôi tự thử luồng giữa Requester và Approver trên trình duyệt. Đề xuất đã gửi xuất hiện trong hàng chờ và mở đúng thông tin. Tôi thử duyệt, trả lại và từ chối trên các đề xuất riêng. Khi trả lại hoặc từ chối, giao diện yêu cầu nhập lý do. Sau khi xác nhận, đề xuất rời hàng chờ và phía Requester hiển thị đúng trạng thái, lý do và lịch sử xử lý. Tôi cũng thử sửa và gửi lại đề xuất bị trả về, thấy đề xuất xuất hiện lại trong hàng chờ. Approver không thể ra quyết định với đề xuất do chính mình tạo.
+- **Commit/PR:** `5658102` trên nhánh `feat/issue-8-request-ui`, PR #27.
+
+### P-11 — 13/12/2026 — Issue #8: hàng chờ duyệt báo giá của Approver
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Giờ làm Quotation Approval Queue cho Approver nhé
+- **Prompt tiếp theo:**
+  > phần quotation chỉ có PO mới dc gửi thôi
+  > vậy sao phần requested by vẫn ghi là requester
+- **Ngữ cảnh đưa cho AI:** Hàng chờ duyệt nhu cầu (P-10); API báo giá, xác nhận ngân sách và duyệt báo giá của Nam Anh.
+- **Tóm tắt đầu ra:** Trang "Quotation Approval Queue" liệt kê đề xuất ở bước báo giá kèm tiến độ (đang thu báo giá, chờ Finance, sẵn sàng duyệt); trang duyệt có bảng so sánh báo giá và nút duyệt báo giá Finance đã xác nhận, có hỏi xác nhận. Theo góp ý của Trang, hàng chờ chỉ hiện đề xuất PO đã gửi đủ báo giá. Cột "Requested by" đổi thành "Quotations from", hiện PO đã gửi báo giá.
+- **Đánh giá:** Tôi muốn Approver chỉ thấy bộ báo giá sau khi nhân viên mua sắm chủ động gửi. Tôi yêu cầu đổi Requested by thành Quotations from để phân biệt người đề xuất mua với người gửi báo giá.
+- **Kiểm chứng:** Tôi đã xem hàng chờ và phát hiện cột Requested by vẫn hiện người lập đề xuất. Luồng gửi từ màn Procurement Officer sang hàng chờ của Approver còn chờ API gửi duyệt riêng.
+- **Commit/PR:** Không commit; đã bỏ theo quyết định của nhóm (Approver chỉ duyệt nhu cầu).
+
+### P-12 — 13/12/2026 — Issue #9: danh sách đề xuất cần báo giá của Procurement Officer
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > tạm thời bỏ qua phần quotation của approver. Giờ t muốn làm từ phía Procurement Officer trước. Bước này làm giúp t màn hình danh sách đề xuất đã được duyệt nhu cầu, để nhân viên mua sắm chọn một đề xuất và bắt đầu nhập báo giá. Làm tới danh sách thôi nhé.
+- **Prompt tiếp theo:**
+  > Đổi tiêu đề Quotations thành Approved Requests, đổi  status need quotation thành Quotation progress và bỏ cột Need approved cho dễ đọc.
+  > phần status thêm cái All đi
+  > Đổi bộ lọc thành `Quotation progress`. Dùng `All`, `Not started`, `In progress` và `Ready to compare`. Trên từng dòng, hiện `1 quotation` hoặc `2 quotations` cho dễ đọc hơn `2 of 2–3`.
+- **Ngữ cảnh đưa cho AI:** Ảnh chụp issue #9 (FE-03); các trang danh sách đã làm cho Requester và Approver; API danh sách đề xuất và báo giá của Nam Anh.
+- **Tóm tắt đầu ra:** Trang "Quotations" của Procurement Officer liệt kê đề xuất đã duyệt nhu cầu, kèm số báo giá đã nhập và thời điểm duyệt; bấm một dòng mở trang nhập báo giá (chưa làm, đang là trang giữ chỗ). Theo góp ý của Trang, đổi tiêu đề thành "Approved Requests", bộ lọc thành "Quotation progress" và bỏ cột thời điểm duyệt. Sau đó bộ lọc đổi thành "Quotation progress" (All, Not started, In progress, Ready to compare) và mỗi dòng ghi số báo giá, ví dụ "2 quotations".
+- **Đánh giá:** Tôi chọn tiêu đề Approved Requests và bỏ cột thời điểm duyệt để bảng gọn hơn. Tôi muốn giữ nhãn Status cho đồng bộ với các màn trước và hiển thị số báo giá bằng chữ, ví dụ 2 quotations, để dễ đọc.
+- **Kiểm chứng:** Tôi mở màn Approved Requests và thấy tiêu đề đã đổi, cột Need approved đã được bỏ. Khi xem ảnh giao diện, tôi thấy nhãn số báo giá vẫn còn dạng 1 of 2–3 và 2 of 2–3, nên tôi góp ý đổi cách hiển thị.
+- **Commit/PR:** `c0beaa3` trên nhánh `feat/issue-9-quotation-ui`.
+
+### P-13 — 13/12/2026 — Issue #9: nhập và so sánh báo giá của Procurement Officer
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > T muốn làm phần báo giá theo luồng này nhé:
+  >
+  > 1. Procurement Officer mở danh sách Approved Requests, chọn một đề xuất đã được duyệt nhu cầu, rồi nhập và lưu 2–3 báo giá ngay trong đề xuất đó.
+  > 2. Khi đủ báo giá, PO vào Compare Quotations để so sánh nhà cung cấp, tiền hàng, thuế, phí giao, tổng tiền và thời gian giao. Nếu API có bước gửi duyệt riêng thì đặt nút Send for Approval ở cuối bảng. Nếu API tự đưa đề xuất vào hàng chờ khi đủ báo giá thì hiện Waiting for quotation approval.
+  > 3. Approver mở Quotation Approval, xem bộ báo giá gắn với đề xuất đó và chọn một báo giá để duyệt. Chỉ Approver có quyền duyệt.
+  > 4. Sau khi báo giá được duyệt, Procurement Officer mới lập Purchase Order từ báo giá đã chọn.
+  >
+  > Dùng lại đề xuất đã có xuyên suốt luồng này. Trước mắt làm phía Procurement Officer đến hết bước nhập và so sánh báo giá để t xem trước nhé.
+- **Prompt tiếp theo (kèm ảnh mockup):**
+  > Màn Enter Quotations chia hai bên để Procurement Officer vừa nhập giá vừa đối chiếu đề xuất:
+  >
+  > * Bên trái: Lý do mua, người đề xuất, mặt hàng và số lượng đã duyệt. Bên dưới là các báo giá đã lưu, mỗi báo giá hiện tên nhà cung cấp và tổng tiền.
+  > * Bên phải: Chọn nhà cung cấp, nhập ngày hết hiệu lực, thời gian giao, đơn giá từng mặt hàng, thuế và phí giao. Tên hàng và số lượng lấy từ đề xuất đã duyệt. Tổng tiền hiện ngay để kiểm tra trước khi bấm Save Quotation.
+  >
+  > Mỗi lần lưu là một báo giá của một nhà cung cấp. Khi có 2–3 báo giá thì chuyển sang bước so sánh.
+- **Prompt tiếp theo:**
+  > T muốn PO chủ động gửi duyệt sau khi so sánh xong. Thêm nút Send for Quotation Approval ở cuối màn Compare Quotations, chỉ cho gửi khi có đủ 2–3 báo giá. Gửi cả bộ báo giá của đề xuất hiện tại để Approver xem và chọn.
+  > Nhóm tôi quyết định cho Approver duyệt phần nhu cầu thôi, xoá phần Quotation Approval Queue đi. Khi PO báo giá và ấn nút gửi thì chuyển qua cho FO so sánh với ngân sách hiện tại của công ty để duyệt. Sau khi được duyệt giá thì PO đặt hàng
+  > Giữ Compare Quotations là nút mở bảng so sánh cho PO. Trong bảng đó, thêm nút riêng Send to Finance for Approval để PO chủ động gửi bộ báo giá sau khi xem xong.
+  > làm nút thôi, Nam Anh đang làm backend phần đó, tí xong tôi sẽ báo bạn
+- **Ngữ cảnh đưa cho AI:** Trang Approved Requests (P-12); API nhà cung cấp, thêm/xóa/so sánh báo giá của Nam Anh.
+- **Tóm tắt đầu ra:** Trang báo giá của từng đề xuất cho PO thêm (có xem trước tổng tiền) và xóa 2–3 báo giá; trang Compare Quotations so sánh tiền hàng, thuế, phí giao, tổng và thời gian giao. API không có bước gửi duyệt nên trang hiện bước đang chờ (Finance xác nhận ngân sách, rồi Approver duyệt). Theo mockup của Trang, trang Enter Quotations chia hai cột: đề xuất đã duyệt và báo giá đã lưu bên trái, form thêm báo giá có tổng tiền tức thời bên phải. AI báo backend chưa có bước gửi duyệt nên chưa thêm nút gửi. Theo quyết định của nhóm, bỏ Quotation Approval Queue của Approver; báo giá do Finance duyệt theo ngân sách. Cuối bảng so sánh có nút "Send to Finance for Approval" (có hỏi xác nhận); nút chờ API gửi của Nam Anh.
+- **Đánh giá:** Tôi chọn bố cục hai cột để vừa nhập giá vừa đối chiếu mặt hàng và số lượng đã duyệt. Sau khi so sánh, tôi muốn nhân viên mua sắm chủ động gửi cả bộ báo giá cho Approver. Bước gửi còn chờ backend.
+- **Kiểm chứng:** Tôi đã xem màn Compare Quotations với hai báo giá. Màn hình hiển thị thời gian giao, thông tin báo giá có tổng thấp nhất và báo giá giao nhanh nhất. Tôi thấy các cột bên phải bị khuất và màn hình đang hiện Waiting for finance check. Tôi chưa thể thử thao tác gửi duyệt vì backend chưa có API riêng.
+- **Commit/PR:** `c0beaa3` trên nhánh `feat/issue-9-quotation-ui`.
+
+### P-14 — 13/12/2026 — Issue #9: nối nút gửi báo giá cho Finance
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Nam Anh xong backend rồi, nối nút gửi đi
+- **Ngữ cảnh đưa cho AI:** Nhánh `main` có API mới của Nam Anh (`POST /api/requests/{id}/quotations/submit`, trạng thái `QuotationSubmitted`, Finance trả lại/duyệt báo giá); nút Send to Finance for Approval (P-13).
+- **Tóm tắt đầu ra:** AI gộp `main` vào nhánh, nối nút với API gửi thật và thêm hai trạng thái mới. Sau khi gửi, trang hiện "Sent to finance" kèm người gửi và thời điểm, và khóa thêm/xóa báo giá. Khi Finance trả lại, trang hiện "Returned by finance" kèm lý do, cho PO sửa và gửi lại. Nút gửi bị tắt khi có báo giá hết hạn. Danh sách Approved Requests có thêm bộ lọc và nhãn "Sent to finance", "Returned by finance", "Quotation approved". Trang duyệt nhu cầu của Approver vẫn hiện "Approved" cho các đề xuất này.
+- **Đánh giá:** Việc tách nút Compare Quotations khỏi nút gửi giúp Procurement Officer tự xem lại báo giá trước khi quyết định chuyển cho Finance. Khóa sửa sau khi gửi giúp bộ báo giá đang chờ duyệt giữ nguyên.
+- **Kiểm chứng:** Tôi tự thử gửi bộ báo giá từ màn Compare Quotations bằng tài khoản Procurement Officer.
+- **Commit/PR:** `0033e19` trên nhánh `feat/issue-9-quotation-ui`.
+
+### P-15 — 13/12/2026 — Issue #9: màn duyệt báo giá của Finance Officer
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Làm giúp t màn chi tiết duyệt giá của Finance Officer. Khi bấm một đề xuất trong hàng chờ, cho FO xem các báo giá, tổng tiền từng báo giá và ngân sách còn lại để đối chiếu, rồi chọn báo giá và bấm Approve Quotation. Dùng API nếu đã có. Nếu chưa có thì dùng dữ liệu mẫu để xem giao diện và để nút duyệt chưa bấm được. Lượt này chỉ làm màn chi tiết thôi nhé.
+- **Ngữ cảnh đưa cho AI:** API báo giá của Nam Anh (`financial-check`, `approve` cho Finance); bảng báo giá dùng chung của PO.
+- **Tóm tắt đầu ra:** Màn Review Quotations tại `/finance/quote-queue/:id`: thông tin đề xuất và người gửi báo giá, thẻ Budget Check (ngân sách còn lại, báo giá đang chọn, còn lại sau khi duyệt), bảng báo giá rẻ nhất trước có nút chọn và nhãn "Over budget". Nút Approve Quotation có hỏi xác nhận, gọi API kiểm tra ngân sách rồi API duyệt. Nếu vượt ngân sách hoặc hạn mức thì backend trả bộ báo giá về cho PO và trang báo lý do. Backend chưa có API đọc ngân sách còn lại nên số ngân sách là dữ liệu mẫu, có nhãn "Sample data"; nút duyệt vẫn bấm được vì API duyệt đã có và backend tự đối chiếu với ngân sách thật.
+- **Đánh giá:** Màn chi tiết cho Finance xem các báo giá cùng chỗ với phần ngân sách để đối chiếu trước khi chọn. Số ngân sách trên màn là dữ liệu mẫu, nên cần API đọc ngân sách thật để Finance dựa vào số hiển thị khi quyết định.
+- **Kiểm chứng:** Tôi tự mở chi tiết báo giá bằng tài khoản Finance Officer và thử thao tác duyệt. Codex đối chiếu mã và xác nhận số ngân sách hiển thị có nhãn Sample data.
+- **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
+
+### P-16 — 13/12/2026 — Issue #9: hàng chờ duyệt báo giá của Finance Officer
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > (kèm ảnh mục Quotation Approval Queue còn trống) sao tôi vào thử không có gì
+  > làm tiếp trang hàng chờ cho Finance đi
+- **Ngữ cảnh đưa cho AI:** Màn Review Quotations (P-15); API danh sách đề xuất lọc theo trạng thái, danh sách báo giá và lịch sử.
+- **Tóm tắt đầu ra:** AI giải thích mục menu còn trống vì lượt trước mới làm màn chi tiết. Trang Quotation Approval Queue tại `/finance/quote-queue` liệt kê đề xuất PO đã gửi báo giá: người đề xuất, số báo giá, tổng thấp nhất (hoặc tổng của báo giá đã duyệt), người gửi và thời điểm gửi. Bộ lọc Status: Waiting for approval (mặc định), Approved, All. Bấm một dòng mở màn Review Quotations.
+- **Đánh giá:** Hàng chờ bổ sung bước còn thiếu để Finance mở được màn chi tiết từ menu. Bộ lọc mặc định ưu tiên các đề xuất đang chờ duyệt và vẫn cho xem lại các đề xuất đã duyệt.
+- **Kiểm chứng:** Tôi tự mở hàng chờ bằng tài khoản Finance Officer và kiểm tra đề xuất vừa gửi từ Procurement Officer trước khi vào màn chi tiết.
+- **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
+
+### P-17 — 13/12/2026 — Issue #9: màn Create Purchase Order của Procurement Officer
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Làm giúp t màn Create Purchase Order cho Procurement Officer. Chỉ cho vào màn này sau khi FO duyệt báo giá. Hiện sẵn nhà cung cấp, mặt hàng, số lượng và tổng tiền từ báo giá đã duyệt, rồi cho bấm Create Purchase Order để lưu qua API. Nếu API chưa có thì dựng giao diện trước và để nút chưa bấm được.
+- **Ngữ cảnh đưa cho AI:** API đơn hàng của Nam Anh (`POST`/`GET /api/requests/{id}/order`); báo giá đã được Finance duyệt.
+- **Tóm tắt đầu ra:** Màn Create Purchase Order tại `/procurement/quotations/:id/order`, mở từ nút "Create Purchase Order" trong khung "Quotation approved". Trước khi Finance duyệt, màn chỉ báo "Waiting for finance approval", không có nút. Sau khi duyệt, màn hiện sẵn mặt hàng, số lượng, nhà cung cấp, thời gian giao, người duyệt và tổng tiền (tiền hàng, thuế, phí giao); nút Create Purchase Order có hỏi xác nhận và lưu qua API thật. Sau khi tạo, màn hiện đơn đã lưu kèm đơn giá từng dòng; danh sách Approved Requests có thêm bộ lọc và nhãn "Order created". API báo giá không trả đơn giá từng dòng nên bản xem trước chỉ có số lượng và tổng tiền.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
+
+### P-18 — 13/12/2026 — Issue #9: Purchase Orders và form tạo đơn dùng chung
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Sửa giúp t hai màn của Procurement Officer nhé:
+  >
+  > 1. Trang báo giá đã được Finance duyệt: Ẩn khung Add Supplier Quotation và nút Compare quotations. Giữ Saved Quotations để xem lại các báo giá, đánh dấu báo giá đã duyệt và để Create Purchase Order làm nút chính.
+  > 2. Trang Purchase Orders: Thêm nút New Purchase Order. Khi bấm, cho chọn đề xuất đã được Finance duyệt giá và chưa có đơn hàng. Sau đó mở form Create Purchase Order hiện có, tự điền nhà cung cấp, mặt hàng, số lượng và giá từ báo giá đã duyệt.
+  >
+  > Cả hai chỗ dùng chung form và API tạo đơn. Tạo thành công thì mở chi tiết đơn vừa tạo. Dù tạo từ trang báo giá hay từ menu Purchase Orders, đơn đều phải xuất hiện trong cùng danh sách và vẫn thấy sau khi tải lại trang. Đề xuất đã có đơn thì bỏ khỏi danh sách chọn để tránh đặt trùng.
+- **Ngữ cảnh đưa cho AI:** Màn Create Purchase Order (P-17); API đơn hàng (`POST`/`GET /api/requests/{id}/order`) và API xuất XML báo giá (QA-03).
+- **Tóm tắt đầu ra:** Trang báo giá đã được Finance duyệt chỉ còn Approved Request và Saved Quotations (báo giá đã duyệt có nhãn "Approved"), với nút chính Create Purchase Order; khi đã có đơn thì nút thành View purchase order. Menu Purchase Orders có danh sách đơn đọc từ API (số đơn, đề xuất, nhà cung cấp, tổng tiền, người tạo, trạng thái) và nút New Purchase Order. Nút này cho chọn đề xuất đã duyệt giá, chưa có đơn, rồi mở form Create Purchase Order dùng chung với trang báo giá. Form tự điền nhà cung cấp, mặt hàng, số lượng và đơn giá; đơn giá đọc từ API xuất XML vì API báo giá chỉ trả tổng tiền. Tạo xong mở chi tiết đơn tại `/procurement/orders/:id`. Màn tạo đơn chuyển từ `/procurement/quotations/:id/order` sang `/procurement/orders/new`.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
+
+### P-19 — 14/12/2026 — Issue #9: Back/Cancel của form tạo đơn và bảng Items
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > 1. Chỉnh màn Create Purchase Order giúp t. Back và Cancel quay về đúng nơi đã mở form: từ request thì về request đó, từ menu Purchase Orders thì về danh sách đơn. Tạo thành công thì vẫn mở chi tiết đơn vừa tạo.
+  >
+  >
+  > 2. Phần Items trong Create đang có hai lớp khung. Giữ tiêu đề Items và bảng mặt hàng, bỏ viền bo quanh bảng bên trong. Giữ nguyên các cột và dữ liệu hiện có.
+- **Prompt tiếp theo (kèm ảnh màn Create Purchase Order):**
+  > khi ấn vào nút new purchase order thì hiện ra danh sách các request đã được duyệt và chưa tạo order rồi thì khi chọn 1 trong những request đó rồi thì không cần choose another request nữa, nếu người dùng muốn chọn request khác thì back về màn hình danh sách các request đã được duyệt và chưa tạo order là được mà
+  > (kèm ảnh) để tên là nút back thôi
+  > (kèm ảnh) vẫn 2 khung item mà? ý tôi là chỉ cần để bảng ở trong kia thôi
+- **Ngữ cảnh đưa cho AI:** Form Create Purchase Order dùng chung (P-18).
+- **Tóm tắt đầu ra:** Form ghi lại nơi mở trên đường dẫn (`from=request` khi mở từ trang báo giá). Mở từ đề xuất thì link trở về là "Back to Request" và Cancel về trang báo giá của đề xuất đó; mở từ menu Purchase Orders thì Cancel về danh sách đơn. Theo góp ý của Trang, bỏ link "Choose another request": sau khi chọn đề xuất, "Back to Approved Requests" đưa về danh sách đề xuất đã duyệt giá, chưa có đơn để chọn lại. Link trở về trên màn này chỉ ghi "Back". Thêm nút Cancel cạnh Create Purchase Order. Tạo thành công vẫn mở chi tiết đơn. Bảng Items nằm thẳng trong thẻ, sát mép, ngay dưới tiêu đề Items (không còn khung và nền đầu bảng thứ hai); giữ cột và dữ liệu.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
+
+### P-20 — 14/12/2026 — Issue #9: phần cuối màn Create Purchase Order
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Chỉnh phần cuối màn Create Purchase Order giúp t. Bỏ khoảng trắng thừa trong khung, đặt lời nhắc ngay trên hai nút Cancel và Create Purchase Order. Giữ nguyên nội dung lời nhắc và chức năng của hai nút nhé.
+- **Prompt tiếp theo:**
+  > tôi nghĩ cho lời nhắc này vào khi ấn Create Purchase Order chứ không cần cho vào trang này đâu
+  > (kèm ảnh link "View the request’s quotations" ở chi tiết đơn) cho thành 1 nút đi
+- **Ngữ cảnh đưa cho AI:** Form Create Purchase Order dùng chung (P-18, P-19).
+- **Tóm tắt đầu ra:** AI tìm ra khoảng trắng do lời nhắc bị kéo cao khi khung xếp dọc (khung cao gần 375px). Khung cuối có bố cục riêng: lời nhắc ngay trên hai nút Cancel và Create Purchase Order; khung còn khoảng 120px. Nội dung lời nhắc và chức năng hai nút giữ nguyên. Sau đó, theo ý Trang, lời nhắc chuyển vào hộp thoại xác nhận khi bấm Create Purchase Order; cuối trang chỉ còn hai nút. Ở trang chi tiết đơn, link "View the request’s quotations" thành nút phụ (viền xanh, có biểu tượng) ở cuối trang.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
 
 ## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
 
@@ -94,7 +295,17 @@ Mẫu cho mỗi mục:
 | # | Prompt liên quan | AI gợi ý gì | Sai/chưa phù hợp ở đâu | Đã sửa thế nào | Commit |
 | --- | --- | --- | --- | --- | --- |
 | 1 | P-04, P-05 | Giao diện khung ban đầu (P-04): chữ tiếng Việt, tiêu đề "SSI-03 · Mua sắm văn phòng phẩm", tên tài khoản "Demo Approver", menu chỉ có chữ, tên vai trò không nổi bật. Khi chỉnh (P-05), AI đổi nền menu sang màu xanh xám `#e9eef7` | Học phần dùng tiếng Anh; tiêu đề nên là tên đề tài; chữ "Demo" thừa; giao diện quá đơn giản, menu khó nhận biết; màu menu AI chọn hơi tối so với chữ và thanh tiêu đề không cùng màu với menu | Yêu cầu AI: đổi toàn bộ giao diện sang tiếng Anh, tiêu đề thành "Purchase Request and Approval Management System", bỏ chữ "Demo", in đậm tên vai trò, thêm icon cho menu; làm nhạt màu menu sang `#f4f7fc` và cho thanh tiêu đề cùng màu; kiểm tra lại trên trình duyệt | `be9c361` |
-| 2 | | | | | |
+| 2 | P-06 | Bộ lọc trạng thái trang danh sách của Requester liệt kê mọi trạng thái backend có, gồm cả trạng thái bước báo giá ("Quotation approved") | Requester chỉ gửi đề xuất về nhu cầu cho Approver; phần giá do Procurement Officer gửi, nên trạng thái báo giá không thuộc màn hình của Requester | Yêu cầu AI chỉ giữ các trạng thái của bước duyệt nhu cầu: Draft, Submitted, Returned – Need change, Approved, Rejected; kiểm tra lại bộ lọc trên trình duyệt | `08679b2` |
+| 3 | P-07 | Form New Request chỉ có nút "Save Draft"; muốn gửi duyệt phải lưu nháp rồi gửi ở bước khác | Người dùng thường muốn gửi luôn sau khi điền xong; gửi đi thì không tự sửa được nên cần hỏi lại trước | Yêu cầu AI thêm nút "Submit" và hộp thoại "Submit this request?" hỏi xác nhận trước khi gửi; kiểm tra bấm Cancel không tạo gì, xác nhận thì đề xuất chuyển sang Submitted | `7dc75a9` |
+| 4 | P-06, P-08 | Bảng My Requests có 4 cột (lý do, trạng thái, ngày tạo, ngày cập nhật), hiện toàn bộ lý do, không xem được chi tiết một đề xuất | Bảng dài và rối khi lý do dài; không xem được mặt hàng và lịch sử xử lý | Yêu cầu AI chỉ giữ 3 cột Request, Status, Last updated, lý do tối đa 2 dòng, bấm vào dòng mở trang chi tiết đầy đủ; kiểm tra trên trình duyệt | `7dc75a9` |
+| 5 | P-08, P-09 | Trang chi tiết chỉ để xem, giống nhau cho mọi trạng thái | Requester cần sửa tiếp/gửi/xóa bản nháp và sửa đề xuất bị trả lại để gửi lại; các trạng thái khác chỉ xem | Yêu cầu AI hiện thao tác theo trạng thái (Draft, Returned được sửa; Submitted, Approved, Rejected chỉ xem; Approved có tiến độ); kiểm tra từng trạng thái trên trình duyệt | `7dc75a9` |
+| 6 | P-10 | Bộ lọc của Need Approval Queue có cả "Need approved" và "Quotation approved" | Menu đã tách Need Approval Queue và Quotation Approval Queue, nên trạng thái báo giá ở đây là thừa | Yêu cầu AI chỉ giữ Waiting for approval, Approved, Returned, Rejected; kiểm tra lại bộ lọc trên trình duyệt | `5658102` |
+| 7 | P-12 | Trang của PO có tiêu đề "Quotations", bộ lọc "Need quotations" và thêm cột "Need approved" | Tên chưa rõ và bảng nhiều cột khó đọc | Yêu cầu AI đổi tiêu đề thành "Approved Requests", bộ lọc thành "Quotation progress" và bỏ cột "Need approved"; kiểm tra lại trên trình duyệt | `c0beaa3` |
+| 8 | P-12 | Bộ lọc của trang PO lọc theo trạng thái đề xuất và mỗi dòng ghi "2 of 2–3" | PO cần lọc theo tiến độ nhập báo giá; "2 of 2–3" khó đọc | Yêu cầu AI đổi bộ lọc thành "Quotation progress" với All, Not started, In progress, Ready to compare và ghi "1 quotation"/"2 quotations"; kiểm tra từng lựa chọn trên trình duyệt | `c0beaa3` |
+| 9 | P-13 | Trang nhập báo giá xếp dọc: lý do, mặt hàng, bảng báo giá, form mở khi bấm nút | PO phải cuộn lên xuống để đối chiếu đề xuất khi nhập giá | Gửi mockup hai cột và yêu cầu AI làm theo: đề xuất và báo giá đã lưu bên trái, form luôn mở bên phải; kiểm tra lưu, Cancel và màn hình hẹp trên trình duyệt | `c0beaa3` |
+| 10 | P-17 | Màn Create Purchase Order chỉ mở từ khung "Quotation approved"; trang báo giá đã duyệt vẫn hiện form thêm báo giá và nút Compare quotations; trước khi tạo đơn chưa có đơn giá từng dòng | Báo giá đã duyệt không cần nhập hay so sánh nữa; menu Purchase Orders chưa tạo được đơn | Yêu cầu AI ẩn form và nút so sánh, để Create Purchase Order làm nút chính, thêm New Purchase Order ở menu Purchase Orders dùng chung form; tự điền đơn giá; kiểm tra cả hai luồng, danh sách sau khi tải lại và đề xuất đã có đơn không còn trong danh sách chọn | `18875c5` |
+| 11 | P-19 | Form tạo đơn mở từ New Purchase Order có thêm link "Choose another request", còn Back về danh sách đơn | Thừa một link; muốn chọn đề xuất khác thì chỉ cần Back về danh sách chọn | Yêu cầu AI bỏ link, đổi Back thành "Back to Approved Requests" về danh sách đề xuất đã duyệt giá, chưa có đơn; Cancel vẫn về danh sách đơn; kiểm tra trên trình duyệt | `18875c5` |
+| 12 | P-19 | Để bỏ khung thứ hai quanh bảng Items, AI chỉ bỏ viền bo; bảng vẫn có lề và nền đầu bảng riêng nên vẫn trông như hai khung | Hiểu sai ý: Trang muốn bảng nằm thẳng trong thẻ Items | Gửi lại ảnh, yêu cầu chỉ để bảng trong thẻ; AI cho bảng sát mép thẻ ngay dưới tiêu đề, bỏ nền đầu bảng; kiểm tra lại trên trình duyệt | `18875c5` |
 
 ## 4. Dòng thời gian
 
@@ -102,15 +313,18 @@ Mẫu cho mỗi mục:
 | --- | --- | --- |
 | 10/12 | Tổng hợp nhiệm vụ, lập khung minh chứng AI | P-01, P-02 |
 | 11/12 | Tóm tắt project; dựng khung frontend, đăng nhập, điều hướng theo vai trò (issue #7); đổi giao diện sang tiếng Anh; thêm icon menu | P-03, P-04, P-05 |
+| 12/12 | Các trang đề xuất của Requester; hàng chờ duyệt của Approver (issue #8) | P-06, P-07, P-08, P-09, P-10 |
+| 13/12 | Hàng chờ duyệt báo giá của Approver (issue #8, sau đó bỏ theo quyết định của nhóm); danh sách đề xuất, nhập và so sánh báo giá của Procurement Officer; nối nút gửi báo giá cho Finance (P-14); màn duyệt và hàng chờ duyệt báo giá của Finance (P-15, P-16); màn Create Purchase Order và danh sách Purchase Orders (P-17, P-18) (issue #9) | P-11, P-12, P-13, P-14, P-15, P-16, P-17, P-18 |
+| 14/12 | Back/Cancel của form tạo đơn quay về đúng nơi mở, bỏ khung thừa quanh bảng Items, gọn phần cuối form (issue #9) | P-19, P-20 |
 
 ## 5. Phần đóng góp: tự làm và AI hỗ trợ
 
 | Hạng mục | Tự làm | AI hỗ trợ | Ghi chú |
 | --- | --- | --- | --- |
 | Đăng nhập, bố cục, điều hướng | Tự kiểm tra trên trình duyệt với 5 vai trò, đăng nhập sai, truy cập khác quyền và phiên đăng nhập | Khung mã ban đầu (P-04), đổi sang tiếng Anh, icon và màu giao diện (P-05) | |
-| Danh sách / form / chi tiết đề xuất | | | |
-| Hàng chờ duyệt, lịch sử | | | |
-| Nhà cung cấp, báo giá, so sánh | | | |
+| Danh sách / form / chi tiết đề xuất | | Trang danh sách đề xuất (P-06), form tạo đề xuất (P-07), trang chi tiết (P-08) | |
+| Hàng chờ duyệt, lịch sử | | Hàng chờ và trang duyệt nhu cầu của Approver (P-10; hàng chờ báo giá P-11 đã bỏ); lịch sử xử lý (P-08) | |
+| Nhà cung cấp, báo giá, so sánh | Góp ý về bảng danh sách, bố cục form và bước gửi duyệt | Danh sách đề xuất (P-12), nhập và so sánh báo giá (P-13), gửi cho Finance (P-14), màn duyệt và hàng chờ của Finance (P-15, P-16) | API gửi cho Finance đã được nối ở P-14. Số ngân sách hiển thị ở màn duyệt vẫn là dữ liệu mẫu. |
 | PO, nhận hàng, bàn giao | | | |
 | Dashboard (KPI, bảng, biểu đồ, lọc) | | | |
 | Deploy Cloudflare Pages | | | |

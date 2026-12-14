@@ -1,0 +1,33 @@
+# BE-05 — kiểm chứng môi trường triển khai
+
+**Ngày kiểm tra:** 13/12/2026. **Trạng thái:** chưa thể chạy kiểm chứng môi trường triển khai; các nguồn hiện có không cung cấp URL frontend/API hoặc tài khoản demo ngoài Development. Nam Anh đã cung cấp một đường dẫn **trang quản trị Railway** cho project/service, nhưng xác nhận chưa có URL API công khai; đường dẫn quản trị không dùng được làm base URL cho `/health` hay Swagger.
+
+## Bằng chứng đã kiểm tra
+
+| Nguồn | Kết quả |
+| --- | --- |
+| Checkout `feat/issue-6-api-docs` | Không có URL Railway/Cloudflare Pages hay `.env.production`; `frontend/.env.example` để trống `VITE_API_BASE_URL`. Frontend trong checkout vẫn dùng màn hình nghiệp vụ giữ chỗ. |
+| GitHub repository metadata và deployments API | Không có `homepage` và không có deployment record trả về tại thời điểm kiểm tra. Điều này không chứng minh Railway/Cloudflare chưa triển khai qua kênh khác. |
+| PR #29 | `OPEN`, draft, head commit `9125929`; các sửa API/test mới trong workspace chưa có trên PR hay bản triển khai. |
+| Các nhánh GitHub | Có `feat/issue-8-request-ui` với màn hình requester/approver và `feat/issue-13-db-02`, nhưng checkout `main` hiện chưa chứa các màn hình đó. Chưa xác định bản triển khai nào dùng các nhánh này. |
+| Kiểm thử cục bộ | API xUnit chạy với SQLite qua `RequestApiFactory`; 26/26 test đạt, Release build 0 cảnh báo/lỗi. Đây không phải bằng chứng PostgreSQL hoặc URL công khai. |
+
+## Cần có để hoàn tất mốc kiểm chứng
+
+1. URL gốc frontend Cloudflare Pages và API Railway, kèm commit SHA/deployment ID của từng bản.
+2. Xác nhận `ApiDocs__Enabled=true` nếu môi trường Railway không phải Development và cần kiểm tra `/swagger`/`/openapi/v1.json`.
+3. Cách truy cập năm tài khoản demo ngoài Development qua kênh quản lý bí mật phù hợp; không ghi mật khẩu/token vào repo hoặc biên bản này. Backend ngoài Development cần `Auth:Users` với hash cho đủ năm vai trò, không dùng `Auth:DemoPassword`.
+4. Xác nhận ba migration EF Core đã áp dụng vào PostgreSQL mục tiêu và nguồn seed dữ liệu demo.
+5. Frontend có màn hình nghiệp vụ thật cho luồng tạo đề xuất → duyệt nhu cầu → báo giá/tài chính → PO → nhận đủ → bàn giao/chuyển chứng từ → `Closed`.
+
+## Bài kiểm tra cần ghi bằng chứng khi có URL
+
+| Bước | Bằng chứng đạt |
+| --- | --- |
+| API và Swagger | `/health` trả 200; `/swagger` mở; `/openapi/v1.json` có Bearer scheme, mã 201/204 và lỗi; ghi URL và thời điểm, không ghi token. |
+| Tài khoản | Đăng nhập lần lượt năm vai trò; `/api/auth/me` trả đúng role; thử một thao tác bị chặn bằng 403. |
+| Migration/PostgreSQL | Kiểm tra `__EFMigrationsHistory` có `InitialRequests`, `SupplierQuotations`, `OrdersAndReceiving`; tạo đề xuất từ UI, tải lại vẫn thấy cùng ID/phiên bản; xác nhận dữ liệu có trong PostgreSQL. |
+| Luồng nghiệp vụ | Từ UI tạo đề xuất có dòng hàng, gửi, duyệt nhu cầu, thêm 2 báo giá, xác nhận tài chính, duyệt báo giá, lập một PO, nhận nhiều đợt, ký bàn giao, chuyển chứng từ, đóng. Ghi request ID, trạng thái/phiên bản ở mỗi bước và ảnh Network tab cho thấy frontend gọi đúng URL API. |
+| Ca âm tính | Tự duyệt, PO thứ hai, nhận thừa/sai hàng và đóng sớm trả đúng 403/409 hoặc 400 theo hợp đồng; không làm thay đổi dữ liệu sau lỗi. |
+
+**Chưa đánh dấu đạt bất kỳ bước môi trường triển khai nào** cho tới khi có URL và bằng chứng chạy trên bản đang triển khai.

@@ -91,6 +91,7 @@ public sealed class RequestApiTests
         using var factory = new RequestApiFactory();
         using var requester = await Client(factory, "requester");
         using var approver = await Client(factory, "approver");
+        using var procurement = await Client(factory, "procurementofficer");
         using var admin = await Client(factory, "administrator");
 
         Assert.Equal(HttpStatusCode.Forbidden,
@@ -119,6 +120,9 @@ public sealed class RequestApiTests
             new DecisionRequest("Không cần mua", request.Version));
         request = (await rejected.Content.ReadFromJsonAsync<RequestDetail>())!;
         Assert.Equal("Rejected", request.Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await procurement.GetAsync($"/api/requests/{request.Id}")).StatusCode);
+        var poRejectedList = await procurement.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/requests?status=Rejected");
+        Assert.Equal(0, poRejectedList.GetProperty("totalCount").GetInt32());
         Assert.Equal(HttpStatusCode.Conflict,
             (await requester.PostAsJsonAsync($"/api/requests/{request.Id}/submit", new VersionRequest(request.Version))).StatusCode);
 
@@ -143,7 +147,11 @@ public sealed class RequestApiTests
 
         var draftResponse = await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Bút cho phòng"));
         var draft = (await draftResponse.Content.ReadFromJsonAsync<RequestDetail>())!;
-        Assert.Equal(HttpStatusCode.NotFound, (await approver.GetAsync($"/api/requests/{draft.Id}")).StatusCode);
+        var hidden = await approver.GetAsync($"/api/requests/{draft.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
+        Assert.Equal("application/problem+json", hidden.Content.Headers.ContentType?.MediaType);
+        var missingProblem = await hidden.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        Assert.Equal("Resource not found.", missingProblem.GetProperty("title").GetString());
         Assert.Equal(HttpStatusCode.NotFound, (await finance.GetAsync($"/api/requests/{draft.Id}")).StatusCode);
 
         var list = await approver.GetFromJsonAsync<PagedRequests>("/api/requests?page=1&pageSize=20");
@@ -168,6 +176,30 @@ public sealed class RequestApiTests
         Assert.Equal(current.Id, list.Items[0].Id);
         Assert.Equal(HttpStatusCode.OK, (await approver.GetAsync($"/api/requests/{current.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await finance.GetAsync($"/api/requests/{current.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task RequestList_SearchSortAndPage_StayWithinVisibleRequests()
+    {
+        using var factory = new RequestApiFactory();
+        using var requester = await Client(factory, "requester");
+        using var approver = await Client(factory, "approver");
+        var first = (await (await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Paper restock")))
+            .Content.ReadFromJsonAsync<RequestDetail>())!;
+        var second = (await (await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Pen restock")))
+            .Content.ReadFromJsonAsync<RequestDetail>())!;
+        var listed = await requester.GetFromJsonAsync<PagedRequests>("/api/requests?search=paper&pageSize=1&sortBy=reason&sortDirection=asc");
+        Assert.Equal(1, listed!.TotalCount);
+        Assert.Equal(first.Id, listed.Items[0].Id);
+        Assert.Empty((await approver.GetFromJsonAsync<PagedRequests>("/api/requests?search=paper"))!.Items);
+        listed = await requester.GetFromJsonAsync<PagedRequests>("/api/requests?page=2&pageSize=1&sortBy=reason&sortDirection=asc");
+        Assert.Equal(2, listed!.TotalCount);
+        Assert.Equal(second.Id, listed.Items[0].Id);
+        Assert.Equal(HttpStatusCode.BadRequest, (await requester.GetAsync("/api/requests?sortBy=unknown")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await requester.GetAsync("/api/requests?pageSize=101")).StatusCode);
+        var malformedPage = await requester.GetAsync("/api/requests?page=abc");
+        Assert.Equal(HttpStatusCode.BadRequest, malformedPage.StatusCode);
+        Assert.Equal("application/problem+json", malformedPage.Content.Headers.ContentType?.MediaType);
     }
 
     private static async Task<HttpClient> Client(RequestApiFactory factory, string username)

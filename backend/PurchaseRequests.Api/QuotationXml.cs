@@ -25,7 +25,6 @@ public static class QuotationXmlEndpoints
     }
 
     static string Actor(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;
-    static string Role(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.Role)!;
 
     static IResult ValidationProblem(string title, IReadOnlyList<string> errors) =>
         Results.Problem(
@@ -137,10 +136,7 @@ public static class QuotationXmlEndpoints
             .FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
         if (request is null) return Results.NotFound();
 
-        if (Role(user) is not (Roles.ProcurementOfficer or Roles.FinanceOfficer or Roles.Approver) &&
-            request.RequesterId != Actor(user))
-            return Results.Problem(statusCode: StatusCodes.Status403Forbidden,
-                title: "Not authorized for this request.");
+        if (!await RequestEndpoints.CanView(request, user, db)) return Results.NotFound();
 
         var quote = await db.Quotations.AsNoTracking()
             .Include(x => x.Supplier)
