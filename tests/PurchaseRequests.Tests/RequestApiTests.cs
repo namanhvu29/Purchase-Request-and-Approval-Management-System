@@ -85,6 +85,7 @@ public sealed class RequestApiTests
         using var factory = new RequestApiFactory();
         using var requester = await Client(factory, "requester");
         using var approver = await Client(factory, "approver");
+        using var procurement = await Client(factory, "procurementofficer");
         using var admin = await Client(factory, "administrator");
 
         Assert.Equal(HttpStatusCode.Forbidden,
@@ -113,6 +114,9 @@ public sealed class RequestApiTests
             new DecisionRequest("Không cần mua", request.Version));
         request = (await rejected.Content.ReadFromJsonAsync<RequestDetail>())!;
         Assert.Equal("Rejected", request.Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await procurement.GetAsync($"/api/requests/{request.Id}")).StatusCode);
+        var poRejectedList = await procurement.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/requests?status=Rejected");
+        Assert.Equal(0, poRejectedList.GetProperty("totalCount").GetInt32());
         Assert.Equal(HttpStatusCode.Conflict,
             (await requester.PostAsJsonAsync($"/api/requests/{request.Id}/submit", new VersionRequest(request.Version))).StatusCode);
 

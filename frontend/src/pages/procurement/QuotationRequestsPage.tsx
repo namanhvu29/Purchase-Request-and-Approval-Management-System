@@ -13,7 +13,7 @@ const PAGE_SIZE = 20
  * Tiến độ báo giá: khi PO còn nhập được (NeedApproved/QuotationReturned) thì theo số báo giá;
  * sau đó là đã gửi Finance, bị Finance trả lại, hoặc đã duyệt.
  */
-type Progress = 'not-started' | 'in-progress' | 'ready' | 'returned' | 'sent' | 'approved' | 'ordered'
+type Progress = 'not-started' | 'in-progress' | 'ready' | 'returned' | 'rejected' | 'sent' | 'approved' | 'ordered'
 
 /** Bộ lọc "Quotation progress" trên URL (`?progress=`); không có tham số nghĩa là All. */
 const FILTERS: { value: Progress | 'all'; label: string }[] = [
@@ -22,6 +22,7 @@ const FILTERS: { value: Progress | 'all'; label: string }[] = [
   { value: 'in-progress', label: 'In progress' },
   { value: 'ready', label: 'Ready to compare' },
   { value: 'returned', label: 'Returned by finance' },
+  { value: 'rejected', label: 'Rejected by finance' },
   { value: 'sent', label: 'Sent to finance' },
   { value: 'approved', label: 'Quotation approved' },
   { value: 'ordered', label: 'Order created' },
@@ -34,6 +35,7 @@ const EMPTY_TEXT: Record<Filter, string> = {
   'in-progress': 'No requests have only one quotation.',
   ready: 'No requests have enough quotations to compare yet.',
   returned: 'No quotations have been returned by finance.',
+  rejected: 'No quotations have been rejected by finance.',
   sent: 'No quotations are waiting for finance.',
   approved: 'No quotations have been approved yet.',
   ordered: 'No purchase orders have been created yet.',
@@ -52,6 +54,7 @@ function progressOf(row: Row): Progress | null {
   if (status === 'QuotationSubmitted') return 'sent'
   if (status === 'QuoteApproved') return 'approved'
   if (status === 'QuotationReturned') return 'returned'
+  if (status === 'Rejected' && row.progress.rejectedAt) return 'rejected'
   if (hasPurchaseOrder(status)) return 'ordered'
   if (!canEditQuotations(status)) return null
   const count = row.progress.quotationCount
@@ -122,7 +125,7 @@ export function QuotationRequestsPage() {
     <section>
       <div className="page-header">
         <div>
-          <h2>Approved Requests</h2>
+          <h2>Purchase Requests</h2>
           <p className="muted">Requests whose need has been approved. Pick one to start entering supplier quotations.</p>
         </div>
       </div>
@@ -242,6 +245,7 @@ const BADGE_CLASS: Record<Progress, string> = {
   'in-progress': 'status-returned',
   ready: 'stage-ready',
   returned: 'status-returned',
+  rejected: 'status-rejected',
   sent: 'stage-waiting',
   approved: 'stage-ready',
   ordered: 'stage-ready',
@@ -249,6 +253,7 @@ const BADGE_CLASS: Record<Progress, string> = {
 
 const FIXED_LABEL: Partial<Record<Progress, string>> = {
   returned: 'Returned by finance',
+  rejected: 'Rejected by finance',
   sent: 'Sent to finance',
   approved: 'Quotation approved',
   ordered: 'Order created',

@@ -136,7 +136,7 @@ public static class QuotationXmlEndpoints
             .FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
         if (request is null) return Results.NotFound();
 
-        if (!RequestEndpoints.CanView(request, user)) return Results.NotFound();
+        if (!await RequestEndpoints.CanView(request, user, db)) return Results.NotFound();
 
         var quote = await db.Quotations.AsNoTracking()
             .Include(x => x.Supplier)
