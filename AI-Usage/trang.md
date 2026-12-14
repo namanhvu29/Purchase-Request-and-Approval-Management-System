@@ -339,6 +339,16 @@ Mẫu cho mỗi mục:
 - **Kiểm chứng:** Tôi chọn Other ở ô Item và thấy ô nhập tên nằm cùng hàng. Trong hàng chờ của cả Approver và Finance Officer, tôi đổi bộ lọc, mở chi tiết một đề xuất rồi bấm Back. Cả hai màn đều giữ đúng bộ lọc tôi đã chọn.
 - **Commit/PR:** `9c5f00f` (dòng Other), `388fc66` (giữ bộ lọc)
 
+### P-24 — 15/12/2026 — Đổi danh mục không làm mất mặt hàng
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Sửa giúp t lỗi mất mặt hàng khi đổi Category của đề xuất. Lưu danh mục và các mặt hàng trong cùng một giao dịch ở backend. Nếu bất kỳ bước nào lỗi, giữ nguyên danh mục và toàn bộ mặt hàng đã lưu trước đó để người dùng có thể thử lại. Kiểm tra bằng một ca lưu thất bại giữa chừng. Lượt này chỉ sửa luồng đổi danh mục nhé.
+- **Ngữ cảnh đưa cho AI:** Form đề xuất có danh mục (P-22) lưu từng bước: xóa dòng cũ, đổi danh mục, rồi thêm dòng mới.
+- **Tóm tắt đầu ra:** AI thêm API `PUT /api/requests/{id}/category` kiểm tra mọi dòng trước rồi lưu danh mục và toàn bộ mặt hàng mới trong một giao dịch; form dùng API này khi đổi Category, các thao tác lưu khác giữ nguyên. Test mới giả lập lỗi khi đang ghi dòng hàng (sau khi dòng cũ đã xóa trong giao dịch), dòng không hợp lệ và phiên bản cũ: cả ba trường hợp danh mục, mặt hàng, phiên bản và lịch sử giữ nguyên, thử lại thì thành công.
+- **Đánh giá:** Tôi yêu cầu lưu danh mục và mặt hàng cùng một lần để khi đổi danh mục mà gặp lỗi, Requester vẫn mở lại được bản nháp với dữ liệu cũ. Phạm vi bản sửa là danh mục và mặt hàng. Lý do mua vẫn được lưu riêng nếu sửa cùng lượt.
+- **Kiểm chứng:** Tôi nhờ Codex rà mã và chạy lại bộ test. Cả 34 test backend đều qua và frontend build thành công. Ca kiểm tra giả lập lỗi giữa lúc ghi xác nhận danh mục, mặt hàng, phiên bản và lịch sử vẫn giữ nguyên. Thử lưu lại cùng dữ liệu thì thành công.
+- **Commit/PR:** `8a6a3c1`
+
 ## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
 
 <!-- Đề yêu cầu báo cáo có ít nhất 3 trường hợp cho cả nhóm. Ghi chi tiết để Mạnh lấy vào báo cáo. -->
@@ -361,6 +371,7 @@ Mẫu cho mỗi mục:
 | 14 | P-22 | Gợi ý ban đầu: Other chỉ là một danh mục; một nhà cung cấp thuộc nhiều danh mục (Acme Office Supplies ở cả Stationery và Printing Supplies); mỗi danh mục đúng 3 nhà cung cấp, danh mục Other không có | Chưa đúng nghiệp vụ Trang muốn: hàng không có trong danh mục cũng phải nhập được; nhà cung cấp phải gắn rõ với một danh mục | Yêu cầu AI: Other có ở cả ô Item (đề xuất vẫn giữ danh mục) và ô Category; mỗi nhà cung cấp thuộc đúng một danh mục, 3–5 nhà cung cấp cho mỗi danh mục kể cả Other; form báo giá của PO chỉ hiện nhà cung cấp cùng danh mục; kiểm tra các trường hợp trên trình duyệt | `9c5f00f` |
 | 15 | P-23 | Chọn Other ở ô Item thì ô nhập tên hiện thành một dòng riêng bên dưới ô chọn | Tốn chỗ, mỗi mặt hàng Other chiếm hai dòng | Yêu cầu AI để một dòng gồm "Other:" và ô nhập tên; kiểm tra lại trên trình duyệt | `9c5f00f` |
 | 16 | P-23 | Nút Back ở màn duyệt của Approver (và màn Review Quotations của Finance) luôn về hàng chờ mặc định "Waiting for approval" | Đang lọc trạng thái khác (ví dụ All statuses) thì quay lại bị mất bộ lọc | Yêu cầu AI giữ nguyên bộ lọc khi quay lại, làm cho cả Approver và Finance; kiểm tra màn Approver trên trình duyệt | `388fc66` |
+| 17 | P-22, P-24 | Form lưu đổi danh mục thành nhiều lệnh riêng: xóa dòng cũ, đổi danh mục, rồi thêm dòng mới | Nếu lỗi giữa chừng, đề xuất mất mặt hàng cũ hoặc bị đổi danh mục mà chưa có mặt hàng mới | Yêu cầu AI lưu danh mục và mặt hàng trong cùng một giao dịch ở backend, lỗi thì giữ nguyên dữ liệu cũ để thử lại; AI thêm API đổi danh mục một lần và test giả lập lỗi giữa chừng | `8a6a3c1` |
 
 ## 4. Dòng thời gian
 
@@ -374,6 +385,7 @@ Mẫu cho mỗi mục:
 | 14/12 | Nút Return và Reject báo giá cho Finance | P-21 |
 | 14/12 | Danh mục sản phẩm cho đề xuất, nhà cung cấp theo danh mục cho PO | P-22 |
 | 14/12 | Dòng Other một hàng; giữ bộ lọc hàng chờ Approver và Finance khi quay lại | P-23 |
+| 15/12 | Đổi danh mục lưu cùng mặt hàng trong một giao dịch | P-24 |
 
 ## 5. Phần đóng góp: tự làm và AI hỗ trợ
 

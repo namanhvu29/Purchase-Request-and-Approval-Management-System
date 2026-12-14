@@ -19,6 +19,7 @@ internal static class ApiDocumentation
         ["GET /api/requests/{id}"] = (200, "RequestDetail: request, lines, status, version and timestamps."),
         ["PATCH /api/requests/{id}"] = (200, "Updated RequestDetail."),
         ["DELETE /api/requests/{id}"] = (204, "Draft soft-deleted; no response body."),
+        ["PUT /api/requests/{id}/category"] = (200, "RequestDetail with the new category and its replaced lines, saved in one transaction; on any error nothing changes."),
         ["POST /api/requests/{id}/lines"] = (201, "RequestDetail with the added line."),
         ["PATCH /api/requests/{id}/lines/{lineId}"] = (200, "RequestDetail with the updated line."),
         ["DELETE /api/requests/{id}/lines/{lineId}"] = (200, "RequestDetail without the removed line."),

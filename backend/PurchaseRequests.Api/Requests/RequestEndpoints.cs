@@ -14,6 +14,7 @@ public static class RequestEndpoints
         routes.MapGet("/{id:guid}", Get);
         routes.MapPatch("/{id:guid}", Edit);
         routes.MapDelete("/{id:guid}", Delete);
+        routes.MapPut("/{id:guid}/category", ChangeCategory);
         routes.MapPost("/{id:guid}/lines", AddLine);
         routes.MapPatch("/{id:guid}/lines/{lineId:guid}", EditLine);
         routes.MapDelete("/{id:guid}/lines/{lineId:guid}", DeleteLine);
@@ -260,28 +261,67 @@ public static class RequestEndpoints
     }
 
     private static bool ValidReason(string? value) => !string.IsNullOrWhiteSpace(value) && value.Trim().Length <= 1000;
-    private static bool ValidLine(LineRequest body) =>
-        body.Quantity > 0 && (body.CatalogItemId is not null ||
-            !string.IsNullOrWhiteSpace(body.ProductName) && body.ProductName.Trim().Length <= 200);
+    private static bool ValidLine(LineRequest body) => ValidLine(body.ProductName, body.CatalogItemId, body.Quantity);
+    private static bool ValidLine(string? productName, int? catalogItemId, int quantity) =>
+        quantity > 0 && (catalogItemId is not null ||
+            !string.IsNullOrWhiteSpace(productName) && productName.Trim().Length <= 200);
 
     /// <summary>
     /// Mặt hàng có sẵn phải thuộc danh mục của đề xuất và lấy tên từ danh mục; không chọn mặt hàng
     /// có sẵn nghĩa là hàng Other, Requester tự nhập tên (danh mục Other chỉ có loại này).
     /// </summary>
+    private static Task<(string? Name, IResult? Error)> ResolveProduct(RequestDbContext db,
+        PurchaseRequest item, LineRequest body) =>
+        ResolveProduct(db, item.CategoryCode, body.ProductName, body.CatalogItemId);
+
     private static async Task<(string? Name, IResult? Error)> ResolveProduct(RequestDbContext db,
-        PurchaseRequest item, LineRequest body)
+        string? categoryCode, string? productName, int? catalogItemId)
     {
-        if (body.CatalogItemId is null) return (body.ProductName!.Trim(), null);
-        var catalogItem = await db.CatalogItems.AsNoTracking().FirstOrDefaultAsync(x => x.Id == body.CatalogItemId);
-        if (catalogItem is null || catalogItem.CategoryCode != item.CategoryCode)
+        if (catalogItemId is null) return (productName!.Trim(), null);
+        var catalogItem = await db.CatalogItems.AsNoTracking().FirstOrDefaultAsync(x => x.Id == catalogItemId);
+        if (catalogItem is null || catalogItem.CategoryCode != categoryCode)
             return (null, Bad("The item does not belong to the request's category."));
         return (catalogItem.Name, null);
+    }
+
+    /// <summary>
+    /// Đổi danh mục và thay toàn bộ mặt hàng trong một lần lưu. Mọi dòng được kiểm tra trước, rồi
+    /// danh mục và các dòng mới được ghi bằng một SaveChanges (một giao dịch): nếu có lỗi ở bất kỳ
+    /// bước nào thì danh mục và mặt hàng đã lưu trước đó vẫn giữ nguyên để người dùng thử lại.
+    /// </summary>
+    private static async Task<IResult> ChangeCategory(Guid id, ChangeCategoryRequest body, RequestDbContext db,
+        ClaimsPrincipal user)
+    {
+        if (!ProductCatalog.IsCategory(body.CategoryCode)) return Bad("Choose a valid product category.");
+        if (body.Lines is null || body.Lines.Count == 0) return Bad("Add at least one line item.");
+        if (body.Lines.Any(x => x is null || !ValidLine(x.ProductName, x.CatalogItemId, x.Quantity)))
+            return Bad("Invalid product name or quantity.");
+        var item = await Find(db, id);
+        var error = EditGuard(item, user, body.Version);
+        if (error is not null) return error;
+
+        var lines = new List<RequestLine>();
+        foreach (var input in body.Lines)
+        {
+            var (name, lineError) = await ResolveProduct(db, body.CategoryCode, input.ProductName, input.CatalogItemId);
+            if (lineError is not null) return lineError;
+            lines.Add(new RequestLine { RequestId = id, ProductName = name!, CatalogItemId = input.CatalogItemId, Quantity = input.Quantity });
+        }
+
+        var before = item!.CategoryCode;
+        db.RequestLines.RemoveRange(item.Lines);
+        item.Lines.Clear();
+        item.Lines.AddRange(lines);
+        db.RequestLines.AddRange(lines);
+        item.CategoryCode = body.CategoryCode;
+        return await Save(db, item, "CategoryChanged", Actor(user), item.Status,
+            before is null ? null : $"{ProductCatalog.CategoryName(before)} → {ProductCatalog.CategoryName(body.CategoryCode)}");
     }
 
     private static async Task<IResult> Save(RequestDbContext db, PurchaseRequest item, string action,
         string actor, RequestStatus? fromStatus, string? reason = null, bool created = false, bool noContent = false)
     {
-        if (item.Status == RequestStatus.Returned && action is "ReasonEdited" or "LineAdded" or "LineEdited" or "LineDeleted")
+        if (item.Status == RequestStatus.Returned && action is "ReasonEdited" or "CategoryChanged" or "LineAdded" or "LineEdited" or "LineDeleted")
         {
             var check = await db.QuoteFinancialChecks.FirstOrDefaultAsync(x => x.RequestId == item.Id);
             if (check is not null) db.QuoteFinancialChecks.Remove(check);
@@ -324,6 +364,9 @@ public sealed record CreateRequest(string? Reason, string? CategoryCode);
 public sealed record EditRequest(string? Reason, int Version, string? CategoryCode = null);
 /// <summary>CatalogItemId null nghĩa là hàng Other, khi đó ProductName bắt buộc.</summary>
 public sealed record LineRequest(string? ProductName, int Quantity, int Version, int? CatalogItemId = null);
+public sealed record CategoryLineInput(string? ProductName, int? CatalogItemId, int Quantity);
+/// <summary>Danh mục mới và toàn bộ mặt hàng của đề xuất sau khi đổi (thay thế các dòng cũ).</summary>
+public sealed record ChangeCategoryRequest(string? CategoryCode, List<CategoryLineInput>? Lines, int Version);
 public sealed record VersionRequest(int Version);
 public sealed record DecisionRequest(string? Reason, int Version);
 public sealed record LineResponse(Guid Id, string ProductName, int? CatalogItemId, int Quantity);
