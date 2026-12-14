@@ -181,6 +181,8 @@ export function QuoteQueuePage() {
               <tbody>
                 {state.rows.map(({ item, quotations, progress }) => {
                   const to = `/finance/quote-queue/${item.id}`
+                  // Trang duyệt dùng bộ lọc này cho nút Back, để quay lại đúng trạng thái đang lọc.
+                  const linkState = { queueSearch: searchParams.toString() }
                   const approved = quotations.find((q) => q.isSelected)
                   const total = approved
                     ? approved.grandTotal
@@ -194,11 +196,11 @@ export function QuoteQueuePage() {
                       className="clickable-row"
                       onClick={(e) => {
                         if ((e.target as HTMLElement).closest('a')) return
-                        navigate(to)
+                        navigate(to, { state: linkState })
                       }}
                     >
                       <td className="reason-cell">
-                        <Link to={to} className="clamp-2" title={item.reason}>
+                        <Link to={to} state={linkState} className="clamp-2" title={item.reason}>
                           {item.reason}
                         </Link>
                       </td>

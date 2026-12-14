@@ -1,6 +1,6 @@
 import { ArrowLeft, CheckCircle2, Info, MessageSquareWarning, Undo2, XCircle } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import {
   approveQuotation,
@@ -53,11 +53,15 @@ export function QuoteReviewPage() {
   const [deciding, setDeciding] = useState<Decision | null>(null)
   const [note, setNote] = useState('')
   const navigate = useNavigate()
+  // Về hàng chờ với bộ lọc (status, page) hàng chờ truyền sang khi mở đề xuất.
+  const location = useLocation()
+  const queueSearch = (location.state as { queueSearch?: string } | null)?.queueSearch
+  const queuePath = queueSearch ? `${QUEUE_PATH}?${queueSearch}` : QUEUE_PATH
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ kind: 'success' | 'warning' | 'error'; message: string } | null>(null)
 
   const backLink = (
-    <Link to={QUEUE_PATH} className="back-link">
+    <Link to={queuePath} className="back-link">
       <ArrowLeft size={16} aria-hidden="true" />
       Back to Quotation Approval Queue
     </Link>
@@ -145,7 +149,7 @@ export function QuoteReviewPage() {
     setResult(null)
     try {
       await decideQuotations(request.id, decision, trimmedNote, request.version)
-      navigate(QUEUE_PATH, { state: { notice: DECISION_TEXT[decision].notice } })
+      navigate(queuePath, { state: { notice: DECISION_TEXT[decision].notice } })
     } catch (err) {
       setResult({
         kind: 'error',
