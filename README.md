@@ -7,7 +7,7 @@ Hệ thống quản lý đề xuất mua văn phòng phẩm cho một công ty n
 - Backend: ASP.NET Core 10 Web API
 - Cơ sở dữ liệu: PostgreSQL
 - Triển khai API và PostgreSQL: Railway
-- Frontend: web, triển khai trên Cloudflare Pages (framework chưa chốt)
+- Frontend: web, triển khai trên Cloudflare Pages (bản đầu dùng React + Vite, chờ nhóm xác nhận)
 
 ## Cấu trúc repo
 
@@ -18,4 +18,4 @@ Hệ thống quản lý đề xuất mua văn phòng phẩm cho một công ty n
 - `tests/`: kịch bản và minh chứng kiểm thử; Mạnh tổng hợp.
 - `AI-Usage/`: minh chứng sử dụng AI của từng thành viên; Mạnh tổng hợp.
 
-Xem [thứ tự triển khai](docs/implementation-order.md) trước khi bắt đầu. Chưa chọn framework frontend hoặc cách triển khai ORM/migration; ghi quyết định vào `docs/decisions.md` trước khi áp dụng chung.
+Xem [thứ tự triển khai](docs/implementation-order.md) trước khi bắt đầu. Chưa chốt cách triển khai ORM/migration; framework frontend đang chờ nhóm xác nhận; ghi quyết định vào `docs/decisions.md` trước khi áp dụng chung.

@@ -6,7 +6,7 @@ Thư mục này lưu toàn bộ minh chứng sử dụng AI của nhóm SSI-03 (
 1. [01-tools-and-timeline.md](01-tools-and-timeline.md) — Danh sách công cụ AI & dòng thời gian tiến độ.
 2. `logs/<thanh-vien>.md` — Nhật ký prompt đầy đủ, đánh giá đầu ra AI & kiểm chứng của con người:
    - [logs/namanh.md](logs/namanh.md)
-   - [logs/trang.md](logs/trang.md)
+   - [trang.md](trang.md) (và [logs/trang.md](logs/trang.md))
    - [logs/kien.md](logs/kien.md)
    - [logs/manh.md](logs/manh.md)
 3. [02-contribution-map.md](02-contribution-map.md) — Bản đồ đóng góp & xác nhận của cả nhóm.

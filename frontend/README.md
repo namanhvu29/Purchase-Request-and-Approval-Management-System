@@ -1,5 +1,38 @@
 # Frontend
 
-Trang phụ trách chính. Framework web chưa được nhóm chốt. Dựng giao diện theo 5 vai trò và hợp đồng API trong `docs/api-contract.md`.
+Trang phụ trách chính. Dựng giao diện theo 5 vai trò và hợp đồng API trong `docs/api-contract.md`.
 
-Có thể làm bố cục, đăng nhập và màn hình mẫu song song với backend; chỉ nối dữ liệu thật khi API tương ứng đã ổn định.
+**Công nghệ (chờ nhóm xác nhận tại `docs/decisions.md`):** React 19 + TypeScript, Vite, React Router. Build ra file tĩnh trong `dist/` để triển khai lên Cloudflare Pages.
+
+## Chạy tại máy cá nhân
+
+Cần Node.js 20.19+ hoặc 22.12+. Từ thư mục `frontend/`:
+
+```bash
+npm install
+npm run dev
+```
+
+Mở http://localhost:5173. Khi chạy bằng `npm run dev`, Vite chuyển `/api` và `/health` sang backend ở `http://localhost:5080`, nên cần chạy backend trước (xem `backend/README.md`) và không cần cấu hình CORS. Đăng nhập bằng một trong năm tài khoản demo: `requester`, `approver`, `procurementofficer`, `financeofficer`, `administrator`, với mật khẩu demo đã đặt khi chạy backend.
+
+## Cấu hình khi triển khai
+
+Sao chép `.env.example` thành `.env` (không commit) hoặc khai báo biến trên Cloudflare Pages:
+
+- `VITE_API_BASE_URL`: URL gốc của API trên Railway, không có `/` ở cuối.
+
+Backend cần thêm origin của Cloudflare Pages vào `Cors__AllowedOrigins__0`.
+
+- Lệnh build: `npm run build`; thư mục kết quả: `dist`.
+
+## Cấu trúc
+
+- `src/api/client.ts`: gọi API, gắn token Bearer, đọc lỗi `problem+json`.
+- `src/auth/`: đăng nhập, lưu phiên trong `sessionStorage`, chặn route theo vai trò.
+- `src/auth/roles.ts`: danh sách vai trò, đường dẫn khu vực và menu của từng vai trò.
+- `src/layout/AppLayout.tsx`: thanh trên và menu bên trái.
+- `src/pages/`: trang đăng nhập, 403, 404 và màn hình giữ chỗ.
+
+## Điều hướng theo vai trò
+
+Sau khi đăng nhập, người dùng được chuyển tới khu vực của vai trò mình: `/requester`, `/approver`, `/procurement`, `/finance`, `/admin`. Vào khu vực của vai trò khác sẽ bị chuyển tới trang 403. Đây chỉ là điều hướng; quyền thật vẫn do backend kiểm tra. Các màn hình trong menu hiện là màn hình giữ chỗ, theo danh sách gợi ý ở mục 5 của brief.

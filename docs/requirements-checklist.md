@@ -10,9 +10,9 @@ Tài liệu đối chiếu toàn bộ yêu cầu **[Đề]** và **[Nhóm]** t�
 | --- | --- | --- | --- | --- | --- |
 | K1 | Frontend & Backend đều triển khai công khai (không demo localhost), FE gọi API thật | `[Đề]` | Trang, Nam Anh, Mạnh | URL Cloudflare Pages + Railway API + video/ảnh Network tab gọi thật | Chưa xong |
 | K2 | Đủ cả 2 tầng (Frontend + Backend + PostgreSQL) hoạt động thông suốt | `[Đề]` | Cả nhóm | Test E2E tạo dữ liệu từ UI → lưu PostgreSQL → tải lại giữ nguyên | Chưa xong |
-| K3 | XML nhập phải kiểm tra bằng XSD **trước khi ghi DB**; tệp sai trả lỗi cụ thể, không lưu dở dang | `[Đề]`/`[Nhóm]` | Mạnh, Nam Anh | `quotation.xsd`, 1 XML hợp lệ, 2 XML sai, API test chứng minh rollback/không ghi | Đang làm (`QA-01`) |
+| K3 | XML nhập phải kiểm tra bằng XSD **trước khi ghi DB**; tệp sai trả lỗi cụ thể, không lưu dở dang | `[Đề]`/`[Nhóm]` | Mạnh, Nam Anh | `quotation.xsd`, 1 XML hợp lệ, 2 XML sai, API test chứng minh rollback/không ghi | Xong (`QA-01` + `QA-03` đã merge) |
 | K4 | Báo cáo tổng hợp có số liệu từ dữ liệu mẫu (không biến giá trị chưa có báo giá thành `0`) | `[Đề]`/`[Nhóm]` | Kiên, Trang | Dashboard >= 3 KPI, 1 bảng, 2 biểu đồ, lọc, drill-down, xuất báo cáo + file đối chiếu tay | Chưa xong |
-| K5 | Hồ sơ `AI-Usage` đầy đủ 7 thành phần và ≥ 3 ca nhóm sửa/bác bỏ gợi ý AI | `[Đề]` | Cả nhóm (Mạnh tổng hợp) | Thư mục `AI-Usage/` đủ log 4 thành viên + bảng `03-ai-corrections.md` | Khung đã sẵn sàng |
+| K5 | Hồ sơ `AI-Usage` đầy đủ 7 thành phần và ≥ 3 ca nhóm sửa/bác bỏ gợi ý AI | `[Đề]` | Cả nhóm (Mạnh tổng hợp) | Thư mục `AI-Usage/` đủ log 4 thành viên + bảng `03-ai-corrections.md` | Đã đủ ≥ 4 ca (`C1..C4`), còn chờ log của Kiên & phần cuối `FE-04` |
 
 > **Quy tắc bảo vệ (Điểm 0):** Mọi thành viên phải tự giải thích được phần mình làm (truy vết FE → API → DB, giải thích XSD/XML, tính lại số báo cáo, giải thích chỗ đã sửa AI).
 
@@ -24,9 +24,9 @@ Tài liệu đối chiếu toàn bộ yêu cầu **[Đề]** và **[Nhóm]** t�
 | --- | --- | --- | --- | --- |
 | Thực thể nghiệp vụ | ≥ 6 thực thể liên quan | 12 thực thể (bắt buộc có `Department` dù chỉ 1 phòng ban) | `DB-01` | Chưa xong |
 | Màn hình nghiệp vụ | ≥ 5 màn hình | Đề xuất 8 màn hình + Login | `FE-01..04` | Chưa xong |
-| REST API | ≥ 12 endpoint có ý nghĩa | Auth + Requests/Lines + Approvals + Suppliers/Quotes + Budget + PO + Receipts + Dashboard | `BE-01..05`, `DB-04` | Đang làm (`BE-01` xong) |
-| Vai trò & Demo | Đủ 5 vai trò + tài khoản demo | `Requester`, `Approver`, `ProcurementOfficer`, `FinanceOfficer`, `Administrator` | `BE-01`, `DB-01` | `BE-01` xong bản env |
-| OpenAPI / Swagger | Có tài liệu API tương tác | `/openapi/v1.json` (cần bổ sung UI Swagger/Scalar cho demo) | `BE-01`, `BE-05` | Chưa có UI |
+| REST API | ≥ 12 endpoint có ý nghĩa | Auth + Requests/Lines + Approvals + Suppliers/Quotes + XML + Budget + PO + Receipts | `BE-01..05`, `DB-04` | `BE-01..05` & `QA-03` xong (còn API báo cáo `DB-04`) |
+| Vai trò & Demo | Đủ 5 vai trò + tài khoản demo | `Requester`, `Approver`, `ProcurementOfficer`, `FinanceOfficer`, `Administrator` | `BE-01`, `DB-01` | `BE-01` xong bản env (chưa cấu hình Production trên Railway) |
+| OpenAPI / Swagger | Có tài liệu API tương tác | `/swagger` & `/openapi/v1.json` (có Bearer scheme) | `BE-01`, `BE-05` | Xong (`BE-05`, PR #29 đã merge) |
 
 ---
 
@@ -39,12 +39,12 @@ Tài liệu đối chiếu toàn bộ yêu cầu **[Đề]** và **[Nhóm]** t�
 | BR-03 | Duyệt nhu cầu là quyết định **toàn bộ** (Approve / Return / Reject), 1 cấp duyệt, **cấm tự duyệt** | `[Nhóm]` | `BE-02` | Chưa xong |
 | BR-04 | Đề xuất `Rejected` không được mở lại | `[Nhóm]` | `BE-02` | Chưa xong |
 | BR-05 | Bắt buộc **2–3 báo giá hợp lệ** (không ngoại lệ 1 báo giá); so sánh gồm tiền hàng + thuế + phí giao + thời gian giao | `[Nhóm]` | `BE-03`, `FE-03` | Chưa xong |
-| BR-06 | `FinanceOfficer` xác nhận ngân sách tháng trước khi `Approver` duyệt báo giá; kiểm tra hạn mức cấu hình (không hard-code) | `[Nhóm]` | `DB-02`, `BE-03` | Chưa xong |
+| BR-06 | `FinanceOfficer` xác nhận ngân sách tháng và duyệt báo giá; kiểm tra hạn mức cấu hình (không hard-code) | `[Nhóm]` | `DB-02`, `BE-03` | Chưa xong |
 | BR-07 | 1 đề xuất → tối đa 1 PO cho 1 nhà cung cấp từ báo giá được duyệt | `[Nhóm]` | `BE-04`, `DB-03` | Chưa xong |
 | BR-08 | Nhận hàng nhiều đợt: chỉ nhận đúng mặt hàng, **cấm giao thừa** (vượt PO hoặc lượng duyệt); thiếu thì ghi sai lệch | `[Nhóm]` | `BE-04`, `FE-04` | Chưa xong |
 | BR-09 | Chỉ đóng (`Closed`) khi đã nhận đủ hàng, ký bàn giao và chuyển chứng từ cho kế toán | `[Nhóm]` | `BE-04`, `FE-04` | Chưa xong |
 | BR-10 | Lưu lịch sử trạng thái và dấu vết kiểm toán (ai, lúc nào, trạng thái trước/sau, lý do, phiên bản) | `[Đề]` | `BE-02..04` | Chưa xong |
-| BR-11 | XML báo giá: hỗ trợ cả **nhập và xuất**; XSD kiểm tra 7 nhóm trường (NCC, hiệu lực, tiền tệ, dòng hàng, giá, thuế, giao hàng) | `[Đề]`/`[Nhóm]` | `QA-01`, `QA-03` | Đang làm (`QA-01`) |
+| BR-11 | XML báo giá: hỗ trợ cả **nhập và xuất**; XSD kiểm tra 7 nhóm trường (NCC, hiệu lực, tiền tệ, dòng hàng, giá, thuế, giao hàng) | `[Đề]`/`[Nhóm]` | `QA-01`, `QA-03` | Xong (`QuotationXml.cs` + `QuotationXmlApiTests`) |
 | BR-12 | Dashboard: ≥ 3 KPI, 1 bảng, 2 biểu đồ, lọc ngày & chiều nghiệp vụ, drill-down, xuất báo cáo; chưa có báo giá không biến thành `0` | `[Đề]`/`[Nhóm]` | `DB-04`, `FE-04` | Chưa xong |
 
 ---
