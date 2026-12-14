@@ -71,6 +71,15 @@ public sealed class OrderFlowTests
             $"/api/requests/{request.Id}/quotations/reject",
             new DecisionRequest("No longer needed", request.Version)));
         Assert.Equal("Rejected", rejected.GetProperty("status").GetString());
+        var poList = await procurement.GetFromJsonAsync<JsonElement>("/api/requests?status=Rejected");
+        Assert.Equal(1, poList.GetProperty("totalCount").GetInt32());
+        Assert.Equal(request.Id, poList.GetProperty("items")[0].GetProperty("id").GetGuid());
+        Assert.Equal(HttpStatusCode.OK, (await procurement.GetAsync($"/api/requests/{request.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await procurement.GetAsync($"/api/requests/{request.Id}/quotations")).StatusCode);
+        var poHistory = await procurement.GetFromJsonAsync<List<HistoryResponse>>($"/api/requests/{request.Id}/history");
+        Assert.Contains(poHistory!, x => x.Action == "QuotationsRejected" &&
+            x.ActorId == "financeofficer" && x.Reason == "No longer needed");
+        Assert.Equal(HttpStatusCode.OK, (await finance.GetAsync($"/api/requests/{request.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await procurement.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/submit",
             new VersionRequest(rejected.GetProperty("version").GetInt32()))).StatusCode);

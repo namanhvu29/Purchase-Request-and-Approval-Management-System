@@ -52,6 +52,20 @@ export function QuoteStatusCallout({ request, progress, quotations, hideActions 
     )
   }
 
+  if (request.status === 'Rejected' && progress.rejectedAt) {
+    return (
+      <div className="callout callout-warning">
+        <MessageSquareWarning size={20} aria-hidden="true" />
+        <div className="callout-body">
+          <strong>Quotations rejected by finance</strong>
+          <p className="muted">{formatDateTime(progress.rejectedAt)}</p>
+          {progress.rejectionReason && <p className="decision-note">“{progress.rejectionReason}”</p>}
+          <p>This request is closed and its quotations can no longer be changed.</p>
+        </div>
+      </div>
+    )
+  }
+
   if (hasPurchaseOrder(request.status)) {
     return (
       <div className="callout callout-success">

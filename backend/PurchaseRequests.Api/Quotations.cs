@@ -85,7 +85,7 @@ public static class QuotationEndpoints
     {
         var request = await db.Requests.AsNoTracking().Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
         if (request is null) return Missing();
-        if (!RequestEndpoints.CanView(request, user)) return Missing();
+        if (!await RequestEndpoints.CanView(request, user, db)) return Missing();
         var quotes = await db.Quotations.AsNoTracking().Include(x => x.Supplier).Include(x => x.Lines)
             .Where(x => x.RequestId == requestId).OrderBy(x => x.CreatedAtUtc).ThenBy(x => x.Id).ToListAsync();
         return Results.Ok(quotes.Select(x => Summary(x, request, null)));
@@ -150,7 +150,7 @@ public static class QuotationEndpoints
         var request = await db.Requests.AsNoTracking().Include(x => x.Lines)
             .FirstOrDefaultAsync(x => x.Id == requestId && !x.IsDeleted);
         if (request is null) return Missing();
-        if (!RequestEndpoints.CanView(request, user)) return Missing();
+        if (!await RequestEndpoints.CanView(request, user, db)) return Missing();
         var quotes = await db.Quotations.AsNoTracking().Include(x => x.Supplier).Include(x => x.Lines)
             .Where(x => x.RequestId == requestId).ToListAsync();
         return Results.Ok(new { requestId, status = request.Status.ToString(), request.Version,

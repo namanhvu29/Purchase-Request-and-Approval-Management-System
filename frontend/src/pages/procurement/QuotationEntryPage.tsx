@@ -68,7 +68,8 @@ export function QuotationEntryPage() {
   // Finance đã duyệt báo giá: chỉ còn xem lại báo giá và tạo/xem đơn hàng.
   const approved = request.status === 'QuoteApproved'
   const ordered = hasPurchaseOrder(request.status)
-  const decided = approved || ordered
+  const rejected = request.status === 'Rejected'
+  const decided = approved || ordered || rejected
 
   async function confirmDelete() {
     if (!toDelete || deleting) return

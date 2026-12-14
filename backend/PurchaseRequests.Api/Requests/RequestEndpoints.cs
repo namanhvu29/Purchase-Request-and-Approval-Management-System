@@ -26,16 +26,20 @@ public static class RequestEndpoints
 
     private static string Actor(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;
     private static string Role(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.Role)!;
-    internal static bool CanView(PurchaseRequest item, ClaimsPrincipal user) =>
-        item.RequesterId == Actor(user) ||
-        (Role(user) == Roles.Approver && item.Status != RequestStatus.Draft) ||
-        (Role(user) == Roles.ProcurementOfficer &&
-        (item.Status is RequestStatus.NeedApproved or RequestStatus.QuotationSubmitted or RequestStatus.QuotationReturned or
-            RequestStatus.QuoteApproved or RequestStatus.Ordered or RequestStatus.PartiallyReceived or
-            RequestStatus.Received or RequestStatus.Closed)) ||
-        (Role(user) == Roles.FinanceOfficer &&
-        (item.Status is RequestStatus.QuotationSubmitted or RequestStatus.QuoteApproved or
-            RequestStatus.Ordered or RequestStatus.PartiallyReceived or RequestStatus.Received or RequestStatus.Closed));
+    internal static async Task<bool> CanView(PurchaseRequest item, ClaimsPrincipal user, RequestDbContext db)
+    {
+        if (item.RequesterId == Actor(user) || Role(user) == Roles.Approver && item.Status != RequestStatus.Draft)
+            return true;
+        if (Role(user) is not (Roles.ProcurementOfficer or Roles.FinanceOfficer)) return false;
+        if (item.Status == RequestStatus.Rejected)
+            return await db.RequestHistory.AnyAsync(x => x.RequestId == item.Id && x.Action == "QuotationsRejected");
+        return Role(user) == Roles.ProcurementOfficer
+            ? item.Status is RequestStatus.NeedApproved or RequestStatus.QuotationSubmitted or
+                RequestStatus.QuotationReturned or RequestStatus.QuoteApproved or RequestStatus.Ordered or
+                RequestStatus.PartiallyReceived or RequestStatus.Received or RequestStatus.Closed
+            : item.Status is RequestStatus.QuotationSubmitted or RequestStatus.QuoteApproved or
+                RequestStatus.Ordered or RequestStatus.PartiallyReceived or RequestStatus.Received or RequestStatus.Closed;
+    }
     private static bool CanEdit(PurchaseRequest item, ClaimsPrincipal user) =>
         item.RequesterId == Actor(user) && item.Status is RequestStatus.Draft or RequestStatus.Returned;
     private static IResult Bad(string title) => Results.Problem(statusCode: 400, title: title);
@@ -69,11 +73,13 @@ public static class RequestEndpoints
               x.Status == RequestStatus.QuotationReturned ||
               x.Status == RequestStatus.QuoteApproved || x.Status == RequestStatus.Ordered ||
               x.Status == RequestStatus.PartiallyReceived || x.Status == RequestStatus.Received ||
-              x.Status == RequestStatus.Closed) ||
+              x.Status == RequestStatus.Closed ||
+              x.Status == RequestStatus.Rejected && x.History.Any(h => h.Action == "QuotationsRejected")) ||
              role == Roles.FinanceOfficer &&
              (x.Status == RequestStatus.QuotationSubmitted || x.Status == RequestStatus.QuoteApproved ||
               x.Status == RequestStatus.Ordered || x.Status == RequestStatus.PartiallyReceived ||
-              x.Status == RequestStatus.Received || x.Status == RequestStatus.Closed)));
+              x.Status == RequestStatus.Received || x.Status == RequestStatus.Closed ||
+              x.Status == RequestStatus.Rejected && x.History.Any(h => h.Action == "QuotationsRejected"))));
         if (filter is not null) query = query.Where(x => x.Status == filter);
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -115,7 +121,7 @@ public static class RequestEndpoints
     private static async Task<IResult> Get(Guid id, RequestDbContext db, ClaimsPrincipal user)
     {
         var item = await Find(db, id);
-        return item is null || !CanView(item, user) ? Missing() : Results.Ok(ToDetail(item));
+        return item is null || !await CanView(item, user, db) ? Missing() : Results.Ok(ToDetail(item));
     }
 
     private static async Task<IResult> Edit(Guid id, EditRequest body, RequestDbContext db, ClaimsPrincipal user)
@@ -211,7 +217,7 @@ public static class RequestEndpoints
     private static async Task<IResult> History(Guid id, RequestDbContext db, ClaimsPrincipal user)
     {
         var item = await Find(db, id);
-        if (item is null || !CanView(item, user)) return Missing();
+        if (item is null || !await CanView(item, user, db)) return Missing();
         var events = await db.RequestHistory.AsNoTracking().Where(x => x.RequestId == id)
             .OrderBy(x => x.AtUtc).ThenBy(x => x.Version)
             .Select(x => new HistoryResponse(x.Action, x.ActorId,

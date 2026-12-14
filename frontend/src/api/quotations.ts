@@ -139,6 +139,8 @@ export interface QuoteProgress {
   /** Lần Finance trả lại gần nhất (lý do do Finance nhập hoặc do vượt ngân sách/hạn mức). */
   returnedAt: string | null
   returnReason: string | null
+  rejectedAt: string | null
+  rejectionReason: string | null
 }
 
 // Các thay đổi làm xác nhận ngân sách mất hiệu lực (backend xóa bản xác nhận khi có các thay đổi này).
@@ -149,11 +151,15 @@ export function quoteProgress(history: HistoryEvent[]): QuoteProgress {
   let confirmed: { quoteId: string | null; amount: number | null; by: string } | null = null
   let submitted: { at: string; by: string } | null = null
   let returned: { at: string; reason: string | null } | null = null
+  let rejected: { at: string; reason: string | null } | null = null
   for (const event of history) {
     if (event.action === 'QuotationsSubmitted' || event.action === 'QuotationsResubmitted') {
       submitted = { at: event.atUtc, by: event.actorId }
     } else if (event.action === 'QuotationsReturned') {
       returned = { at: event.atUtc, reason: event.reason }
+      confirmed = null
+    } else if (event.action === 'QuotationsRejected') {
+      rejected = { at: event.atUtc, reason: event.reason }
       confirmed = null
     }
     if (event.action === 'QuotationAdded') quotationCount++
@@ -173,6 +179,8 @@ export function quoteProgress(history: HistoryEvent[]): QuoteProgress {
     submittedBy: submitted?.by ?? null,
     returnedAt: returned?.at ?? null,
     returnReason: returned?.reason ?? null,
+    rejectedAt: rejected?.at ?? null,
+    rejectionReason: rejected?.reason ?? null,
   }
 }
 
