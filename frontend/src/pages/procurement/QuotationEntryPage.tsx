@@ -122,6 +122,8 @@ export function QuotationEntryPage() {
             </div>
             <div className="panel-body">
               <dl className="request-facts">
+                <dt>Category</dt>
+                <dd>{request.categoryName ?? '—'}</dd>
                 <dt>Reason</dt>
                 <dd className="reason-text">{request.reason}</dd>
                 <dt>Requested by</dt>

@@ -129,6 +129,10 @@ export function RequestSummaryCard({ request, labels }: { request: RequestDetail
 
       <dl className="detail-grid">
         <div>
+          <dt>Category</dt>
+          <dd>{request.categoryName ?? '—'}</dd>
+        </div>
+        <div>
           <dt>Status</dt>
           <dd>{statusLabel(request.status, labels)}</dd>
         </div>

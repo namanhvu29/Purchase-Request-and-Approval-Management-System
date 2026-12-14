@@ -9,6 +9,8 @@ public sealed class PurchaseRequest
     public Guid Id { get; set; } = Guid.NewGuid();
     public string RequesterId { get; set; } = "";
     public string Reason { get; set; } = "";
+    /// <summary>Danh mục của cả đề xuất; null chỉ với đề xuất tạo trước khi có danh mục.</summary>
+    public string? CategoryCode { get; set; }
     public RequestStatus Status { get; set; } = RequestStatus.Draft;
     public int Version { get; set; } = 1;
     public bool IsDeleted { get; set; }
@@ -25,6 +27,8 @@ public sealed class RequestLine
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid RequestId { get; set; }
     public string ProductName { get; set; } = "";
+    /// <summary>Mặt hàng có sẵn trong danh mục; null nghĩa là hàng Other do Requester tự nhập.</summary>
+    public int? CatalogItemId { get; set; }
     public int Quantity { get; set; }
 }
 
@@ -48,6 +52,8 @@ public sealed class Supplier
     public string Name { get; set; } = "";
     public string Code { get; set; } = "";
     public string? ContactEmail { get; set; }
+    /// <summary>Mỗi nhà cung cấp thuộc đúng một danh mục.</summary>
+    public string CategoryCode { get; set; } = ProductCatalog.OtherCode;
 }
 
 public sealed class Quotation
@@ -165,6 +171,8 @@ public sealed class RequestDbContext(DbContextOptions<RequestDbContext> options)
     public DbSet<PurchaseRequest> Requests => Set<PurchaseRequest>();
     public DbSet<RequestLine> RequestLines => Set<RequestLine>();
     public DbSet<RequestHistory> RequestHistory => Set<RequestHistory>();
+    public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
+    public DbSet<CatalogItem> CatalogItems => Set<CatalogItem>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
     public DbSet<Quotation> Quotations => Set<Quotation>();
     public DbSet<QuotationLine> QuotationLines => Set<QuotationLine>();
@@ -193,6 +201,25 @@ public sealed class RequestDbContext(DbContextOptions<RequestDbContext> options)
             entity.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Cascade);
             entity.HasMany(x => x.History).WithOne().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Cascade);
             entity.HasMany(x => x.Quotations).WithOne().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Cascade);
+            entity.Property(x => x.CategoryCode).HasMaxLength(30);
+            entity.HasOne<ProductCategory>().WithMany().HasForeignKey(x => x.CategoryCode).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<ProductCategory>(entity =>
+        {
+            entity.ToTable("product_categories"); entity.HasKey(x => x.Code);
+            entity.Property(x => x.Code).HasMaxLength(30);
+            entity.Property(x => x.Name).HasMaxLength(100).IsRequired();
+            entity.HasData(ProductCatalog.Categories);
+        });
+        model.Entity<CatalogItem>(entity =>
+        {
+            entity.ToTable("catalog_items"); entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).ValueGeneratedNever();
+            entity.Property(x => x.CategoryCode).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            entity.HasIndex(x => new { x.CategoryCode, x.Name }).IsUnique();
+            entity.HasOne<ProductCategory>().WithMany().HasForeignKey(x => x.CategoryCode).OnDelete(DeleteBehavior.Restrict);
+            entity.HasData(ProductCatalog.Items);
         });
         model.Entity<RequestLine>(entity =>
         {
@@ -200,6 +227,7 @@ public sealed class RequestDbContext(DbContextOptions<RequestDbContext> options)
             entity.HasKey(x => x.Id);
             entity.Property(x => x.ProductName).HasMaxLength(200).IsRequired();
             entity.HasIndex(x => x.RequestId);
+            entity.HasOne<CatalogItem>().WithMany().HasForeignKey(x => x.CatalogItemId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<RequestHistory>(entity =>
         {
@@ -220,6 +248,10 @@ public sealed class RequestDbContext(DbContextOptions<RequestDbContext> options)
             entity.Property(x => x.Code).HasMaxLength(50).IsRequired();
             entity.HasIndex(x => x.Code).IsUnique();
             entity.Property(x => x.ContactEmail).HasMaxLength(200);
+            entity.Property(x => x.CategoryCode).HasMaxLength(30).IsRequired();
+            entity.HasIndex(x => x.CategoryCode);
+            entity.HasOne<ProductCategory>().WithMany().HasForeignKey(x => x.CategoryCode).OnDelete(DeleteBehavior.Restrict);
+            entity.HasData(ProductCatalog.Suppliers);
         });
         model.Entity<Quotation>(entity =>
         {

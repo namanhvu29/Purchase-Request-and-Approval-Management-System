@@ -89,6 +89,9 @@ public static class QuotationXmlEndpoints
         var supplier = await db.Suppliers.FirstOrDefaultAsync(x => x.Code == parsed.SupplierCode);
         if (supplier is null)
             return ValidationProblem("Unknown supplier.", [$"Supplier code '{parsed.SupplierCode}' does not exist."]);
+        if (!QuotationEndpoints.SupplierMatchesCategory(supplier, request))
+            return ValidationProblem(QuotationEndpoints.SupplierCategoryMismatch,
+                [$"Supplier '{parsed.SupplierCode}' does not belong to category '{request.CategoryCode}'."]);
 
         if (request.Quotations.Any(x => x.SupplierId == supplier.Id))
             return Results.Problem(statusCode: StatusCodes.Status409Conflict,

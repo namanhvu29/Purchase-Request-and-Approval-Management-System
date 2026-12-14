@@ -31,7 +31,7 @@ public sealed class QuotationApiTests
         using var finance = await Client(factory, "financeofficer");
         using var admin = await Client(factory, "administrator");
 
-        var created = await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Restock office paper"));
+        var created = await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Restock office paper", "STATIONERY"));
         var request = (await created.Content.ReadFromJsonAsync<RequestDetail>())!;
         Assert.Equal(HttpStatusCode.NotFound, (await approver.GetAsync(
             $"/api/requests/{request.Id}/quotations/compare")).StatusCode);
@@ -49,9 +49,9 @@ public sealed class QuotationApiTests
         Assert.Equal(HttpStatusCode.OK, (await procurement.GetAsync($"/api/requests/{request.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await finance.GetAsync($"/api/requests/{request.Id}")).StatusCode);
 
-        var supplier1 = (await (await procurement.PostAsJsonAsync("/api/suppliers", new SupplierInput("S1", "Supplier One", null)))
+        var supplier1 = (await (await procurement.PostAsJsonAsync("/api/suppliers", new SupplierInput("S1", "Supplier One", null, "STATIONERY")))
             .Content.ReadFromJsonAsync<Supplier>())!;
-        var supplier2 = (await (await procurement.PostAsJsonAsync("/api/suppliers", new SupplierInput("S2", "Supplier Two", null)))
+        var supplier2 = (await (await procurement.PostAsJsonAsync("/api/suppliers", new SupplierInput("S2", "Supplier Two", null, "STATIONERY")))
             .Content.ReadFromJsonAsync<Supplier>())!;
         var supplierSearch = await procurement.GetFromJsonAsync<List<Supplier>>("/api/suppliers?search=supplier%20one");
         Assert.Single(supplierSearch!);
@@ -140,7 +140,7 @@ public sealed class QuotationApiTests
         using var finance = await Client(factory, "financeofficer");
         using var admin = await Client(factory, "administrator");
 
-        var request = (await (await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Paper")))
+        var request = (await (await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Paper", "STATIONERY")))
             .Content.ReadFromJsonAsync<RequestDetail>())!;
         request = (await (await requester.PostAsJsonAsync($"/api/requests/{request.Id}/lines",
             new LineRequest("A4 paper", 2, request.Version))).Content.ReadFromJsonAsync<RequestDetail>())!;
@@ -152,7 +152,7 @@ public sealed class QuotationApiTests
         async Task<Guid> AddQuote(string code)
         {
             var supplier = (await (await procurement.PostAsJsonAsync("/api/suppliers",
-                new SupplierInput(code, code, null))).Content.ReadFromJsonAsync<Supplier>())!;
+                new SupplierInput(code, code, null, "STATIONERY"))).Content.ReadFromJsonAsync<Supplier>())!;
             var result = await procurement.PostAsJsonAsync($"/api/requests/{request.Id}/quotations",
                 new QuotationInput(supplier.Id, "VND", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10)),
                     2, 0, 0, [new QuotationLineInput(request.Lines[0].Id, 100)], request.Version));

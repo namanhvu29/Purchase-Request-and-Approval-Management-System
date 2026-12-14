@@ -49,13 +49,15 @@ export function QuotationForm({ request, quotedSupplierIds, onSaved, onCancel, o
 
   useEffect(() => {
     const controller = new AbortController()
-    listSuppliers(controller.signal)
+    // Chỉ lấy nhà cung cấp cùng danh mục với đề xuất (backend cũng từ chối báo giá khác danh mục).
+    // Đề xuất cũ chưa có danh mục thì lấy tất cả.
+    listSuppliers(request.categoryCode, controller.signal)
       .then(setSuppliers)
       .catch(() => {
         if (!controller.signal.aborted) setSuppliersError('Could not load suppliers.')
       })
     return () => controller.abort()
-  }, [])
+  }, [request.categoryCode])
 
   const available = (suppliers ?? []).filter((s) => !quotedSupplierIds.includes(s.id))
 
@@ -154,8 +156,16 @@ export function QuotationForm({ request, quotedSupplierIds, onSaved, onCancel, o
 
       <div className="panel-body">
         {suppliersError && <p className="error">{suppliersError}</p>}
+        {request.categoryName && (
+          <p className="muted">
+            Showing {request.categoryName} suppliers only, the same category as this request.
+          </p>
+        )}
         {suppliers && available.length === 0 && (
-          <p className="muted">Every supplier already has a quotation for this request. Add a new supplier first.</p>
+          <p className="muted">
+            Every {request.categoryName ? `${request.categoryName} ` : ''}supplier already has a quotation for this
+            request.
+          </p>
         )}
 
         <div className="quote-form-row">

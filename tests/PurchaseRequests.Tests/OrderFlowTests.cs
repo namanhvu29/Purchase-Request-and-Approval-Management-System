@@ -38,7 +38,7 @@ public sealed class OrderFlowTests
         using var finance = await Client(factory, "financeofficer");
         using var procurement = await Client(factory, "procurementofficer");
         var request = (await (await requester.PostAsJsonAsync("/api/requests",
-            new CreateRequest("Pens"))).Content.ReadFromJsonAsync<RequestDetail>())!;
+            new CreateRequest("Pens", "STATIONERY"))).Content.ReadFromJsonAsync<RequestDetail>())!;
         request = (await (await requester.PostAsJsonAsync($"/api/requests/{request.Id}/lines",
             new LineRequest("Pen", 2, request.Version))).Content.ReadFromJsonAsync<RequestDetail>())!;
         request = (await (await requester.PostAsJsonAsync($"/api/requests/{request.Id}/submit",
@@ -51,7 +51,7 @@ public sealed class OrderFlowTests
         foreach (var code in new[] { "REJECT-A", "REJECT-B" })
         {
             var supplier = await Json(await procurement.PostAsJsonAsync("/api/suppliers",
-                new SupplierInput(code, code, null)));
+                new SupplierInput(code, code, null, "STATIONERY")));
             var quotation = await Json(await procurement.PostAsJsonAsync($"/api/requests/{request.Id}/quotations",
                 new QuotationInput(supplier.GetProperty("id").GetGuid(), "VND",
                     DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10)), 2, 0, 0,
@@ -96,7 +96,7 @@ public sealed class OrderFlowTests
         using var admin = await Client(factory, "administrator");
 
         var request = (await (await requester.PostAsJsonAsync("/api/requests",
-            new CreateRequest("Office paper"))).Content.ReadFromJsonAsync<RequestDetail>())!;
+            new CreateRequest("Office paper", "STATIONERY"))).Content.ReadFromJsonAsync<RequestDetail>())!;
         request = (await (await requester.PostAsJsonAsync($"/api/requests/{request.Id}/lines",
             new LineRequest("A4 paper", 5, request.Version))).Content.ReadFromJsonAsync<RequestDetail>())!;
         request = (await (await requester.PostAsJsonAsync($"/api/requests/{request.Id}/submit",
@@ -104,8 +104,8 @@ public sealed class OrderFlowTests
         request = (await (await approver.PostAsJsonAsync($"/api/requests/{request.Id}/approve-need",
             new VersionRequest(request.Version))).Content.ReadFromJsonAsync<RequestDetail>())!;
 
-        var supplier1 = await Json(await procurement.PostAsJsonAsync("/api/suppliers", new SupplierInput("ORDER-A", "Paper A", null)));
-        var supplier2 = await Json(await procurement.PostAsJsonAsync("/api/suppliers", new SupplierInput("ORDER-B", "Paper B", null)));
+        var supplier1 = await Json(await procurement.PostAsJsonAsync("/api/suppliers", new SupplierInput("ORDER-A", "Paper A", null, "STATIONERY")));
+        var supplier2 = await Json(await procurement.PostAsJsonAsync("/api/suppliers", new SupplierInput("ORDER-B", "Paper B", null, "STATIONERY")));
         async Task<Guid> AddQuote(Guid supplierId, decimal price)
         {
             var result = await Json(await procurement.PostAsJsonAsync($"/api/requests/{request.Id}/quotations",

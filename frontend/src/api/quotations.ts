@@ -40,11 +40,14 @@ export interface Supplier {
   code: string
   name: string
   contactEmail: string | null
+  /** Mỗi nhà cung cấp thuộc đúng một danh mục sản phẩm. */
+  categoryCode: string
 }
 
 /** GET /api/suppliers — danh sách nhà cung cấp, theo tên A–Z. */
-export function listSuppliers(signal?: AbortSignal): Promise<Supplier[]> {
-  return apiFetch('/api/suppliers', { signal })
+export function listSuppliers(categoryCode?: string | null, signal?: AbortSignal): Promise<Supplier[]> {
+  const query = categoryCode ? `?category=${encodeURIComponent(categoryCode)}` : ''
+  return apiFetch(`/api/suppliers${query}`, { signal })
 }
 
 export interface NewQuotation {

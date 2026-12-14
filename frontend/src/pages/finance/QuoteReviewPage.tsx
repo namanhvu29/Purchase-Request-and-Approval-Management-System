@@ -196,6 +196,8 @@ export function QuoteReviewPage() {
           </div>
           <div className="panel-body">
             <dl className="request-facts">
+              <dt>Category</dt>
+              <dd>{request.categoryName ?? '—'}</dd>
               <dt>Requested by</dt>
               <dd>{request.requesterId}</dd>
               {progress.submittedAt && (
