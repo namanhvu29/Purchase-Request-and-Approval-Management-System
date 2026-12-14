@@ -56,7 +56,9 @@ Endpoint kiểm tra tiến trình API, công khai; response `200`: `{"status":"o
 
 ## Đề xuất và duyệt nhu cầu — đã triển khai
 
-Tên trạng thái tham chiếu `workflow-draft.md`. Mỗi đề xuất có `reason` và ít nhất một dòng hàng khi gửi. `productName` là tên hàng văn phòng phẩm nhập bởi nhân viên; không có giá dự kiến. Dữ liệu lưu bằng EF Core/PostgreSQL; SQLite chỉ dùng khi phát triển/kiểm thử.
+Tên trạng thái tham chiếu `workflow-draft.md`. Mỗi đề xuất có `reason` và ít nhất một dòng hàng khi gửi. `productName` là tên hàng; không có giá dự kiến.
+
+**Danh mục sản phẩm.** Mỗi đề xuất thuộc đúng một danh mục (`categoryCode`), chọn khi tạo và đổi được khi còn `Draft`/`Returned`. `GET /api/catalog/categories` (mọi tài khoản đã đăng nhập) trả các danh mục theo thứ tự hiển thị, mỗi danh mục có `code`, `name`, `isOther` và `items` (`id`, `name`) là mặt hàng có sẵn: `STATIONERY`, `FURNITURE`, `COMPUTER`, `PRINTING`, `PANTRY`, `EQUIPMENT` và `OTHER` (không có mặt hàng có sẵn). Dòng hàng gửi `catalogItemId` để chọn mặt hàng có sẵn, khi đó tên lấy theo danh mục và mặt hàng phải thuộc danh mục của đề xuất (sai thì `400`). Không gửi `catalogItemId` nghĩa là hàng Other: `productName` bắt buộc, đề xuất vẫn giữ danh mục của nó. Đổi danh mục bị `409` nếu còn mặt hàng có sẵn của danh mục cũ; gửi duyệt bị `409` nếu chưa có danh mục (đề xuất tạo trước khi có danh mục). Dữ liệu danh mục, mặt hàng và 3–5 nhà cung cấp mẫu cho mỗi danh mục được seed trong migration `ProductCategories`; nhà cung cấp có sẵn trước migration này được xếp vào `OTHER`. Dữ liệu lưu bằng EF Core/PostgreSQL; SQLite chỉ dùng khi phát triển/kiểm thử.
 
 Ví dụ `RequestDetail` dùng làm response cho tạo/xem/sửa/gửi/duyệt:
 
@@ -65,10 +67,12 @@ Ví dụ `RequestDetail` dùng làm response cho tạo/xem/sửa/gửi/duyệt:
   "id": "b75e6bf5-e8f4-4cbe-ac44-8debc631aef9",
   "requesterId": "requester",
   "reason": "Bổ sung vật tư làm việc tháng 12",
+  "categoryCode": "STATIONERY",
+  "categoryName": "Stationery",
   "status": "Draft",
   "version": 1,
   "lines": [
-    {"id":"f851e0da-0bc6-4ea9-b7a4-a1787bf46e67","productName":"Giấy A4","quantity":5}
+    {"id":"f851e0da-0bc6-4ea9-b7a4-a1787bf46e67","productName":"A4 paper","catalogItemId":1,"quantity":5}
   ],
   "createdAtUtc": "2026-12-08T08:00:00Z",
   "updatedAtUtc": "2026-12-08T08:00:00Z"
@@ -79,13 +83,13 @@ Ví dụ `RequestDetail` dùng làm response cho tạo/xem/sửa/gửi/duyệt:
 
 | Phương thức/đường dẫn | Quyền hiện tại | Request | Response thành công | Trạng thái trước → sau |
 | --- | --- | --- | --- | --- |
-| `GET /api/requests?page=1&pageSize=20&status=Draft` | Người lập thấy của mình; Approver thấy các đề xuất không còn là nháp; Procurement thấy từ `NeedApproved`; Finance thấy từ `QuotationSubmitted`, trừ `QuotationReturned`; Procurement/Finance vẫn thấy `Rejected` nếu Finance từ chối báo giá | Query; không có body | `200` danh sách `items` tóm tắt, `page`, `pageSize`, `totalCount` | Không đổi |
-| `POST /api/requests` | Requester, Approver, Procurement, Finance | `{"reason":"Bổ sung vật tư làm việc tháng 12"}` | `201` `RequestDetail`, header `Location` | Tạo `Draft` |
-| `GET /api/requests/{id}` | Người lập; Approver nếu không còn là nháp; Procurement từ `NeedApproved`; Finance từ `QuotationSubmitted`, trừ `QuotationReturned`; Procurement/Finance vẫn thấy `Rejected` nếu Finance từ chối báo giá | Không có body | `200` `RequestDetail` | Không đổi |
-| `PATCH /api/requests/{id}` | Chủ đề xuất | `{"reason":"Lý do đã sửa","version":1}` | `200` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
+| `GET /api/requests?page=1&pageSize=20&status=Draft` | Người lập thấy của mình; Approver thấy các đề xuất không còn là nháp; Procurement thấy từ `NeedApproved`; Finance thấy từ `QuotationSubmitted`, kể cả `QuotationReturned`; Procurement/Finance vẫn thấy `Rejected` nếu Finance từ chối báo giá | Query; không có body | `200` danh sách `items` tóm tắt, `page`, `pageSize`, `totalCount` | Không đổi |
+| `POST /api/requests` | Requester, Approver, Procurement, Finance | `{"reason":"Bổ sung vật tư làm việc tháng 12","categoryCode":"STATIONERY"}` | `201` `RequestDetail`, header `Location` | Tạo `Draft` |
+| `GET /api/requests/{id}` | Người lập; Approver nếu không còn là nháp; Procurement từ `NeedApproved`; Finance từ `QuotationSubmitted`, kể cả `QuotationReturned`; Procurement/Finance vẫn thấy `Rejected` nếu Finance từ chối báo giá | Không có body | `200` `RequestDetail` | Không đổi |
+| `PATCH /api/requests/{id}` | Chủ đề xuất | `{"reason":"Lý do đã sửa","categoryCode":"STATIONERY","version":1}` (`categoryCode` không gửi thì giữ nguyên) | `200` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
 | `DELETE /api/requests/{id}?version=1` | Chủ đề xuất | `version` trong query; không có body | `204` | Chỉ ẩn `Draft`, giữ lịch sử trong DB |
-| `POST /api/requests/{id}/lines` | Chủ đề xuất | `{"productName":"Giấy A4","quantity":5,"version":1}` | `201` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
-| `PATCH /api/requests/{id}/lines/{lineId}` | Chủ đề xuất | `{"productName":"Giấy A4","quantity":6,"version":2}` | `200` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
+| `POST /api/requests/{id}/lines` | Chủ đề xuất | `{"catalogItemId":1,"quantity":5,"version":1}` hoặc hàng Other `{"productName":"Laptop stand","quantity":1,"version":1}` | `201` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
+| `PATCH /api/requests/{id}/lines/{lineId}` | Chủ đề xuất | `{"catalogItemId":1,"quantity":6,"version":2}` | `200` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
 | `DELETE /api/requests/{id}/lines/{lineId}?version=3` | Chủ đề xuất | `version` trong query; không có body | `200` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
 | `POST /api/requests/{id}/submit` | Chủ đề xuất | `{"version":4}` | `200` `RequestDetail` | `Draft`/`Returned` → `Submitted` |
 | `POST /api/requests/{id}/approve-need` | Approver khác người lập | `{"version":5}` | `200` `RequestDetail` | `Submitted` → `NeedApproved` |
@@ -99,12 +103,12 @@ Ví dụ `HistoryEvent`: `{"action":"Returned","fromStatus":"Submitted","toStatu
 
 ## Issue #4 — suppliers, quotations, and quotation approval
 
-Procurement may read requests from `NeedApproved` through `Closed`, including `QuotationReturned` and `QuotationSubmitted`. Finance sees a request only after Procurement explicitly submits its quotations (`QuotationSubmitted`); returned quotation drafts are hidden again until resubmission. After Finance rejects quotations, Procurement and Finance retain read access to the `Rejected` request, quotations, and history so they can see the rejection reason. A need rejected by Approver remains hidden from both roles. Requester access remains restricted to their own requests.
+Procurement may read requests from `NeedApproved` through `Closed`, including `QuotationReturned` and `QuotationSubmitted`. Finance sees a request only after Procurement explicitly submits its quotations (`QuotationSubmitted`). After Finance returns the quotations (`QuotationReturned`), Finance keeps read-only access to the request, quotations and history so it can follow up; only Procurement can change and resubmit them. After Finance rejects quotations, Procurement and Finance retain read access to the `Rejected` request, quotations, and history so they can see the rejection reason. A need rejected by Approver remains hidden from both roles. Requester access remains restricted to their own requests.
 
-- `GET /api/suppliers`: authenticated supplier list.
-- `POST /api/suppliers`: Procurement Officer creates a supplier. Body: `{ "code": "S1", "name": "Supplier One", "contactEmail": null }`.
+- `GET /api/suppliers?category=COMPUTER`: authenticated supplier list; the optional `category` filter returns only suppliers of that product category (unknown category returns `400`).
+- `POST /api/suppliers`: Procurement Officer creates a supplier. Body: `{ "code": "S1", "name": "Supplier One", "contactEmail": null, "categoryCode": "STATIONERY" }`. Each supplier belongs to exactly one category; `categoryCode` is required.
 - `GET /api/requests/{requestId}/quotations`: lists quotations with calculated totals. Uses the same request-visibility rule as `GET /api/requests/{id}`; an inaccessible request returns `404`.
-- `POST /api/requests/{requestId}/quotations`: Procurement Officer adds one quotation while the request is `NeedApproved` or `QuotationReturned`. Body: `{ "supplierId": "<guid>", "currency": "VND", "validUntil": "2026-12-31", "leadTimeDays": 2, "shippingFee": 10000, "taxRate": 8, "lines": [{ "requestLineId": "<guid>", "unitPrice": 50000 }], "version": 3 }`. Each quotation must price every request line exactly once. One quotation per supplier; at most three per request. Adding quotations never submits them to Finance automatically.
+- `POST /api/requests/{requestId}/quotations`: Procurement Officer adds one quotation while the request is `NeedApproved` or `QuotationReturned`. Body: `{ "supplierId": "<guid>", "currency": "VND", "validUntil": "2026-12-31", "leadTimeDays": 2, "shippingFee": 10000, "taxRate": 8, "lines": [{ "requestLineId": "<guid>", "unitPrice": 50000 }], "version": 3 }`. Each quotation must price every request line exactly once. The supplier must belong to the request's category, otherwise `400` (requests created before categories accept any supplier); XML import applies the same check. One quotation per supplier; at most three per request. Adding quotations never submits them to Finance automatically.
 - `DELETE /api/requests/{requestId}/quotations/{quoteId}?version=3`: Procurement Officer removes a quotation in `NeedApproved` or `QuotationReturned`; invalidates the prior finance confirmation.
 - `GET /api/requests/{requestId}/quotations/compare`: same visibility rule; calculated `subtotal`, `taxAmount`, `shippingFee`, `grandTotal`, and `leadTimeDays`; ordered by lowest grand total, then shortest delivery time, then quotation ID.
 - `PUT /api/config/budgets/{yyyyMM}`: Administrator configures available monthly budget; body `{ "amount": 1000000 }`.
@@ -154,7 +158,7 @@ Ví dụ response `200` của danh sách đề xuất (mỗi `items[]` là `Requ
 
 ```json
 {
-  "items": [{"id":"b75e6bf5-e8f4-4cbe-ac44-8debc631aef9","requesterId":"requester","reason":"Office paper","status":"Submitted","version":3,"createdAtUtc":"2026-12-13T08:00:00Z","updatedAtUtc":"2026-12-13T08:05:00Z"}],
+  "items": [{"id":"b75e6bf5-e8f4-4cbe-ac44-8debc631aef9","requesterId":"requester","reason":"Office paper","categoryCode":"STATIONERY","categoryName":"Stationery","status":"Submitted","version":3,"createdAtUtc":"2026-12-13T08:00:00Z","updatedAtUtc":"2026-12-13T08:05:00Z"}],
   "page": 1,
   "pageSize": 20,
   "totalCount": 1
@@ -167,7 +171,7 @@ Successful response shapes for the remaining steps:
 
 | Endpoint group | Success shape |
 | --- | --- |
-| `GET /api/suppliers`, `POST /api/suppliers` | Array of `{ id, name, code, contactEmail }` (`200`), or one created supplier (`201` + `Location`) |
+| `GET /api/suppliers`, `POST /api/suppliers` | Array of `{ id, name, code, contactEmail, categoryCode }` (`200`), or one created supplier (`201` + `Location`) |
 | `GET /api/requests/{id}/quotations`, `GET /api/requests/{id}/quotations/compare` | Quotation summaries with `id`, `supplierId`, `supplierName`, `validUntil`, `leadTimeDays`, `subtotal`, `taxAmount`, `shippingFee`, `grandTotal`, `isSelected`, `note`; comparison wraps the array in `{ requestId, status, version, quotations }` |
 | `POST /api/requests/{id}/quotations` | `201` `{ id, version }` plus `Location`; `DELETE` returns `200` `{ version }` |
 | Quotation decisions and approval | `200` with request `id`, `status`, `version`; approval also returns `selectedQuotationId`. Finance confirmation returns `{ version, quoteId, amount }`, or `{ id, status, version, reason }` when it moves to `QuotationReturned` |

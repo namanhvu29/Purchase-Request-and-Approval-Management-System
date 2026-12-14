@@ -62,7 +62,7 @@ public sealed class QuotationXmlApiTests
     private static async Task<RequestDetail> CreateApprovedRequestAsync(HttpClient requester, HttpClient approver)
     {
         var created = await requester.PostAsJsonAsync("/api/requests",
-            new CreateRequest("Bổ sung vật tư văn phòng phẩm tháng 12"));
+            new CreateRequest("Bổ sung vật tư văn phòng phẩm tháng 12", "STATIONERY"));
         created.EnsureSuccessStatusCode();
         var request = (await created.Content.ReadFromJsonAsync<RequestDetail>())!;
 
@@ -120,7 +120,7 @@ public sealed class QuotationXmlApiTests
 
         var request = await CreateApprovedRequestAsync(requester, approver);
         var supplierResp = await procurement.PostAsJsonAsync("/api/suppliers",
-            new SupplierInput("NCC-VP01", "Công ty TNHH Văn phòng phẩm Minh Anh", "baogia@minhanhvpp.vn"));
+            new SupplierInput("NCC-VP01", "Công ty TNHH Văn phòng phẩm Minh Anh", "baogia@minhanhvpp.vn", "STATIONERY"));
         Assert.Equal(HttpStatusCode.Created, supplierResp.StatusCode);
 
         var validXml = await File.ReadAllTextAsync(Path.Combine(XmlSamplesDir, "quotation-valid.xml"));
@@ -157,7 +157,7 @@ public sealed class QuotationXmlApiTests
 
         var request = await CreateApprovedRequestAsync(requester, approver);
         await procurement.PostAsJsonAsync("/api/suppliers",
-            new SupplierInput("NCC-VP01", "Công ty TNHH Văn phòng phẩm Minh Anh", null));
+            new SupplierInput("NCC-VP01", "Công ty TNHH Văn phòng phẩm Minh Anh", null, "STATIONERY"));
 
         var invalidMissing = await File.ReadAllTextAsync(
             Path.Combine(XmlSamplesDir, "quotation-invalid-missing-fields.xml"));

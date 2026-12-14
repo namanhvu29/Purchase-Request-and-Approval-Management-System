@@ -34,10 +34,12 @@ public static class QuotationEndpoints
     static IResult Forbidden() => Results.Problem(statusCode: 403, title: "Not authorized for this request.");
     static IResult Missing() => Results.Problem(statusCode: 404, title: "Resource not found.");
 
-    static async Task<IResult> ListSuppliers(RequestDbContext db, string? search = null)
+    static async Task<IResult> ListSuppliers(RequestDbContext db, string? search = null, string? category = null)
     {
         if (search?.Trim().Length > 100) return Bad("search must contain at most 100 characters.");
+        if (category is not null && !ProductCatalog.IsCategory(category)) return Bad("Invalid category filter.");
         var query = db.Suppliers.AsNoTracking();
+        if (category is not null) query = query.Where(x => x.CategoryCode == category);
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim().ToLowerInvariant();
@@ -73,13 +75,21 @@ public static class QuotationEndpoints
         if (string.IsNullOrWhiteSpace(input.Code) || input.Code.Trim().Length > 50 ||
             string.IsNullOrWhiteSpace(input.Name) || input.Name.Trim().Length > 200)
             return Bad("Supplier code and name are required.");
+        if (!ProductCatalog.IsCategory(input.CategoryCode)) return Bad("Choose a valid product category for the supplier.");
         var code = input.Code.Trim();
         if (await db.Suppliers.AnyAsync(x => x.Code == code)) return Conflict("Supplier code already exists.");
-        var supplier = new Supplier { Code = code, Name = input.Name.Trim(), ContactEmail = input.ContactEmail?.Trim() };
+        var supplier = new Supplier { Code = code, Name = input.Name.Trim(), ContactEmail = input.ContactEmail?.Trim(),
+            CategoryCode = input.CategoryCode! };
         db.Suppliers.Add(supplier);
         await db.SaveChangesAsync();
         return Results.Created($"/api/suppliers/{supplier.Id}", supplier);
     }
+
+    internal const string SupplierCategoryMismatch = "The supplier does not belong to the request's category.";
+
+    /// <summary>Đề xuất tạo trước khi có danh mục (CategoryCode null) nhận mọi nhà cung cấp.</summary>
+    internal static bool SupplierMatchesCategory(Supplier supplier, PurchaseRequest request) =>
+        request.CategoryCode is null || supplier.CategoryCode == request.CategoryCode;
 
     static async Task<IResult> ListQuotations(Guid requestId, RequestDbContext db, ClaimsPrincipal user)
     {
@@ -99,7 +109,9 @@ public static class QuotationEndpoints
         if (request.Status is not (RequestStatus.NeedApproved or RequestStatus.QuotationReturned)) return Conflict("Needs must be approved before quotations can be added.");
         if (request.Version != input.Version) return Conflict("Request version has changed.");
         if (request.Quotations.Count >= 3) return Conflict("At most three quotations are allowed.");
-        if (!await db.Suppliers.AnyAsync(x => x.Id == input.SupplierId)) return Bad("Unknown supplier.");
+        var supplier = await db.Suppliers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == input.SupplierId);
+        if (supplier is null) return Bad("Unknown supplier.");
+        if (!SupplierMatchesCategory(supplier, request)) return Bad(SupplierCategoryMismatch);
         if (request.Quotations.Any(x => x.SupplierId == input.SupplierId)) return Conflict("Supplier already quoted.");
         if (input.ValidUntil < DateOnly.FromDateTime(DateTime.UtcNow) ||
             input.LeadTimeDays < 0 || input.ShippingFee < 0 || input.TaxRate is < 0 or > 100 ||
@@ -308,7 +320,7 @@ public static class QuotationEndpoints
     }
 }
 
-public sealed record SupplierInput(string? Code, string? Name, string? ContactEmail);
+public sealed record SupplierInput(string? Code, string? Name, string? ContactEmail, string? CategoryCode);
 public sealed record QuotationLineInput(Guid RequestLineId, decimal UnitPrice);
 public sealed record QuotationInput(Guid SupplierId, string Currency, DateOnly ValidUntil,
     int LeadTimeDays, decimal ShippingFee, decimal TaxRate, List<QuotationLineInput>? Lines, int Version);

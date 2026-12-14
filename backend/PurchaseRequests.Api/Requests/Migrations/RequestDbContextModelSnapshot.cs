@@ -37,6 +37,319 @@ namespace PurchaseRequests.Api.Requests.Migrations
                     b.ToTable("approval_limits", (string)null);
                 });
 
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.CatalogItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CategoryCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryCode", "Name")
+                        .IsUnique();
+
+                    b.ToTable("catalog_items", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CategoryCode = "STATIONERY",
+                            Name = "A4 paper"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CategoryCode = "STATIONERY",
+                            Name = "Notebook"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CategoryCode = "STATIONERY",
+                            Name = "Ballpoint pen"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CategoryCode = "STATIONERY",
+                            Name = "Pencil"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            CategoryCode = "STATIONERY",
+                            Name = "Highlighter"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            CategoryCode = "STATIONERY",
+                            Name = "Stapler"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            CategoryCode = "STATIONERY",
+                            Name = "Staples"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            CategoryCode = "STATIONERY",
+                            Name = "Paper clips"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            CategoryCode = "STATIONERY",
+                            Name = "Sticky notes"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            CategoryCode = "STATIONERY",
+                            Name = "File folder"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            CategoryCode = "STATIONERY",
+                            Name = "Scissors"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            CategoryCode = "STATIONERY",
+                            Name = "Tape"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            CategoryCode = "FURNITURE",
+                            Name = "Office desk"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            CategoryCode = "FURNITURE",
+                            Name = "Office chair"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            CategoryCode = "FURNITURE",
+                            Name = "Meeting table"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            CategoryCode = "FURNITURE",
+                            Name = "Filing cabinet"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            CategoryCode = "FURNITURE",
+                            Name = "Bookshelf"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            CategoryCode = "FURNITURE",
+                            Name = "Drawer unit"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            CategoryCode = "FURNITURE",
+                            Name = "Whiteboard"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            CategoryCode = "COMPUTER",
+                            Name = "Keyboard"
+                        },
+                        new
+                        {
+                            Id = 21,
+                            CategoryCode = "COMPUTER",
+                            Name = "Mouse"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            CategoryCode = "COMPUTER",
+                            Name = "USB flash drive"
+                        },
+                        new
+                        {
+                            Id = 23,
+                            CategoryCode = "COMPUTER",
+                            Name = "Headset"
+                        },
+                        new
+                        {
+                            Id = 24,
+                            CategoryCode = "COMPUTER",
+                            Name = "Webcam"
+                        },
+                        new
+                        {
+                            Id = 25,
+                            CategoryCode = "COMPUTER",
+                            Name = "Monitor"
+                        },
+                        new
+                        {
+                            Id = 26,
+                            CategoryCode = "COMPUTER",
+                            Name = "HDMI cable"
+                        },
+                        new
+                        {
+                            Id = 27,
+                            CategoryCode = "COMPUTER",
+                            Name = "External hard drive"
+                        },
+                        new
+                        {
+                            Id = 28,
+                            CategoryCode = "COMPUTER",
+                            Name = "Laptop charger"
+                        },
+                        new
+                        {
+                            Id = 29,
+                            CategoryCode = "PRINTING",
+                            Name = "Ink cartridge"
+                        },
+                        new
+                        {
+                            Id = 30,
+                            CategoryCode = "PRINTING",
+                            Name = "Toner"
+                        },
+                        new
+                        {
+                            Id = 31,
+                            CategoryCode = "PRINTING",
+                            Name = "Label paper"
+                        },
+                        new
+                        {
+                            Id = 32,
+                            CategoryCode = "PRINTING",
+                            Name = "Laminating pouch"
+                        },
+                        new
+                        {
+                            Id = 33,
+                            CategoryCode = "PRINTING",
+                            Name = "Photo paper"
+                        },
+                        new
+                        {
+                            Id = 34,
+                            CategoryCode = "PANTRY",
+                            Name = "Drinking water"
+                        },
+                        new
+                        {
+                            Id = 35,
+                            CategoryCode = "PANTRY",
+                            Name = "Coffee"
+                        },
+                        new
+                        {
+                            Id = 36,
+                            CategoryCode = "PANTRY",
+                            Name = "Tea"
+                        },
+                        new
+                        {
+                            Id = 37,
+                            CategoryCode = "PANTRY",
+                            Name = "Paper cups"
+                        },
+                        new
+                        {
+                            Id = 38,
+                            CategoryCode = "PANTRY",
+                            Name = "Tissues"
+                        },
+                        new
+                        {
+                            Id = 39,
+                            CategoryCode = "PANTRY",
+                            Name = "Hand soap"
+                        },
+                        new
+                        {
+                            Id = 40,
+                            CategoryCode = "PANTRY",
+                            Name = "Trash bags"
+                        },
+                        new
+                        {
+                            Id = 41,
+                            CategoryCode = "PANTRY",
+                            Name = "Detergent"
+                        },
+                        new
+                        {
+                            Id = 42,
+                            CategoryCode = "EQUIPMENT",
+                            Name = "Printer"
+                        },
+                        new
+                        {
+                            Id = 43,
+                            CategoryCode = "EQUIPMENT",
+                            Name = "Scanner"
+                        },
+                        new
+                        {
+                            Id = 44,
+                            CategoryCode = "EQUIPMENT",
+                            Name = "Projector"
+                        },
+                        new
+                        {
+                            Id = 45,
+                            CategoryCode = "EQUIPMENT",
+                            Name = "Paper shredder"
+                        },
+                        new
+                        {
+                            Id = 46,
+                            CategoryCode = "EQUIPMENT",
+                            Name = "Calculator"
+                        },
+                        new
+                        {
+                            Id = 47,
+                            CategoryCode = "EQUIPMENT",
+                            Name = "Desk phone"
+                        },
+                        new
+                        {
+                            Id = 48,
+                            CategoryCode = "EQUIPMENT",
+                            Name = "Extension cord"
+                        });
+                });
+
             modelBuilder.Entity("PurchaseRequests.Api.Requests.DocumentTransfer", b =>
                 {
                     b.Property<Guid>("PurchaseOrderId")
@@ -147,6 +460,69 @@ namespace PurchaseRequests.Api.Requests.Migrations
                     b.ToTable("monthly_budgets", (string)null);
                 });
 
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.ProductCategory", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("product_categories", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "STATIONERY",
+                            Name = "Stationery",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Code = "FURNITURE",
+                            Name = "Office Furniture",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Code = "COMPUTER",
+                            Name = "Computer Accessories",
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Code = "PRINTING",
+                            Name = "Printing Supplies",
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Code = "PANTRY",
+                            Name = "Pantry & Cleaning",
+                            SortOrder = 5
+                        },
+                        new
+                        {
+                            Code = "EQUIPMENT",
+                            Name = "Office Equipment",
+                            SortOrder = 6
+                        },
+                        new
+                        {
+                            Code = "OTHER",
+                            Name = "Other",
+                            SortOrder = 99
+                        });
+                });
+
             modelBuilder.Entity("PurchaseRequests.Api.Requests.PurchaseOrder", b =>
                 {
                     b.Property<Guid>("Id")
@@ -246,6 +622,10 @@ namespace PurchaseRequests.Api.Requests.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CategoryCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -278,6 +658,8 @@ namespace PurchaseRequests.Api.Requests.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CategoryCode");
 
                     b.HasIndex("RequesterId", "CreatedAtUtc");
 
@@ -443,6 +825,9 @@ namespace PurchaseRequests.Api.Requests.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("CatalogItemId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ProductName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -456,6 +841,8 @@ namespace PurchaseRequests.Api.Requests.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CatalogItemId");
+
                     b.HasIndex("RequestId");
 
                     b.ToTable("request_lines", (string)null);
@@ -466,6 +853,11 @@ namespace PurchaseRequests.Api.Requests.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("CategoryCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -483,10 +875,207 @@ namespace PurchaseRequests.Api.Requests.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoryCode");
+
                     b.HasIndex("Code")
                         .IsUnique();
 
                     b.ToTable("suppliers", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000001"),
+                            CategoryCode = "STATIONERY",
+                            Code = "STA-PAPERLINE",
+                            ContactEmail = "sales@paperline.example",
+                            Name = "Paperline Stationery"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000002"),
+                            CategoryCode = "STATIONERY",
+                            Code = "STA-INKWELL",
+                            ContactEmail = "orders@inkwell.example",
+                            Name = "Inkwell Pens & Paper"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000003"),
+                            CategoryCode = "STATIONERY",
+                            Code = "STA-CLIPSTAPLE",
+                            ContactEmail = "hello@clipstaple.example",
+                            Name = "Clip & Staple Co."
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000004"),
+                            CategoryCode = "STATIONERY",
+                            Code = "STA-BLUEBIRD",
+                            ContactEmail = "sales@bluebird.example",
+                            Name = "Bluebird Office Supplies"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000005"),
+                            CategoryCode = "FURNITURE",
+                            Code = "FUR-OAKLINE",
+                            ContactEmail = "sales@oakline.example",
+                            Name = "Oakline Furniture"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000006"),
+                            CategoryCode = "FURNITURE",
+                            Code = "FUR-COMFORT",
+                            ContactEmail = "orders@comfortseating.example",
+                            Name = "Comfort Seating Co."
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000007"),
+                            CategoryCode = "FURNITURE",
+                            Code = "FUR-VIETWOOD",
+                            ContactEmail = "contact@vietwood.example",
+                            Name = "Viet Wood Interiors"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000008"),
+                            CategoryCode = "COMPUTER",
+                            Code = "COM-BYTEHUB",
+                            ContactEmail = "sales@bytehub.example",
+                            Name = "ByteHub Electronics"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000009"),
+                            CategoryCode = "COMPUTER",
+                            Code = "COM-NOVATECH",
+                            ContactEmail = "orders@novatech.example",
+                            Name = "Nova Tech Supply"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000010"),
+                            CategoryCode = "COMPUTER",
+                            Code = "COM-PIXEL",
+                            ContactEmail = "hello@pixelperipherals.example",
+                            Name = "Pixel Peripherals"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000011"),
+                            CategoryCode = "COMPUTER",
+                            Code = "COM-LINKPORT",
+                            ContactEmail = "sales@linkport.example",
+                            Name = "LinkPort Accessories"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000012"),
+                            CategoryCode = "PRINTING",
+                            Code = "PRT-PRINTPRO",
+                            ContactEmail = "sales@printpro.example",
+                            Name = "PrintPro Supplies"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000013"),
+                            CategoryCode = "PRINTING",
+                            Code = "PRT-TONERMAX",
+                            ContactEmail = "orders@tonermax.example",
+                            Name = "TonerMax Trading"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000014"),
+                            CategoryCode = "PRINTING",
+                            Code = "PRT-LABELWORKS",
+                            ContactEmail = "contact@labelworks.example",
+                            Name = "LabelWorks"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000015"),
+                            CategoryCode = "PANTRY",
+                            Code = "PAN-GREENLEAF",
+                            ContactEmail = "sales@greenleaf.example",
+                            Name = "Green Leaf Pantry"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000016"),
+                            CategoryCode = "PANTRY",
+                            Code = "PAN-CLEANCO",
+                            ContactEmail = "orders@cleanco.example",
+                            Name = "CleanCo Services"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000017"),
+                            CategoryCode = "PANTRY",
+                            Code = "PAN-DAILYMART",
+                            ContactEmail = "sales@dailymart.example",
+                            Name = "Daily Mart Wholesale"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000018"),
+                            CategoryCode = "EQUIPMENT",
+                            Code = "EQP-OFFICETECH",
+                            ContactEmail = "sales@officetech.example",
+                            Name = "OfficeTech Solutions"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000019"),
+                            CategoryCode = "EQUIPMENT",
+                            Code = "EQP-BRIGHT",
+                            ContactEmail = "orders@brightoffice.example",
+                            Name = "Bright Office Equipment"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000020"),
+                            CategoryCode = "EQUIPMENT",
+                            Code = "EQP-PROJECTVIEW",
+                            ContactEmail = "contact@projectview.example",
+                            Name = "ProjectView Systems"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000021"),
+                            CategoryCode = "OTHER",
+                            Code = "OTH-GENERAL",
+                            ContactEmail = "sales@generaltrading.example",
+                            Name = "General Trading House"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000022"),
+                            CategoryCode = "OTHER",
+                            Code = "OTH-EVERYDAY",
+                            ContactEmail = "orders@everydaysupplies.example",
+                            Name = "Everyday Supplies Co."
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000023"),
+                            CategoryCode = "OTHER",
+                            Code = "OTH-ONESTOP",
+                            ContactEmail = "contact@onestop.example",
+                            Name = "One Stop Procurement"
+                        });
+                });
+
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.CatalogItem", b =>
+                {
+                    b.HasOne("PurchaseRequests.Api.Requests.ProductCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PurchaseRequests.Api.Requests.DocumentTransfer", b =>
@@ -555,6 +1144,14 @@ namespace PurchaseRequests.Api.Requests.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.PurchaseRequest", b =>
+                {
+                    b.HasOne("PurchaseRequests.Api.Requests.ProductCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("PurchaseRequests.Api.Requests.Quotation", b =>
                 {
                     b.HasOne("PurchaseRequests.Api.Requests.PurchaseRequest", null)
@@ -607,10 +1204,24 @@ namespace PurchaseRequests.Api.Requests.Migrations
 
             modelBuilder.Entity("PurchaseRequests.Api.Requests.RequestLine", b =>
                 {
+                    b.HasOne("PurchaseRequests.Api.Requests.CatalogItem", null)
+                        .WithMany()
+                        .HasForeignKey("CatalogItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("PurchaseRequests.Api.Requests.PurchaseRequest", null)
                         .WithMany("Lines")
                         .HasForeignKey("RequestId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.Supplier", b =>
+                {
+                    b.HasOne("PurchaseRequests.Api.Requests.ProductCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryCode")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

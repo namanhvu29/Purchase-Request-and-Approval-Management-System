@@ -37,8 +37,9 @@ public static class RequestEndpoints
             ? item.Status is RequestStatus.NeedApproved or RequestStatus.QuotationSubmitted or
                 RequestStatus.QuotationReturned or RequestStatus.QuoteApproved or RequestStatus.Ordered or
                 RequestStatus.PartiallyReceived or RequestStatus.Received or RequestStatus.Closed
-            : item.Status is RequestStatus.QuotationSubmitted or RequestStatus.QuoteApproved or
-                RequestStatus.Ordered or RequestStatus.PartiallyReceived or RequestStatus.Received or RequestStatus.Closed;
+            : item.Status is RequestStatus.QuotationSubmitted or RequestStatus.QuotationReturned or
+                RequestStatus.QuoteApproved or RequestStatus.Ordered or RequestStatus.PartiallyReceived or
+                RequestStatus.Received or RequestStatus.Closed;
     }
     private static bool CanEdit(PurchaseRequest item, ClaimsPrincipal user) =>
         item.RequesterId == Actor(user) && item.Status is RequestStatus.Draft or RequestStatus.Returned;
@@ -76,7 +77,8 @@ public static class RequestEndpoints
               x.Status == RequestStatus.Closed ||
               x.Status == RequestStatus.Rejected && x.History.Any(h => h.Action == "QuotationsRejected")) ||
              role == Roles.FinanceOfficer &&
-             (x.Status == RequestStatus.QuotationSubmitted || x.Status == RequestStatus.QuoteApproved ||
+             (x.Status == RequestStatus.QuotationSubmitted || x.Status == RequestStatus.QuotationReturned ||
+              x.Status == RequestStatus.QuoteApproved ||
               x.Status == RequestStatus.Ordered || x.Status == RequestStatus.PartiallyReceived ||
               x.Status == RequestStatus.Received || x.Status == RequestStatus.Closed ||
               x.Status == RequestStatus.Rejected && x.History.Any(h => h.Action == "QuotationsRejected"))));
@@ -99,11 +101,13 @@ public static class RequestEndpoints
             ("status", _) => query.OrderByDescending(x => x.Status),
             _ => query.OrderByDescending(x => x.CreatedAtUtc)
         };
-        var items = await sorted.ThenBy(x => x.Id)
+        var rows = await sorted.ThenBy(x => x.Id)
             .Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(x => new RequestSummary(x.Id, x.RequesterId, x.Reason,
-                x.Status.ToString(), x.Version, x.CreatedAtUtc, x.UpdatedAtUtc))
+            .Select(x => new { x.Id, x.RequesterId, x.Reason, x.CategoryCode, x.Status, x.Version, x.CreatedAtUtc, x.UpdatedAtUtc })
             .ToListAsync();
+        var items = rows.Select(x => new RequestSummary(x.Id, x.RequesterId, x.Reason,
+            x.CategoryCode, ProductCatalog.CategoryName(x.CategoryCode),
+            x.Status.ToString(), x.Version, x.CreatedAtUtc, x.UpdatedAtUtc)).ToList();
         return Results.Ok(new { items, page, pageSize, totalCount });
     }
 
@@ -111,7 +115,8 @@ public static class RequestEndpoints
     {
         if (Role(user) == Roles.Administrator) return Forbidden();
         if (!ValidReason(body.Reason)) return Bad("The purchase reason must be between 1 and 1000 characters.");
-        var item = new PurchaseRequest { RequesterId = Actor(user), Reason = body.Reason!.Trim() };
+        if (!ProductCatalog.IsCategory(body.CategoryCode)) return Bad("Choose a valid product category.");
+        var item = new PurchaseRequest { RequesterId = Actor(user), Reason = body.Reason!.Trim(), CategoryCode = body.CategoryCode };
         db.Requests.Add(item);
         Record(db, item, "Created", Actor(user), null, null);
         await db.SaveChangesAsync();
@@ -127,9 +132,19 @@ public static class RequestEndpoints
     private static async Task<IResult> Edit(Guid id, EditRequest body, RequestDbContext db, ClaimsPrincipal user)
     {
         if (!ValidReason(body.Reason)) return Bad("The purchase reason must be between 1 and 1000 characters.");
+        if (body.CategoryCode is not null && !ProductCatalog.IsCategory(body.CategoryCode))
+            return Bad("Choose a valid product category.");
         var item = await Find(db, id);
         var error = EditGuard(item, user, body.Version);
         if (error is not null) return error;
+        if (body.CategoryCode is not null && body.CategoryCode != item!.CategoryCode)
+        {
+            // Mặt hàng có sẵn phải thuộc đúng danh mục, nên đổi danh mục thì phải bỏ chúng trước.
+            var itemIds = item.Lines.Where(x => x.CatalogItemId != null).Select(x => x.CatalogItemId!.Value).ToList();
+            if (await db.CatalogItems.AnyAsync(x => itemIds.Contains(x.Id) && x.CategoryCode != body.CategoryCode))
+                return Conflict("Remove the items of the previous category before changing the category.");
+            item.CategoryCode = body.CategoryCode;
+        }
         item!.Reason = body.Reason!.Trim();
         return await Save(db, item, "ReasonEdited", Actor(user), item.Status);
     }
@@ -147,11 +162,13 @@ public static class RequestEndpoints
 
     private static async Task<IResult> AddLine(Guid id, LineRequest body, RequestDbContext db, ClaimsPrincipal user)
     {
-        if (!ValidLine(body.ProductName, body.Quantity)) return Bad("Invalid product name or quantity.");
+        if (!ValidLine(body)) return Bad("Invalid product name or quantity.");
         var item = await Find(db, id);
         var error = EditGuard(item, user, body.Version);
         if (error is not null) return error;
-        var line = new RequestLine { RequestId = id, ProductName = body.ProductName!.Trim(), Quantity = body.Quantity };
+        var (name, lineError) = await ResolveProduct(db, item!, body);
+        if (lineError is not null) return lineError;
+        var line = new RequestLine { RequestId = id, ProductName = name!, CatalogItemId = body.CatalogItemId, Quantity = body.Quantity };
         item!.Lines.Add(line);
         db.RequestLines.Add(line);
         return await Save(db, item, "LineAdded", Actor(user), item.Status, created: true);
@@ -159,13 +176,16 @@ public static class RequestEndpoints
 
     private static async Task<IResult> EditLine(Guid id, Guid lineId, LineRequest body, RequestDbContext db, ClaimsPrincipal user)
     {
-        if (!ValidLine(body.ProductName, body.Quantity)) return Bad("Invalid product name or quantity.");
+        if (!ValidLine(body)) return Bad("Invalid product name or quantity.");
         var item = await Find(db, id);
         var error = EditGuard(item, user, body.Version);
         if (error is not null) return error;
         var line = item!.Lines.FirstOrDefault(x => x.Id == lineId);
         if (line is null) return Missing();
-        line.ProductName = body.ProductName!.Trim();
+        var (name, lineError) = await ResolveProduct(db, item, body);
+        if (lineError is not null) return lineError;
+        line.ProductName = name!;
+        line.CatalogItemId = body.CatalogItemId;
         line.Quantity = body.Quantity;
         return await Save(db, item, "LineEdited", Actor(user), item.Status);
     }
@@ -187,7 +207,8 @@ public static class RequestEndpoints
         var item = await Find(db, id);
         var error = EditGuard(item, user, body.Version);
         if (error is not null) return error;
-        if (item!.Lines.Count == 0) return Conflict("Add at least one line item before submission.");
+        if (item!.CategoryCode is null) return Conflict("Choose a product category before submission.");
+        if (item.Lines.Count == 0) return Conflict("Add at least one line item before submission.");
         var before = item.Status;
         item.Status = RequestStatus.Submitted;
         return await Save(db, item, "Submitted", Actor(user), before);
@@ -239,8 +260,23 @@ public static class RequestEndpoints
     }
 
     private static bool ValidReason(string? value) => !string.IsNullOrWhiteSpace(value) && value.Trim().Length <= 1000;
-    private static bool ValidLine(string? name, int quantity) =>
-        !string.IsNullOrWhiteSpace(name) && name.Trim().Length <= 200 && quantity > 0;
+    private static bool ValidLine(LineRequest body) =>
+        body.Quantity > 0 && (body.CatalogItemId is not null ||
+            !string.IsNullOrWhiteSpace(body.ProductName) && body.ProductName.Trim().Length <= 200);
+
+    /// <summary>
+    /// Mặt hàng có sẵn phải thuộc danh mục của đề xuất và lấy tên từ danh mục; không chọn mặt hàng
+    /// có sẵn nghĩa là hàng Other, Requester tự nhập tên (danh mục Other chỉ có loại này).
+    /// </summary>
+    private static async Task<(string? Name, IResult? Error)> ResolveProduct(RequestDbContext db,
+        PurchaseRequest item, LineRequest body)
+    {
+        if (body.CatalogItemId is null) return (body.ProductName!.Trim(), null);
+        var catalogItem = await db.CatalogItems.AsNoTracking().FirstOrDefaultAsync(x => x.Id == body.CatalogItemId);
+        if (catalogItem is null || catalogItem.CategoryCode != item.CategoryCode)
+            return (null, Bad("The item does not belong to the request's category."));
+        return (catalogItem.Name, null);
+    }
 
     private static async Task<IResult> Save(RequestDbContext db, PurchaseRequest item, string action,
         string actor, RequestStatus? fromStatus, string? reason = null, bool created = false, bool noContent = false)
@@ -277,21 +313,25 @@ public static class RequestEndpoints
     }
 
     private static RequestDetail ToDetail(PurchaseRequest item) => new(item.Id, item.RequesterId,
-        item.Reason, item.Status.ToString(), item.Version,
+        item.Reason, item.CategoryCode, ProductCatalog.CategoryName(item.CategoryCode), item.Status.ToString(), item.Version,
         item.Lines.OrderBy(x => x.ProductName).ThenBy(x => x.Id)
-            .Select(x => new LineResponse(x.Id, x.ProductName, x.Quantity)).ToList(),
+            .Select(x => new LineResponse(x.Id, x.ProductName, x.CatalogItemId, x.Quantity)).ToList(),
         item.CreatedAtUtc, item.UpdatedAtUtc);
 }
 
-public sealed record CreateRequest(string? Reason);
-public sealed record EditRequest(string? Reason, int Version);
-public sealed record LineRequest(string? ProductName, int Quantity, int Version);
+public sealed record CreateRequest(string? Reason, string? CategoryCode);
+/// <summary>CategoryCode null nghĩa là giữ danh mục hiện tại.</summary>
+public sealed record EditRequest(string? Reason, int Version, string? CategoryCode = null);
+/// <summary>CatalogItemId null nghĩa là hàng Other, khi đó ProductName bắt buộc.</summary>
+public sealed record LineRequest(string? ProductName, int Quantity, int Version, int? CatalogItemId = null);
 public sealed record VersionRequest(int Version);
 public sealed record DecisionRequest(string? Reason, int Version);
-public sealed record LineResponse(Guid Id, string ProductName, int Quantity);
-public sealed record RequestDetail(Guid Id, string RequesterId, string Reason, string Status, int Version,
+public sealed record LineResponse(Guid Id, string ProductName, int? CatalogItemId, int Quantity);
+public sealed record RequestDetail(Guid Id, string RequesterId, string Reason, string? CategoryCode,
+    string? CategoryName, string Status, int Version,
     IReadOnlyList<LineResponse> Lines, DateTime CreatedAtUtc, DateTime UpdatedAtUtc);
-public sealed record RequestSummary(Guid Id, string RequesterId, string Reason, string Status, int Version,
+public sealed record RequestSummary(Guid Id, string RequesterId, string Reason, string? CategoryCode,
+    string? CategoryName, string Status, int Version,
     DateTime CreatedAtUtc, DateTime UpdatedAtUtc);
 public sealed record HistoryResponse(string Action, string ActorId, string? FromStatus, string ToStatus,
     string? Reason, int Version, DateTime AtUtc, string SnapshotJson);

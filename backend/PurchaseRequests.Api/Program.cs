@@ -182,6 +182,7 @@ app.MapGet("/api/auth/me", (ClaimsPrincipal principal) =>
 app.MapGet("/api/admin/access-check", () => Results.Ok(new { allowed = true }))
     .RequireAuthorization(Policies.Administrator);
 
+app.MapCatalogEndpoints();
 app.MapRequestEndpoints();
 app.MapQuotationEndpoints();
 app.MapOrderEndpoints();
