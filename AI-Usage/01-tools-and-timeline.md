@@ -6,9 +6,9 @@
 | Thành viên | Công cụ AI | Mục đích sử dụng chính | Lưu ý bảo mật |
 | --- | --- | --- | --- |
 | Nam Anh | ChatGPT / Codex (API workspace; earlier model not independently verifiable) | Analyze, plan, and implement issues #1 and #3; draft API contract and tests | Do not record passwords, tokens, or keys; see `logs/namanh.md` |
-| Trang | *(Điền công cụ)* | Hỗ trợ khung giao diện, component, kiểm tra tích hợp API | Không dán token thật |
+| Trang | Claude Code (Claude Opus 5.5) | Dựng frontend React 19 + TypeScript (`FE-01..03`), chỉnh UI và tích hợp API (`trang.md`) | Không dán token thật |
 | Kiên | *(Điền công cụ)* | Tham khảo ERD, migration PostgreSQL, câu lệnh tổng hợp báo cáo | Không dán connection string thật |
-| Mạnh | Antigravity (Gemini) | Hỗ trợ phân tích repo, thiết kế khung checklist/XSD 1.0, viết khung xUnit test & rà soát bảo mật | Chỉ dùng dữ liệu mẫu giả lập |
+| Mạnh | Antigravity (Gemini) | Hỗ trợ phân tích repo, thiết kế checklist/XSD 1.0, tích hợp XML/XSD API, viết xUnit test, kịch bản video & nháp báo cáo | Chỉ dùng dữ liệu mẫu giả lập |
 
 ---
 
@@ -20,6 +20,7 @@
 | 09/12 | `BE-01` merge & chuẩn bị | Review PR #22, rà soát các điểm chưa chốt | Merge thành công PR #22 |
 | 10/12 | `QA-01` | Dựng ma trận checklist, dàn ý báo cáo, khung `AI-Usage`, `quotation.xsd` + 3 XML mẫu + khung xUnit test | Chạy `dotnet test` xác thực XSD & API Auth |
 | 11–12/12 | `BE-02` / issue #3 | AI-assisted analysis, plan, request/approval endpoints, tests, and API documentation | Commit `7568f62`; PR #24 merged as `9de3d84`. Separate manual test transcript not retained; see `logs/namanh.md` |
-| 13/12 | `QA-03`, `BE-03..04` | Tích hợp nhập/xuất XML báo giá + validate `quotation.xsd` (`QuotationXml.cs`) và integration test round-trip/rollback | Chạy `dotnet test` (7/7 test XML/XSD pass) |
-| 16–18/12 | `QA-04`, `DB-04`, `FE-04` | *(Cập nhật theo thực tế)* | |
+| 13/12 | `QA-03`, `BE-03..04` | Tích hợp nhập/xuất XML báo giá + validate `quotation.xsd` (`QuotationXml.cs`) và integration test round-trip/rollback | Chạy `dotnet test` (7/7 test XML/XSD pass); PR #30 merged (`0516b90`) |
+| 14/12 | `BE-05`, `FE-02..03`, chuẩn bị `QA-04/05` | Nam Anh xong Swagger/query (`BE-05`); Trang xong UI đề xuất/báo giá/PO (`FE-02..03`); Mạnh soạn bản nháp báo cáo, kịch bản video 7–10p và tổng hợp `AI-Usage` | `dotnet test` trên `main` (`21 pass`, 5 fail do `BUG-001` chờ merge PR `QA-02`); `npm run build` |
+| 15–18/12 | `QA-02`, `QA-04`, `DB-01..05`, `FE-04` | *(Cập nhật sau khi hoàn tất DB, Dashboard và deploy Railway + Cloudflare Pages)* | |
 | 19–20/12 | `QA-05` & Nộp hồ sơ | Tổng hợp báo cáo, `AI-Usage`, slide, video, kiểm tra cuối | Kiểm tra chéo 4 thành viên |
