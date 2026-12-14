@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
 using PurchaseRequests.Api;
 using PurchaseRequests.Api.Requests;
 using Xunit;
@@ -28,7 +29,12 @@ public sealed class RequestApiFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (File.Exists(_databasePath)) File.Delete(_databasePath);
+        if (!disposing) return;
+        SqliteConnection.ClearAllPools();
+        if (File.Exists(_databasePath))
+        {
+            try { File.Delete(_databasePath); } catch (IOException) { }
+        }
     }
 }
 
