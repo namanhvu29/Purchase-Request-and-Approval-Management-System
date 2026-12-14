@@ -161,6 +161,21 @@ export function editRequest(
   })
 }
 
+/**
+ * PUT /api/requests/{id}/category — đổi danh mục và thay toàn bộ mặt hàng trong một giao dịch.
+ * Lỗi ở bất kỳ bước nào thì danh mục và mặt hàng đã lưu vẫn giữ nguyên.
+ */
+export function changeCategory(
+  requestId: string,
+  changes: { categoryCode: string; lines: LineInputPayload[] },
+  version: number,
+): Promise<RequestDetail> {
+  return apiFetch(`/api/requests/${requestId}/category`, {
+    method: 'PUT',
+    body: JSON.stringify({ ...changes, version }),
+  })
+}
+
 /** PATCH /api/requests/{id}/lines/{lineId} — sửa một dòng hàng (Draft/Returned). */
 export function editRequestLine(
   requestId: string,

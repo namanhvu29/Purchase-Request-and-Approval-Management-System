@@ -6,6 +6,7 @@ import { useCategories, type ProductCategory } from '../../api/catalog'
 import { ApiError } from '../../api/client'
 import {
   addRequestLine,
+  changeCategory,
   createRequest,
   deleteDraft,
   deleteRequestLine,
@@ -68,6 +69,17 @@ function toBaseline(request: RequestDetail): Baseline {
       ]),
     ),
   }
+}
+
+/** Dòng hàng trên form từ dữ liệu đã lưu. */
+function toLineInputs(request: RequestDetail): LineInput[] {
+  return request.lines.map((l) => ({
+    key: nextKey++,
+    id: l.id,
+    item: l.catalogItemId !== null ? (String(l.catalogItemId) as ItemChoice) : OTHER_ITEM,
+    productName: l.catalogItemId !== null ? '' : l.productName,
+    quantity: String(l.quantity),
+  }))
 }
 
 /** Dòng đang chọn mặt hàng có sẵn (không phải Other hay chưa chọn). */
@@ -159,15 +171,7 @@ export function RequestForm({ initial }: RequestFormProps) {
   const category = categories.find((c) => c.code === categoryCode)
   const [reason, setReason] = useState(initial?.reason ?? '')
   const [lines, setLines] = useState<LineInput[]>(() =>
-    initial && initial.lines.length > 0
-      ? initial.lines.map((l) => ({
-          key: nextKey++,
-          id: l.id,
-          item: l.catalogItemId !== null ? (String(l.catalogItemId) as ItemChoice) : OTHER_ITEM,
-          productName: l.catalogItemId !== null ? '' : l.productName,
-          quantity: String(l.quantity),
-        }))
-      : [emptyLine()],
+    initial && initial.lines.length > 0 ? toLineInputs(initial) : [emptyLine()],
   )
   const [errors, setErrors] = useState<FieldErrors>({ lines: {} })
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -194,8 +198,8 @@ export function RequestForm({ initial }: RequestFormProps) {
   function applyCategory(code: string) {
     setCategoryCode(code)
     setErrors((current) => ({ ...current, category: undefined, lines: {} }))
-    // Mặt hàng có sẵn của danh mục cũ không còn hợp lệ: bỏ lựa chọn và coi là dòng mới, để khi lưu
-    // dòng cũ được xóa trước khi đổi danh mục (backend không cho đổi khi còn mặt hàng của danh mục cũ).
+    // Mặt hàng có sẵn của danh mục cũ không còn hợp lệ: bỏ lựa chọn để Requester chọn lại. Khi lưu,
+    // danh mục và toàn bộ mặt hàng được gửi một lần (xem `save`).
     // Tên đã tự nhập (dưới danh mục Other) được giữ thành dòng Other của danh mục mới.
     setLines((current) =>
       current.map((l) => {
@@ -250,7 +254,21 @@ export function RequestForm({ initial }: RequestFormProps) {
         changed = true
       }
 
-      // Xóa dòng trước khi đổi danh mục: backend từ chối đổi khi còn mặt hàng của danh mục cũ.
+      if (base.categoryCode !== categoryCode) {
+        // Đổi danh mục: lưu danh mục và toàn bộ mặt hàng trong một lần gọi (một giao dịch ở backend).
+        // Nếu lỗi, đề xuất trên server giữ nguyên danh mục và mặt hàng cũ, form giữ những gì đang nhập
+        // để bấm lưu lại.
+        const updated = await changeCategory(
+          base.id,
+          { categoryCode, lines: work.map((l) => toPayload(l, category)) },
+          base.version,
+        )
+        base = toBaseline(updated)
+        baselineRef.current = base
+        work.splice(0, work.length, ...toLineInputs(updated))
+        changed = true
+      }
+
       const keptIds = new Set(work.map((l) => l.id).filter(Boolean))
       for (const lineId of [...base.lines.keys()]) {
         if (keptIds.has(lineId)) continue
