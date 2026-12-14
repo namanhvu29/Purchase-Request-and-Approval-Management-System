@@ -125,7 +125,13 @@ public sealed class OrderFlowTests
             new DecisionRequest("Revise delivery terms", request.Version)));
         Assert.Equal("QuotationReturned", returned.GetProperty("status").GetString());
         request = request with { Version = returned.GetProperty("version").GetInt32() };
-        Assert.Equal(HttpStatusCode.NotFound, (await finance.GetAsync($"/api/requests/{request.Id}")).StatusCode);
+        // Finance vẫn xem được đề xuất mình đã trả lại (chỉ đọc) để theo dõi.
+        Assert.Equal(HttpStatusCode.OK, (await finance.GetAsync($"/api/requests/{request.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await finance.GetAsync($"/api/requests/{request.Id}/quotations")).StatusCode);
+        var financeReturned = await finance.GetFromJsonAsync<JsonElement>("/api/requests?status=QuotationReturned");
+        Assert.Equal(1, financeReturned.GetProperty("totalCount").GetInt32());
+        var financeHistory = await finance.GetFromJsonAsync<List<HistoryResponse>>($"/api/requests/{request.Id}/history");
+        Assert.Contains(financeHistory!, x => x.Action == "QuotationsReturned" && x.Reason == "Revise delivery terms");
         Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{selected}/approve",
             new VersionRequest(request.Version))).StatusCode);

@@ -121,6 +121,23 @@ export function approveQuotation(requestId: string, quoteId: string, version: nu
   })
 }
 
+/**
+ * POST /api/requests/{id}/quotations/return | reject — Finance trả cả bộ báo giá về cho PO
+ * (QuotationSubmitted → QuotationReturned, PO sửa và gửi lại được) hoặc từ chối đề xuất
+ * (QuotationSubmitted → Rejected, kết thúc). Cả hai bắt buộc có lý do, tối đa 1000 ký tự.
+ */
+export function decideQuotations(
+  requestId: string,
+  decision: 'return' | 'reject',
+  reason: string,
+  version: number,
+): Promise<unknown> {
+  return apiFetch(`/api/requests/${requestId}/quotations/${decision}`, {
+    method: 'POST',
+    body: JSON.stringify({ reason, version }),
+  })
+}
+
 /** PO chỉ thêm, xóa và gửi báo giá khi chưa gửi cho Finance, hoặc khi Finance đã trả lại. */
 export function canEditQuotations(status: string): boolean {
   return status === 'NeedApproved' || status === 'QuotationReturned'

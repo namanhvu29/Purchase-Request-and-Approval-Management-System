@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { listQuotations, quoteProgress, type QuoteProgress, type QuotationSummary } from '../../api/quotations'
 import { getRequestHistory, listRequests, type RequestSummary } from '../../api/requests'
+import { FlashNotice, useFlashNotice } from '../../components/RequestInfo'
 import { formatDateTime, formatMoney } from '../../utils/format'
 
 const PAGE_SIZE = 20
@@ -12,6 +13,8 @@ const PAGE_SIZE = 20
 const FILTERS = [
   { value: 'waiting', label: 'Waiting for approval', status: 'QuotationSubmitted' },
   { value: 'approved', label: 'Approved', status: 'QuoteApproved' },
+  { value: 'returned', label: 'Returned to procurement', status: 'QuotationReturned' },
+  { value: 'rejected', label: 'Rejected', status: 'Rejected' },
   { value: 'all', label: 'All', status: undefined },
 ] as const
 type Filter = (typeof FILTERS)[number]['value']
@@ -19,6 +22,8 @@ type Filter = (typeof FILTERS)[number]['value']
 const EMPTY_TEXT: Record<Filter, string> = {
   waiting: 'No quotations are waiting for finance approval.',
   approved: 'No quotations have been approved yet.',
+  returned: 'No quotations have been returned to procurement.',
+  rejected: 'No requests have been rejected by finance.',
   all: 'No quotations have been sent to finance yet.',
 }
 
@@ -26,6 +31,10 @@ const EMPTY_TEXT: Record<Filter, string> = {
 const STATUS_TEXT: Record<string, { label: string; className: string }> = {
   QuotationSubmitted: { label: 'Waiting for approval', className: 'stage-waiting' },
   QuoteApproved: { label: 'Approved', className: 'stage-ready' },
+  // Finance trả lại: chờ PO sửa và gửi lại; Finance chỉ xem.
+  QuotationReturned: { label: 'Returned to procurement', className: 'status-returned' },
+  // Finance chỉ thấy Rejected khi chính Finance từ chối báo giá (Approver từ chối thì không thấy).
+  Rejected: { label: 'Rejected', className: 'status-rejected' },
   Ordered: { label: 'Ordered', className: 'stage-ready' },
   PartiallyReceived: { label: 'Partially received', className: 'stage-ready' },
   Received: { label: 'Received', className: 'stage-ready' },
@@ -56,6 +65,7 @@ export function QuoteQueuePage() {
 
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
+  const notice = useFlashNotice()
 
   useEffect(() => {
     const controller = new AbortController()
@@ -112,6 +122,8 @@ export function QuoteQueuePage() {
           </p>
         </div>
       </div>
+
+      <FlashNotice notice={notice} />
 
       <div className="toolbar">
         <label className="inline-field">

@@ -37,8 +37,9 @@ public static class RequestEndpoints
             ? item.Status is RequestStatus.NeedApproved or RequestStatus.QuotationSubmitted or
                 RequestStatus.QuotationReturned or RequestStatus.QuoteApproved or RequestStatus.Ordered or
                 RequestStatus.PartiallyReceived or RequestStatus.Received or RequestStatus.Closed
-            : item.Status is RequestStatus.QuotationSubmitted or RequestStatus.QuoteApproved or
-                RequestStatus.Ordered or RequestStatus.PartiallyReceived or RequestStatus.Received or RequestStatus.Closed;
+            : item.Status is RequestStatus.QuotationSubmitted or RequestStatus.QuotationReturned or
+                RequestStatus.QuoteApproved or RequestStatus.Ordered or RequestStatus.PartiallyReceived or
+                RequestStatus.Received or RequestStatus.Closed;
     }
     private static bool CanEdit(PurchaseRequest item, ClaimsPrincipal user) =>
         item.RequesterId == Actor(user) && item.Status is RequestStatus.Draft or RequestStatus.Returned;
@@ -76,7 +77,8 @@ public static class RequestEndpoints
               x.Status == RequestStatus.Closed ||
               x.Status == RequestStatus.Rejected && x.History.Any(h => h.Action == "QuotationsRejected")) ||
              role == Roles.FinanceOfficer &&
-             (x.Status == RequestStatus.QuotationSubmitted || x.Status == RequestStatus.QuoteApproved ||
+             (x.Status == RequestStatus.QuotationSubmitted || x.Status == RequestStatus.QuotationReturned ||
+              x.Status == RequestStatus.QuoteApproved ||
               x.Status == RequestStatus.Ordered || x.Status == RequestStatus.PartiallyReceived ||
               x.Status == RequestStatus.Received || x.Status == RequestStatus.Closed ||
               x.Status == RequestStatus.Rejected && x.History.Any(h => h.Action == "QuotationsRejected"))));

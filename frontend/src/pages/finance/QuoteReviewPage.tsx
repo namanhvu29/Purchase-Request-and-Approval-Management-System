@@ -1,8 +1,15 @@
-import { ArrowLeft, CheckCircle2, Info, MessageSquareWarning } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Info, MessageSquareWarning, Undo2, XCircle } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
-import { approveQuotation, financialCheck, quoteProgress, type QuotationSummary } from '../../api/quotations'
+import {
+  approveQuotation,
+  decideQuotations,
+  financialCheck,
+  quoteProgress,
+  type QuotationSummary,
+} from '../../api/quotations'
+import { REASON_MAX_LENGTH } from '../../api/requests'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { QuotationTable } from '../../components/QuotationTable'
 import { RequestLoadError } from '../../components/RequestInfo'
@@ -11,6 +18,27 @@ import { useQuotationData } from '../procurement/useQuotationData'
 import { SAMPLE_REMAINING_BUDGET } from './sampleBudget'
 
 const QUEUE_PATH = '/finance/quote-queue'
+
+type Decision = 'return' | 'reject'
+
+const DECISION_TEXT: Record<Decision, { title: string; confirm: string; label: string; placeholder: string; hint: string; notice: string }> = {
+  return: {
+    title: 'Return these quotations to procurement?',
+    confirm: 'Return quotations',
+    label: 'What should procurement change?',
+    placeholder: 'e.g. Please get a quotation with a lower delivery fee',
+    hint: 'Procurement will see this note, can update the quotations and send them again.',
+    notice: 'Quotations returned to procurement.',
+  },
+  reject: {
+    title: 'Reject this request?',
+    confirm: 'Reject request',
+    label: 'Reason for rejecting',
+    placeholder: 'e.g. There is no budget for this purchase this month',
+    hint: 'Rejection is final. Procurement cannot send quotations for this request again.',
+    notice: 'Request rejected.',
+  },
+}
 
 /**
  * Màn duyệt báo giá của Finance Officer: xem đề xuất, các báo giá PO đã gửi (rẻ nhất trước) và ngân sách
@@ -22,6 +50,9 @@ export function QuoteReviewPage() {
   const [state, reload] = useQuotationData(id, 'compare')
   const [picked, setPicked] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
+  const [deciding, setDeciding] = useState<Decision | null>(null)
+  const [note, setNote] = useState('')
+  const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ kind: 'success' | 'warning' | 'error'; message: string } | null>(null)
 
@@ -96,6 +127,40 @@ export function QuoteReviewPage() {
     }
   }
 
+  const trimmedNote = note.trim()
+
+  function openDecision(decision: Decision) {
+    setNote('')
+    setResult(null)
+    setDeciding(decision)
+  }
+
+  // Trả lại / từ chối: xong thì về hàng chờ kèm thông báo; đề xuất vẫn mở xem được từ bộ lọc
+  // Returned to procurement / Rejected.
+  async function decide() {
+    if (!deciding || busy || !trimmedNote) return
+    const decision = deciding
+    setDeciding(null)
+    setBusy(true)
+    setResult(null)
+    try {
+      await decideQuotations(request.id, decision, trimmedNote, request.version)
+      navigate(QUEUE_PATH, { state: { notice: DECISION_TEXT[decision].notice } })
+    } catch (err) {
+      setResult({
+        kind: 'error',
+        message:
+          err instanceof ApiError && err.status === 409
+            ? 'Nothing was saved because the request has changed or was already decided. The latest data has been reloaded.'
+            : err instanceof ApiError
+              ? err.message
+              : 'Could not save your decision.',
+      })
+      setBusy(false)
+      reload()
+    }
+  }
+
   const remainingAfter = selected ? SAMPLE_REMAINING_BUDGET - selected.grandTotal : null
 
   return (
@@ -115,7 +180,14 @@ export function QuoteReviewPage() {
         </div>
       )}
 
-      {!reviewing && <StatusCallout status={request.status} approved={approved} returnReason={progress.returnReason} />}
+      {!reviewing && (
+        <StatusCallout
+          status={request.status}
+          approved={approved}
+          returnReason={progress.returnReason}
+          rejection={progress.rejectedAt ? { at: progress.rejectedAt, reason: progress.rejectionReason } : null}
+        />
+      )}
 
       <div className="review-top">
         <div className="panel-card">
@@ -211,20 +283,67 @@ export function QuoteReviewPage() {
                     ? `Selected: ${selected.supplierName} · ${formatMoney(selected.grandTotal)}`
                     : 'No quotation selected.'}
                 </p>
-                <button
-                  type="button"
-                  className="icon-text"
-                  disabled={!selected || busy}
-                  onClick={() => setConfirming(true)}
-                >
-                  <CheckCircle2 size={16} aria-hidden="true" />
-                  {busy ? 'Approving…' : 'Approve Quotation'}
-                </button>
+                <div className="decision-buttons">
+                  <button
+                    type="button"
+                    className="danger-outline icon-text"
+                    disabled={busy}
+                    onClick={() => openDecision('reject')}
+                  >
+                    <XCircle size={16} aria-hidden="true" />
+                    Reject
+                  </button>
+                  <button
+                    type="button"
+                    className="warning-outline icon-text"
+                    disabled={busy}
+                    onClick={() => openDecision('return')}
+                  >
+                    <Undo2 size={16} aria-hidden="true" />
+                    Return to procurement
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-text"
+                    disabled={!selected || busy}
+                    onClick={() => setConfirming(true)}
+                  >
+                    <CheckCircle2 size={16} aria-hidden="true" />
+                    {busy ? 'Saving…' : 'Approve Quotation'}
+                  </button>
+                </div>
               </div>
             </div>
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={deciding !== null}
+        title={deciding ? DECISION_TEXT[deciding].title : ''}
+        confirmLabel={deciding ? DECISION_TEXT[deciding].confirm : ''}
+        danger={deciding === 'reject'}
+        confirmDisabled={!trimmedNote || trimmedNote.length > REASON_MAX_LENGTH}
+        onConfirm={() => void decide()}
+        onCancel={() => setDeciding(null)}
+      >
+        {deciding && (
+          <div className="field">
+            <label htmlFor="finance-decision-note">
+              {DECISION_TEXT[deciding].label} <span className="required">*</span>
+            </label>
+            <textarea
+              id="finance-decision-note"
+              rows={3}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={REASON_MAX_LENGTH}
+              placeholder={DECISION_TEXT[deciding].placeholder}
+            />
+            <span className="muted field-hint">{DECISION_TEXT[deciding].hint}</span>
+          </div>
+        )}
+      </ConfirmDialog>
 
       {selected && (
         <ConfirmDialog
@@ -252,10 +371,24 @@ interface StatusCalloutProps {
   status: string
   approved: QuotationSummary | null
   returnReason: string | null
+  rejection: { at: string; reason: string | null } | null
 }
 
 /** Trạng thái khi đề xuất không còn chờ Finance duyệt. */
-function StatusCallout({ status, approved, returnReason }: StatusCalloutProps) {
+function StatusCallout({ status, approved, returnReason, rejection }: StatusCalloutProps) {
+  if (status === 'Rejected' && rejection) {
+    return (
+      <div className="callout callout-danger">
+        <XCircle size={20} aria-hidden="true" />
+        <div className="callout-body">
+          <strong>Rejected by finance</strong>
+          <p className="muted">{formatDateTime(rejection.at)}</p>
+          {rejection.reason && <p className="decision-note">“{rejection.reason}”</p>}
+          <p>This request is closed. Its quotations can no longer be approved or sent again.</p>
+        </div>
+      </div>
+    )
+  }
   if (status === 'QuotationReturned') {
     return (
       <div className="callout callout-warning">

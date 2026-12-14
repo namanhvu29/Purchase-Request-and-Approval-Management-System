@@ -79,9 +79,9 @@ Ví dụ `RequestDetail` dùng làm response cho tạo/xem/sửa/gửi/duyệt:
 
 | Phương thức/đường dẫn | Quyền hiện tại | Request | Response thành công | Trạng thái trước → sau |
 | --- | --- | --- | --- | --- |
-| `GET /api/requests?page=1&pageSize=20&status=Draft` | Người lập thấy của mình; Approver thấy các đề xuất không còn là nháp; Procurement thấy từ `NeedApproved`; Finance thấy từ `QuotationSubmitted`, trừ `QuotationReturned`; Procurement/Finance vẫn thấy `Rejected` nếu Finance từ chối báo giá | Query; không có body | `200` danh sách `items` tóm tắt, `page`, `pageSize`, `totalCount` | Không đổi |
+| `GET /api/requests?page=1&pageSize=20&status=Draft` | Người lập thấy của mình; Approver thấy các đề xuất không còn là nháp; Procurement thấy từ `NeedApproved`; Finance thấy từ `QuotationSubmitted`, kể cả `QuotationReturned`; Procurement/Finance vẫn thấy `Rejected` nếu Finance từ chối báo giá | Query; không có body | `200` danh sách `items` tóm tắt, `page`, `pageSize`, `totalCount` | Không đổi |
 | `POST /api/requests` | Requester, Approver, Procurement, Finance | `{"reason":"Bổ sung vật tư làm việc tháng 12"}` | `201` `RequestDetail`, header `Location` | Tạo `Draft` |
-| `GET /api/requests/{id}` | Người lập; Approver nếu không còn là nháp; Procurement từ `NeedApproved`; Finance từ `QuotationSubmitted`, trừ `QuotationReturned`; Procurement/Finance vẫn thấy `Rejected` nếu Finance từ chối báo giá | Không có body | `200` `RequestDetail` | Không đổi |
+| `GET /api/requests/{id}` | Người lập; Approver nếu không còn là nháp; Procurement từ `NeedApproved`; Finance từ `QuotationSubmitted`, kể cả `QuotationReturned`; Procurement/Finance vẫn thấy `Rejected` nếu Finance từ chối báo giá | Không có body | `200` `RequestDetail` | Không đổi |
 | `PATCH /api/requests/{id}` | Chủ đề xuất | `{"reason":"Lý do đã sửa","version":1}` | `200` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
 | `DELETE /api/requests/{id}?version=1` | Chủ đề xuất | `version` trong query; không có body | `204` | Chỉ ẩn `Draft`, giữ lịch sử trong DB |
 | `POST /api/requests/{id}/lines` | Chủ đề xuất | `{"productName":"Giấy A4","quantity":5,"version":1}` | `201` `RequestDetail` | `Draft`/`Returned` → giữ nguyên |
@@ -99,7 +99,7 @@ Ví dụ `HistoryEvent`: `{"action":"Returned","fromStatus":"Submitted","toStatu
 
 ## Issue #4 — suppliers, quotations, and quotation approval
 
-Procurement may read requests from `NeedApproved` through `Closed`, including `QuotationReturned` and `QuotationSubmitted`. Finance sees a request only after Procurement explicitly submits its quotations (`QuotationSubmitted`); returned quotation drafts are hidden again until resubmission. After Finance rejects quotations, Procurement and Finance retain read access to the `Rejected` request, quotations, and history so they can see the rejection reason. A need rejected by Approver remains hidden from both roles. Requester access remains restricted to their own requests.
+Procurement may read requests from `NeedApproved` through `Closed`, including `QuotationReturned` and `QuotationSubmitted`. Finance sees a request only after Procurement explicitly submits its quotations (`QuotationSubmitted`). After Finance returns the quotations (`QuotationReturned`), Finance keeps read-only access to the request, quotations and history so it can follow up; only Procurement can change and resubmit them. After Finance rejects quotations, Procurement and Finance retain read access to the `Rejected` request, quotations, and history so they can see the rejection reason. A need rejected by Approver remains hidden from both roles. Requester access remains restricted to their own requests.
 
 - `GET /api/suppliers`: authenticated supplier list.
 - `POST /api/suppliers`: Procurement Officer creates a supplier. Body: `{ "code": "S1", "name": "Supplier One", "contactEmail": null }`.
