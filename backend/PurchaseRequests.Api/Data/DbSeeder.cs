@@ -191,7 +191,32 @@ public static class DbSeeder
         }
 
         _ = seedTimestamp;
+
+        // [Giả định] Hạn mức phê duyệt mẫu theo vai trò nếu chưa chốt bảng hạn mức chính thức
+        if (rolesByCode.TryGetValue("APPROVER", out var approverRole))
+        {
+            var hasApproverLimit = await db.ApprovalLimits.AnyAsync(
+                al => al.RoleId == approverRole.Id && al.EffectiveFrom == seedDate,
+                cancellationToken);
+
+            if (!hasApproverLimit)
+            {
+                db.ApprovalLimits.Add(new ApprovalLimit
+                {
+                    RoleId = approverRole.Id,
+                    MaxAmount = 50_000_000.00m,
+                    Currency = "VND",
+                    EffectiveFrom = seedDate,
+                    EffectiveTo = null
+                });
+                await db.SaveChangesAsync(cancellationToken);
+            }
+        }
+
+
     }
+
+
 
     // [Giả định] Thuật toán băm PBKDF2 nội bộ cho dữ liệu seed demo nếu chưa dùng chung helper của Auth.cs
     private static string HashPbkdf2(string password)

@@ -52,11 +52,11 @@ var sqliteDevelopment = builder.Environment.IsDevelopment() &&
     string.Equals(builder.Configuration["Database:Provider"], "Sqlite", StringComparison.OrdinalIgnoreCase);
 if (!builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(databaseConnection))
     throw new InvalidOperationException("ConnectionStrings:PurchaseRequests is required outside Development.");
-builder.Services.AddDbContext<RequestDbContext>(options =>
-{
-    if (sqliteDevelopment) options.UseSqlite(databaseConnection ?? "Data Source=ssi03-dev.db");
-    else options.UseNpgsql(databaseConnection ?? "Host=127.0.0.1;Database=ssi03");
-});
+//builder.Services.AddDbContext<RequestDbContext>(options =>
+//{
+    //if (sqliteDevelopment) options.UseSqlite(databaseConnection ?? "Data Source=ssi03-dev.db");
+    //else options.UseNpgsql(databaseConnection ?? "Host=127.0.0.1;Database=ssi03");
+//});
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
 {
     document.Info.Title = "Purchase Request and Approval API";
@@ -167,6 +167,10 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapBudgetEndpoints();
+app.MapQuotationApprovalGuardEndpoints();
+
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }))
     .AllowAnonymous();
