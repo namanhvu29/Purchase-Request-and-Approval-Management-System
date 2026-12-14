@@ -103,7 +103,7 @@ if ($tokens.ContainsKey("requester") -and $tokens.ContainsKey("administrator")) 
 
     Invoke-ApiCheck "DB Round-trip: Create Draft -> Add Line -> Read -> Soft Delete" {
         $headers = @{ Authorization = "Bearer $($tokens['requester'])" }
-        $createBody = @{ reason = "Smoke test QA-02 Railway" } | ConvertTo-Json
+        $createBody = @{ reason = "Smoke test QA-02 Railway"; categoryCode = "STATIONERY" } | ConvertTo-Json
         $created = Invoke-RestMethod -Method Post -Uri "$base/api/requests" -Headers $headers -ContentType "application/json" -Body $createBody
         $reqId = $created.id
 
@@ -114,7 +114,7 @@ if ($tokens.ContainsKey("requester") -and $tokens.ContainsKey("administrator")) 
         $fetched = Invoke-RestMethod -Method Get -Uri "$base/api/requests/$reqId" -Headers $headers
         if ($fetched.id -ne $reqId) { throw "Fetched request ID mismatch" }
 
-        $delCode = Invoke-HttpStatus -Method "Delete" -Url "$base/api/requests/$reqId" -Headers $headers
+        $delCode = Invoke-HttpStatus -Method "Delete" -Url "$base/api/requests/$($reqId)?version=$($withLine.version)" -Headers $headers
         if ($delCode -ne 204) { throw "Expected 204 on draft delete, got $delCode" }
     }
 }
