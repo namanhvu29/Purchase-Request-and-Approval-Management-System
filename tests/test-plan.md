@@ -57,4 +57,4 @@ Tài liệu bao phủ kiểm thử từ mức API/XSD đến kiểm thử đầu
 | --- | --- | --- | --- |
 | TC-RPT-01 | Đề xuất chưa có báo giá trên Dashboard | Đếm vào *số lượng*, giá trị tiền **không quy về `0`** | Chờ `DB-04` |
 | TC-RPT-02 | Đối chiếu 6 công thức báo cáo với bảng tính tay trên dữ liệu seed | Khớp 100% | Chờ `DB-05` |
-| TC-E2E-01 | Toàn luồng trên URL thật: Cloudflare Pages → Railway API → PostgreSQL | Chạy xuyên suốt, Network tab gọi URL Railway thật | Chờ `QA-04` |
+| TC-E2E-01 | Toàn luồng trên URL thật: Cloudflare Pages → Railway API → PostgreSQL | Chạy xuyên suốt, Network tab gọi URL Railway thật | Đã kiểm chứng trên Railway & Pages (`e2e-verify-deployed.ps1` — 17/17 Passed, Request `887d899d-0bec-410f-a0c2-71de3d813466` đạt `Closed`) |
