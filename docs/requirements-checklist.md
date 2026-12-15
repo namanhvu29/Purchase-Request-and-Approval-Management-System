@@ -8,8 +8,8 @@ Tài liệu đối chiếu toàn bộ yêu cầu **[Đề]** và **[Nhóm]** t�
 
 | # | Điều kiện bắt buộc | Nguồn | Phụ trách | Minh chứng cần có | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| K1 | Frontend & Backend đều triển khai công khai (không demo localhost), FE gọi API thật | `[Đề]` | Trang, Nam Anh, Mạnh | URL Cloudflare Pages + Railway API + video/ảnh Network tab gọi thật | Đã có URL thật & CORS thông (`QA-02` xong; chờ test E2E `QA-04`) |
-| K2 | Đủ cả 2 tầng (Frontend + Backend + PostgreSQL) hoạt động thông suốt | `[Đề]` | Cả nhóm | Test E2E tạo dữ liệu từ UI → lưu PostgreSQL → tải lại giữ nguyên | Đã thông API → PostgreSQL (`QA-02` xong; chờ E2E UI `QA-04`) |
+| K1 | Frontend & Backend đều triển khai công khai (không demo localhost), FE gọi API thật | `[Đề]` | Trang, Nam Anh, Mạnh | URL Cloudflare Pages + Railway API + video/ảnh Network tab gọi thật | Xong (`QA-02` + `QA-04`, chờ video demo `QA-05`) |
+| K2 | Đủ cả 2 tầng (Frontend + Backend + PostgreSQL) hoạt động thông suốt | `[Đề]` | Cả nhóm | Test E2E tạo dữ liệu từ UI → lưu PostgreSQL → tải lại giữ nguyên | Xong (`e2e-verify-deployed.ps1` 17/17 Passed) |
 | K3 | XML nhập phải kiểm tra bằng XSD **trước khi ghi DB**; tệp sai trả lỗi cụ thể, không lưu dở dang | `[Đề]`/`[Nhóm]` | Mạnh, Nam Anh | `quotation.xsd`, 1 XML hợp lệ, 2 XML sai, API test chứng minh rollback/không ghi | Xong (`QA-01` + `QA-03` đã merge) |
 | K4 | Báo cáo tổng hợp có số liệu từ dữ liệu mẫu (không biến giá trị chưa có báo giá thành `0`) | `[Đề]`/`[Nhóm]` | Kiên, Trang | Dashboard >= 3 KPI, 1 bảng, 2 biểu đồ, lọc, drill-down, xuất báo cáo + file đối chiếu tay | Chưa xong |
 | K5 | Hồ sơ `AI-Usage` đầy đủ 7 thành phần và ≥ 3 ca nhóm sửa/bác bỏ gợi ý AI | `[Đề]` | Cả nhóm (Mạnh tổng hợp) | Thư mục `AI-Usage/` đủ log 4 thành viên + bảng `03-ai-corrections.md` | Đã đủ ≥ 4 ca (`C1..C4`), còn chờ log của Kiên & phần cuối `FE-04` |

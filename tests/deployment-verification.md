@@ -16,6 +16,21 @@
 | Deep-link Cloudflare Pages | `GET https://purchase-request-and-approval-management-system.pages.dev/finance/receipts` | **`200 OK`** |
 | Kiểm thử tự động cục bộ | `dotnet test tests/PurchaseRequests.Tests` trên `main` (`737999a`) | **42 / 42 Passed (0 Failed)** |
 
+## Kiểm chứng E2E toàn luồng trên môi trường thật (`QA-04` — `#20`, 15/12/2026)
+
+Chạy script lặp lại được `.\tests\e2e-verify-deployed.ps1` trực tiếp lên Railway API + PostgreSQL và Cloudflare Pages: **17 / 17 bước Passed (0 Failed)**.
+
+- **Request ID kiểm chứng trên PostgreSQL Railway:** `887d899d-0bec-410f-a0c2-71de3d813466` (trạng thái cuối: **`Closed`**, tổng cộng **19 audit events** trong `/history`).
+- **Luồng đã kiểm chứng qua API thật:**
+  1. `requester` tạo `Draft` (`STATIONERY`) với 2 mặt hàng khớp `quotation-valid.xml` → `Submitted` → thử sửa sau gửi bị chặn **`409`**.
+  2. `approver` trả lại (`Returned`) → `requester` sửa lý do & gửi lại → `approver` duyệt nhu cầu (`NeedApproved`).
+  3. `procurement` thử gửi 2 file XML sai (`quotation-invalid-missing-fields.xml`, `quotation-invalid-constraints.xml`) → cả hai bị chặn **`400 ProblemDetails`** và số báo giá trong DB vẫn là `0`.
+  4. `procurement` nhập XML hợp lệ (NCC `STA-BLUEBIRD`) → **`201 Created`**, xuất XML lại (`export-xml`) → **`200 OK`**; nhập thêm báo giá thứ 2 (`STA-CLIPSTAPLE`) → gửi Finance (`QuotationSubmitted`).
+  5. `finance` xác nhận ngân sách tháng (`financial-check`) và duyệt chọn báo giá (`QuoteApproved`).
+  6. `procurement` tạo **1 PO** (`Ordered`) → thử tạo PO thứ 2 bị chặn **`409`**.
+  7. `finance` thử nhận thừa số lượng bị chặn (`400`/`409`) → nhận thiếu đợt 1 (`PartiallyReceived`) → thử đóng sớm bị chặn **`409`** → nhận đủ đợt 2 (`Received`) → ký bàn giao (`handover`) → chuyển chứng từ (`document-transfer`) → đóng quy trình (**`Closed`**).
+  8. Kiểm tra Dashboard FO (`/api/dashboard/fo/summary`, `/details`, `/export` CSV): **`200 OK`**, số liệu phản ánh chính xác đơn vừa tạo (`Dashboard requests: 5`, tổng giá trị đơn tăng đúng `1,083,000.00` VND từ `198,181.60` lên `1,281,181.60` VND).
+
 ---
 
 ## Nhật ký kiểm tra trước đó (13/12/2026 — trước khi có URL công khai)
