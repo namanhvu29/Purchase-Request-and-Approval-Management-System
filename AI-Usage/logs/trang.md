@@ -1,5 +1,5 @@
-# Nhật ký AI-Usage — Huyền Trang (Frontend)
+# AI-Usage Log — Huyền Trang (Frontend)
 
-| Ngày | Issue | Prompt tóm tắt (không chứa bí mật) | Gợi ý chính của AI | Đánh giá & Kiểm chứng của con người | Commit |
+| Date | Issue | Prompt Summary (No Secrets) | Key AI Suggestions | Human Evaluation & Verification | Commit |
 | --- | --- | --- | --- | --- | --- |
-| | | *(Trang cập nhật hằng ngày khi làm `FE-01`..`FE-05`)* | | | |
+| | | *(Full detailed prompt log of 35 prompts `P-01`..`P-35`, 22 UI correction cases, timeline, and contribution table is maintained in [../trang.md](../trang.md).)* | | | |

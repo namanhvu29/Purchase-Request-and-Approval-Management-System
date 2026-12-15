@@ -1,19 +1,19 @@
-# Minh chứng sử dụng AI (`AI-Usage`)
+# AI Usage Evidence (`AI-Usage`)
 
-Thư mục này lưu toàn bộ minh chứng sử dụng AI của nhóm SSI-03 (chiếm **1,00 / 10 điểm** theo rubric).
+This directory stores the complete AI usage disclosure package for Project SSI-03 (worth **1.0 / 10 points** according to the course rubric).
 
-## Cấu trúc 7 thành phần bắt buộc
-1. [01-tools-and-timeline.md](01-tools-and-timeline.md) — Danh sách công cụ AI & dòng thời gian tiến độ.
-2. `logs/<thanh-vien>.md` — Nhật ký prompt đầy đủ, đánh giá đầu ra AI & kiểm chứng của con người:
+## Structure of the 7 Required Components
+1. [01-tools-and-timeline.md](01-tools-and-timeline.md) — List of AI tools used & project progress timeline.
+2. `logs/<member>.md` — Full prompt logs, AI output evaluations, and human verification records:
    - [logs/namanh.md](logs/namanh.md)
-   - [trang.md](trang.md) (và [logs/trang.md](logs/trang.md))
+   - [trang.md](trang.md) (and [logs/trang.md](logs/trang.md))
    - [logs/kien.md](logs/kien.md)
    - [logs/manh.md](logs/manh.md)
-3. [02-contribution-map.md](02-contribution-map.md) — Bản đồ đóng góp & xác nhận của cả nhóm.
-4. [03-ai-corrections.md](03-ai-corrections.md) — Tổng hợp **tối thiểu 3 trường hợp** nhóm sửa hoặc bác bỏ gợi ý của AI.
-5. [04-reflection.md](04-reflection.md) — Phản ánh, bài học và giới hạn khi dùng AI.
+3. [02-contribution-map.md](02-contribution-map.md) — Member contribution map & team sign-off.
+4. [03-ai-corrections.md](03-ai-corrections.md) — Summary of **at least 3 cases** where the team modified or rejected AI suggestions.
+5. [04-reflection.md](04-reflection.md) — Team reflection, lessons learned, and limitations of using AI.
 
-## Quy ước ghi log hằng ngày
-- Mỗi thành viên tự cập nhật file trong `logs/` sau mỗi ngày làm việc để tránh xung đột Git và không dồn việc vào ngày 19/12.
-- **NGHIÊM CẤM** đưa mật khẩu, JWT Signing Key, chuỗi kết nối PostgreSQL, token thật hoặc dữ liệu cá nhân vào prompt hoặc file log.
-- Mọi mã nguồn/tài liệu do AI hỗ trợ đều phải ghi rõ **cách tự kiểm chứng** (`dotnet build`, `dotnet test`, `curl`, kiểm tra trình duyệt, đối chiếu tính tay...) và **mã commit** liên quan.
+## Daily Logging Conventions
+- Each member updates their own file under `logs/` (or their personal log file) after each working day to avoid Git conflicts and prevent last-minute rush on 19/12.
+- **STRICTLY PROHIBITED:** Never paste passwords, JWT Signing Keys, PostgreSQL connection strings, live tokens, or personal data into prompts or log files.
+- Every AI-assisted code artifact or document must explicitly record **how it was verified by a human** (`dotnet build`, `dotnet test`, `curl`, browser testing, manual calculation reconciliation, etc.) together with the related **commit hash**.

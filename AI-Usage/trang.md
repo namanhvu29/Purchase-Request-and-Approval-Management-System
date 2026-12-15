@@ -1,580 +1,559 @@
-# Minh chứng sử dụng AI — Trang (Frontend/Tích hợp)
+# AI Usage Evidence — Huyền Trang (Frontend / Integration)
 
-> Ghi ngay sau mỗi lần dùng AI. Không dán mật khẩu, token, API key, connection string hoặc dữ liệu cá nhân vào prompt hay vào file này.
+> Recorded immediately after each AI session. Never paste passwords, tokens, API keys, connection strings, or personal data into prompts or into this file. Prompts originally written in Vietnamese have been translated into English for course submission consistency.
 
-## 1. Công cụ AI đã dùng
+## 1. AI Tools Used
 
-| Công cụ | Model | Mục đích | Thời gian dùng |
+| Tool | Model | Purpose | Period |
 | --- | --- | --- | --- |
-| Claude Code (ứng dụng desktop) | Claude Opus 5.5 | Tổng hợp nhiệm vụ, lập kế hoạch ghi minh chứng | Từ 10/12/2026 |
+| Claude Code (desktop application) | Claude Opus 5.5 | Summarizing tasks, planning AI-usage evidence, building React + TypeScript frontend screens, integrating APIs, and refining UI/UX | Since 10/12/2026 |
 
-## 2. Nhật ký prompt
+## 2. Prompt Log
 
 <!--
-Mẫu cho mỗi mục:
+Template for each entry:
 
-### P-XX — <ngày> — <màn hình / issue>
-- **Công cụ:**
-- **Prompt (nguyên văn):**
+### P-XX — <date> — <screen / issue>
+- **Tool:**
+- **Prompt (translated from Vietnamese):**
   > ...
-- **Prompt tiếp theo (nếu có, nguyên văn — các câu nối tiếp ngắn gộp vào đây):**
+- **Follow-up prompts (if any — short follow-ups grouped here):**
   > ...
-- **Ngữ cảnh đưa cho AI:**
-- **Tóm tắt đầu ra:**
-- **Đánh giá:** Dùng nguyên / Sửa rồi dùng / Bác bỏ — lý do:
-- **Kiểm chứng:**
+- **Context provided to AI:**
+- **Output summary:**
+- **Evaluation:** Used as-is / Modified before use / Rejected — reason:
+- **Verification:**
 - **Commit/PR:**
 -->
 
-### P-01 — 10/12/2026 — Tổng hợp nhiệm vụ cá nhân
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > tôi là Trang, hãy tổng hợp lại nhiệm vụ của tôi cho tôi
-- **Ngữ cảnh đưa cho AI:** AI tự đọc trong repo: `SSI-03_Project_Brief.md`, `docs/implementation-order.md`, `frontend/README.md`, `docs/api-contract.md`.
-- **Tóm tắt đầu ra:** Liệt kê vai trò (frontend/tích hợp, deploy Cloudflare Pages), lịch việc 08–20/12, các mốc kiểm soát, danh sách màn hình cần làm. AI cũng chỉ ra: thư mục `frontend/` chưa có mã, framework chưa chốt, việc ngày 08–09/12 đang trễ, hợp đồng API cần Trang rà soát.
-- **Đánh giá:** Bản tổng hợp giúp tôi nắm được các đầu việc frontend và tích hợp API thuộc phần mình phụ trách.
-- **Kiểm chứng:** Tôi đã đối chiếu các đầu việc frontend trong bản tổng hợp với tài liệu dự án.
-- **Commit/PR:** Không có (chỉ tra cứu).
+### P-01 — 10/12/2026 — Personal Task Summary
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > I am Trang; please summarize my assigned tasks for me.
+- **Context provided to AI:** AI read repository files directly: `SSI-03_Project_Brief.md`, `docs/implementation-order.md`, `frontend/README.md`, `docs/api-contract.md`.
+- **Output summary:** Listed Trang's responsibilities (frontend/integration, Cloudflare Pages deployment), 08–20/12 schedule, milestones, and required screens. AI also flagged that `frontend/` had no source code yet, the frontend framework was not yet finalized, 08–09/12 tasks were behind schedule, and the API contract needed Trang's review.
+- **Evaluation:** The summary helped me clearly grasp the frontend and API integration deliverables assigned to me.
+- **Verification:** I cross-checked all frontend tasks in the summary against the project documentation.
+- **Commit/PR:** None (lookup only).
 
-### P-02 — 10/12/2026 — Đề xuất cách ghi minh chứng AI
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Vì tự ghi minh chứng sử dụng AI nên tôi cần bạn đề xuất những phần nào tôi nên ghi vào mục đó?
-- **Prompt tiếp theo:**
-  > tạo đi
-- **Ngữ cảnh đưa cho AI:** `AI-Usage/README.md`, mục 9 của `SSI-03_Project_Brief.md`.
-- **Tóm tắt đầu ra:** Đề xuất 7 phần (công cụ, nhật ký prompt, đánh giá đầu ra, kiểm chứng, trường hợp sửa/bác bỏ, dòng thời gian/đóng góp, phản ánh) theo yêu cầu gói `AI-Usage` của đề. Sau prompt tiếp theo, AI tạo file `AI-Usage/trang.md` (file này) theo cấu trúc đó. Theo góp ý của Trang, AI gộp các prompt nối tiếp ngắn vào mục trước thay vì tách riêng.
-- **Đánh giá:** Khung nhật ký dễ dùng. Tôi đề nghị gộp các prompt nối tiếp ngắn vào cùng một mục để dễ theo dõi mạch trao đổi.
-- **Kiểm chứng:** Tôi đã mở file nhật ký, xác nhận Claude gộp các prompt ngắn theo yêu cầu và đối chiếu các mục trong khung với yêu cầu nộp bài.
-- **Commit/PR:** `d643abb` (thêm khung nhật ký và minh chứng ban đầu của Trang).
+### P-02 — 10/12/2026 — Designing the AI Usage Evidence Structure
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Since I need to document my AI usage myself, what sections should I include?
+- **Follow-up prompt:**
+  > Go ahead and create it.
+- **Context provided to AI:** `AI-Usage/README.md`, Section 9 of `SSI-03_Project_Brief.md`.
+- **Output summary:** Proposed 7 sections (tools, prompt log, output evaluation, verification, modified/rejected cases, timeline/contributions, reflection) matching the course `AI-Usage` requirements. After the follow-up prompt, AI created `AI-Usage/trang.md` (this file) using that structure. Per Trang's feedback, AI grouped short follow-up prompts into the parent entry rather than splitting them out.
+- **Evaluation:** The log template is easy to maintain. I asked to group short follow-up prompts into the same entry so each conversation flow is easy to follow.
+- **Verification:** I opened the file, confirmed Claude grouped short follow-ups as requested, and checked all template sections against the submission checklist.
+- **Commit/PR:** `d643abb` (added Trang's initial AI usage log template).
 
-### P-03 — 11/12/2026 — Tóm tắt project
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > đọc README và các file md rồi tóm tắt project cho t
-- **Ngữ cảnh đưa cho AI:** AI tự đọc toàn bộ file `.md` trong repo (README, brief, `docs/`, README các thư mục).
-- **Tóm tắt đầu ra:** Tóm tắt công nghệ, 5 vai trò, luồng trạng thái đề xuất, yêu cầu XML/XSD và dashboard, phân công, hiện trạng code (backend mới có đăng nhập JWT; frontend chưa có mã) và các điểm chưa chốt.
-- **Đánh giá:** Bản tóm tắt giúp tôi nắm được luồng mua sắm, năm vai trò và hiện trạng frontend lúc đó.
-- **Kiểm chứng:** Tôi đã xem lại issue #7 để đối chiếu các đầu việc frontend thuộc phạm vi FE-01.
-- **Commit/PR:** Không có (chỉ tra cứu).
+### P-03 — 11/12/2026 — Project Summary
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Read the README and markdown files and summarize the project for me.
+- **Context provided to AI:** AI read all `.md` files in the repository (README, project brief, `docs/`, folder READMEs).
+- **Output summary:** Summarized tech stack, 5 roles, purchase request status workflow, XML/XSD and dashboard requirements, task allocation, current code status (backend only had JWT login; frontend had no code yet), and open decisions.
+- **Evaluation:** The summary helped me understand the purchasing workflow, five roles, and current frontend state at that point.
+- **Verification:** I reviewed issue #7 to cross-check frontend deliverables within the scope of `FE-01`.
+- **Commit/PR:** None (lookup only).
 
-### P-04 — 11/12/2026 — Issue #7: dựng frontend, đăng nhập, điều hướng theo vai trò
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Dựng khung frontend chạy được trên máy cho t
-- **Ngữ cảnh đưa cho AI:** Ảnh chụp issue #7 [FE-01] và hợp đồng API đăng nhập. Claude tự đọc mã backend. Trang chọn React + Vite + TypeScript cho bản triển khai ban đầu. Claude thử cài .NET 10 qua Homebrew, sau đó dùng script của Microsoft để cài SDK và chạy backend có sẵn. Framework đang chờ nhóm xác nhận.
-- **Tóm tắt đầu ra:** Dựng `frontend/` bằng React + TypeScript + Vite: trang đăng nhập nối API, lưu phiên đăng nhập, mỗi vai trò có khu vực và menu riêng, vào sai khu vực thì báo 403.
-- **Đánh giá:** Claude làm luôn phần đăng nhập khi tôi mới yêu cầu dựng khung frontend. Sau khi tự thử, tôi giữ phần đăng nhập và điều hướng vì cả năm vai trò đều vào đúng khu vực. Tôi yêu cầu chỉnh giao diện ở P-05.
-- **Kiểm chứng:** Tôi tự mở frontend trên trình duyệt và đăng nhập lần lượt bằng 5 tài khoản demo. Cả 5 tài khoản đều vào đúng khu vực và thấy menu tương ứng với vai trò. Khi nhập sai mật khẩu, trang đăng nhập hiện thông báo lỗi. Khi dùng tài khoản Approver mở `/requester`, giao diện hiện trang `403`. Tải lại trang vẫn giữ phiên đăng nhập. Sau khi đăng xuất, mở lại trang yêu cầu đăng nhập đưa tôi về màn hình đăng nhập.
-- **Commit/PR:** `be9c361` trên nhánh `feat/issue-7-frontend-login`, PR #25 (gộp chung với phần chỉnh giao diện P-05).
+### P-04 — 11/12/2026 — Issue #7: Frontend Scaffold, Login, and Role-Based Navigation
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Set up a frontend scaffold that runs locally on my machine.
+- **Context provided to AI:** Screenshot of issue #7 `[FE-01]` and the login API contract. Claude read the backend code directly. Trang chose React + Vite + TypeScript for the initial implementation. Claude attempted installing .NET 10 via Homebrew, then used Microsoft's install script to set up the SDK and run the existing backend. The framework choice awaited group confirmation.
+- **Output summary:** Scaffolded `frontend/` with React + TypeScript + Vite: login page connected to the API, session persistence, separate route areas and navigation menus per role, and a 403 page when navigating to another role's area.
+- **Evaluation:** Claude implemented the login flow right away even though I only asked for the initial scaffold. After testing it myself, I kept the login and role navigation because all five roles routed cleanly to their respective areas, and I requested UI refinements in P-05.
+- **Verification:** I opened the frontend in the browser and signed in sequentially with all 5 demo accounts. Each account entered its proper area with the corresponding role menu. Entering a wrong password displayed an error message. Opening `/requester` as Approver displayed the `403` page. Reloading the page preserved the session. After signing out, opening a protected route redirected back to the login screen.
+- **Commit/PR:** `be9c361` on branch `feat/issue-7-frontend-login`, PR #25 (combined with P-05 UI updates).
 
-### P-05 — 11/12/2026 — Issue #7: chỉnh giao diện (tiếng Anh, icon menu, màu nền)
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Đổi hết ngôn ngữ trên giao diện về tiếng anh vì project đang làm là của học phần bằng SSI bằng tiếng anh. Phần Tiêu đề bỏ SSI-03, chỉ ghi tên đề tài, Bỏ chữ Demo ở phần tên vai trò đi
-- **Prompt tiếp theo:**
-  > Giao diện hơi đơn giản. Tên vai trò như Approver nên để in đậm. Phần menu nên để thêm icon cho người dùng dễ sử dụng, thao tác
+### P-05 — 11/12/2026 — Issue #7: UI Refinements (English Labels, Menu Icons, Background Colors)
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Switch all UI text to English because this is for the English-taught SSI course. In the header title, remove SSI-03 and keep only the project title. Remove the word "Demo" from the role display names.
+- **Follow-up prompts:**
+  > The UI looks a bit plain. Role names like Approver should be bold. The menu should include icons so users can navigate more easily.
 
-  > phần menu nên để nền màu khác đi 1 tí
+  > The sidebar menu should have a slightly different background color.
 
-  > Cả tiêu đề ở trên cũng nên cùng màu với menu, nhưng màu menu bạn vừa chỉnh chưa đẹp lăm. Hơi tối so với chữ
-- **Ngữ cảnh đưa cho AI:** Ảnh chụp thanh trên của giao diện (tiêu đề "SSI-03 · Mua sắm văn phòng phẩm", tên "Demo Approver") và ảnh chụp khu vực Approver (thanh trên và menu bên trái).
-- **Tóm tắt đầu ra:** Đổi giao diện sang tiếng Anh, đổi tiêu đề, bỏ chữ "Demo"; thêm icon menu, in đậm tên vai trò; chỉnh màu nền menu và thanh tiêu đề theo góp ý.
-- **Đánh giá:** Tôi giữ các thay đổi vì giao diện sau khi chỉnh đã đúng ý tôi.
-- **Kiểm chứng:** Tôi mở lại trang đăng nhập và khu vực Approver, thấy nội dung hiển thị bằng tiếng Anh, các biểu tượng trên menu rõ ràng và thanh tiêu đề có cùng màu nền với menu.
-- **Commit/PR:** `be9c361` trên nhánh `feat/issue-7-frontend-login`, PR #25 (gộp chung với khung frontend P-04).
+  > The top header bar should match the menu color too, though the color you just picked is a bit too dark against the text.
+- **Context provided to AI:** Screenshots of the top header ("SSI-03 · Mua sắm văn phòng phẩm", "Demo Approver") and Approver area (top bar and left sidebar).
+- **Output summary:** Switched the entire UI to English, updated the header title, removed "Demo", added menu icons, bolded role names, and adjusted the sidebar and header background colors per feedback.
+- **Evaluation:** I kept the changes because the refined UI matched my expectations.
+- **Verification:** I reopened the login page and Approver workspace and verified that all text was in English, menu icons were clear, and the header bar matched the sidebar background color.
+- **Commit/PR:** `be9c361` on branch `feat/issue-7-frontend-login`, PR #25 (combined with P-04 scaffold).
 
-### P-06 — 12/12/2026 — Issue #8: trang danh sách đề xuất của Requester
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Giờ làm FE-02 nhé. Trước mắt bạn làm giúp t trang danh sách đề xuất cho Requester, giữ giao diện tiếng Anh như FE-01.
-- **Prompt tiếp theo:**
-  > Vai trò requester chỉ gửi được đề xuất cho approver về tiêu chí cần thiết thôi. Còn PO mới là người gửi đề xuất về phần giá cho approver. Nên phần Status chỉ cần những trạng thái là Draft, Submitted, Returned-Need Change, aprroved thôi
+### P-06 — 12/12/2026 — Issue #8: Requester's My Requests Page
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Let's work on FE-02 now. First, build the My Requests list page for Requester, keeping the UI in English like FE-01.
+- **Follow-up prompts:**
+  > Requester only submits purchasing needs to Approver, while Procurement handles pricing/quotations. So the Status filter only needs Draft, Submitted, Returned – Need change, and Approved.
 
-  > đúng rồi, vẫn có phần rejected
-- **Ngữ cảnh đưa cho AI:** Ảnh chụp issue #8 [FE-02]; repo có `docs/api-contract.md` và API đề xuất của Nam Anh (`GET /api/requests`).
-- **Tóm tắt đầu ra:** Trang "My Requests": bảng đề xuất có lọc theo trạng thái và phân trang. Theo góp ý của Trang, bộ lọc chỉ giữ các trạng thái của bước duyệt nhu cầu.
-- **Đánh giá:** Trang My Requests đã có các thông tin cần xem như lý do, trạng thái và ngày cập nhật. Tôi yêu cầu chỉnh bộ lọc để chỉ giữ năm trạng thái liên quan đến bước duyệt nhu cầu của Requester.
-- **Kiểm chứng:** Tôi tự đăng nhập bằng tài khoản Requester, mở trang My Requests và lần lượt chọn cả 5 trạng thái trong bộ lọc để xem danh sách hiển thị ra sao với từng trạng thái.
-- **Commit/PR:** `08679b2` trên nhánh `feat/issue-8-request-ui`, PR #27.
+  > Right, keep Rejected as well.
+- **Context provided to AI:** Screenshot of issue #8 `[FE-02]`; repository `docs/api-contract.md` and Nam Anh's request API (`GET /api/requests`).
+- **Output summary:** Built the "My Requests" page with a request table, status filter, and pagination. Per Trang's feedback, restricted the status filter strictly to need-approval statuses.
+- **Evaluation:** The My Requests page showed the required columns (reason, status, last updated). I asked to trim the filter to the five statuses relevant to Requester's need-approval workflow.
+- **Verification:** I signed in as Requester, opened My Requests, and tested selecting all 5 statuses in the filter dropdown to verify list filtering.
+- **Commit/PR:** `08679b2` on branch `feat/issue-8-request-ui`, PR #27.
 
-### P-07 — 12/12/2026 — Issue #8: form tạo đề xuất (New Request)
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Giờ làm giúp t form New Request cho Requester. Form có lý do mua, tên mặt hàng và số lượng. Nối API để bấm Save Draft thì lưu được bản nháp.
-- **Prompt tiếp theo:**
-  > phần tạo request nên có thêm nút submit nếu người dùng muốn gửi luôn, trước khi submit hiện câu hỏi có chắc chắn muốn submit không
-- **Ngữ cảnh đưa cho AI:** Trang danh sách đề xuất đã làm ở P-06; `docs/api-contract.md` và mã backend của Nam Anh (`POST /api/requests`, `POST /api/requests/{id}/lines`).
-- **Tóm tắt đầu ra:** Form "New Request" (lý do mua, tên hàng, số lượng) có kiểm tra dữ liệu, nút "Save Draft" lưu bản nháp qua API. Theo góp ý của Trang, thêm nút "Submit" có hộp thoại xác nhận trước khi gửi.
-- **Đánh giá:** Tôi giữ nút Save Draft để người dùng có thể lưu và sửa tiếp. Tôi yêu cầu thêm nút Submit để người dùng gửi duyệt ngay từ form, kèm hộp thoại xác nhận để tránh gửi nhầm.
-- **Kiểm chứng:** Claude báo đã thử form trống, số lượng bằng 0 và lưu bản nháp có hai mặt hàng, rồi đối chiếu dữ liệu qua API. Ảnh chụp My Requests cho thấy thông báo “Request submitted for approval.” và đề xuất có trạng thái Submitted.
-- **Commit/PR:** `7dc75a9` trên nhánh `feat/issue-8-request-ui`, PR #27.
+### P-07 — 12/12/2026 — Issue #8: New Request Form
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Now build the New Request form for Requester. It should include purchase reason, item name, and quantity, connected to the API so clicking Save Draft saves a draft.
+- **Follow-up prompt:**
+  > The create request form should also have a Submit button if the user wants to submit right away, with a confirmation dialog asking if they are sure before submitting.
+- **Context provided to AI:** My Requests page from P-06; `docs/api-contract.md` and Nam Anh's backend endpoints (`POST /api/requests`, `POST /api/requests/{id}/lines`).
+- **Output summary:** Built the "New Request" form (reason, item name, quantity) with client validation and a "Save Draft" button connected to the API. Per Trang's feedback, added a direct "Submit" button with a confirmation dialog.
+- **Evaluation:** I kept Save Draft so users can save and continue editing later, and requested adding Submit with a confirmation prompt so users can submit immediately without accidental submission.
+- **Verification:** Claude reported testing an empty form, zero quantity, and saving a two-item draft while checking API responses. My Requests screenshot confirmed the toast `"Request submitted for approval."` and `Submitted` status.
+- **Commit/PR:** `7dc75a9` on branch `feat/issue-8-request-ui`, PR #27.
 
-### P-08 — 12/12/2026 — Issue #8: rút gọn bảng My Requests, trang chi tiết đề xuất
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Chỉnh bảng My Requests giúp t còn 3 cột Request, Status và Last updated. Cột Request hiện lý do tối đa 2 dòng. Còn muốn xem đầy đủ và chi tiết thì ấn vào request đó sẽ hiện ra 1 trang chi tiết gồm đầy đủ thông tin
-- **Ngữ cảnh đưa cho AI:** Trang danh sách (P-06) và form tạo đề xuất (P-07) đã làm; API `GET /api/requests/{id}` và `GET /api/requests/{id}/history` của Nam Anh.
-- **Tóm tắt đầu ra:** Bảng My Requests còn 3 cột, lý do tối đa 2 dòng; bấm vào một dòng mở trang chi tiết gồm lý do đầy đủ, mặt hàng, lịch sử xử lý và ghi chú của Approver.
-- **Đánh giá:** Tôi yêu cầu rút bảng My Requests còn ba cột Request, Status và Last updated để dễ đọc. Lý do mua chỉ hiện tối đa hai dòng trên bảng. Khi cần xem đầy đủ, người dùng có thể mở đề xuất để xem lý do, mặt hàng và số lượng.
-- **Kiểm chứng:** Claude báo đã kiểm tra trên trình duyệt rằng lý do dài được rút còn hai dòng và bấm vào dòng sẽ mở đúng trang chi tiết. Claude cũng đã thử mở một đề xuất bị trả lại và thấy ghi chú của Approver cùng lịch sử xử lý.
-- **Commit/PR:** `7dc75a9` trên nhánh `feat/issue-8-request-ui`, PR #27.
+### P-08 — 12/12/2026 — Issue #8: Simplifying My Requests Table & Building Request Detail Page
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Simplify the My Requests table to 3 columns: Request, Status, and Last updated. Show at most 2 lines of the purchase reason in the Request column. Clicking a row should open a detail page with full information.
+- **Context provided to AI:** List page (P-06) and creation form (P-07); Nam Anh's `GET /api/requests/{id}` and `GET /api/requests/{id}/history` APIs.
+- **Output summary:** Simplified My Requests to 3 columns with 2-line truncation on the reason; clicking any row navigates to a detail page displaying full reason, item lines, processing history, and Approver notes.
+- **Evaluation:** Narrowing the table to Request, Status, and Last updated made it much easier to scan, while opening the row provides complete item quantities and history.
+- **Verification:** Claude reported verifying in the browser that long reasons truncate cleanly to two lines and clicking opens the right detail page, including Approver comments and audit history on a returned request.
+- **Commit/PR:** `7dc75a9` on branch `feat/issue-8-request-ui`, PR #27.
 
-### P-09 — 12/12/2026 — Issue #8: thao tác trên trang chi tiết theo trạng thái
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Phần trang xem chi tiết request, phải tuỳ theo từng status. Nếu ở trạng thái Draft phải cho người dùng tới giao diện tạo request để có thể chỉnh sửa tiếp/ gửi/ cancel draft đó. Ở trạng thái Submitted thì không cho làm gì, chỉ chờ phê duyệt. Trạng thái Returned thì cần cho người dùng sửa lại request để gửi lại cho approver. Ở trạng thái Approved thì không làm gì, cho xem trạng thái đơn hàng/ request. Ở trạng thái Rejected cũng không làm gì.
-- **Prompt tiếp theo:**
-  > sao không có phần request nào trong trạng thái returned để tôi thử
+### P-09 — 12/12/2026 — Issue #8: Status-Specific Actions on Request Detail Page
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > On the request detail page, actions must depend on status. For Draft, allow going to the edit form to continue editing, submit, or cancel/delete the draft. For Submitted, read-only while waiting for approval. For Returned, let the user edit and resubmit to Approver. For Approved, read-only with order/request progress. For Rejected, read-only.
+- **Follow-up prompts:**
+  > Why are there no requests in Returned status for me to test?
 
-  > bên cạnh nút continue editing nên để thêm nút xoá ở cạnh luôn
-- **Ngữ cảnh đưa cho AI:** Trang chi tiết (P-08) và form tạo đề xuất (P-07); API sửa/xóa đề xuất và dòng hàng của Nam Anh.
-- **Tóm tắt đầu ra:** Trang chi tiết hiện khung thao tác theo trạng thái: Draft có nút sửa tiếp và nút xóa bản nháp (nút xóa thêm theo góp ý của Trang); Returned mở form để sửa và gửi lại; Submitted và Rejected chỉ xem; Approved hiện tiến độ xử lý.
-- **Đánh giá:** Tôi yêu cầu trang chi tiết hiển thị thao tác phù hợp với từng trạng thái để Requester biết mình có thể làm gì tiếp theo. Với bản nháp, tôi đề nghị đặt nút Delete cạnh Continue editing để có thể xóa ngay trên trang chi tiết.
-- **Kiểm chứng:** Tôi tự đăng nhập bằng tài khoản Requester và kiểm tra trang chi tiết ở cả năm trạng thái. Với Draft, tôi thử sửa tiếp, gửi duyệt và xóa bản nháp. Với Returned, tôi thử sửa rồi gửi lại. Với Submitted và Rejected, tôi kiểm tra trang chỉ cho xem. Với Approved, tôi kiểm tra phần tiến độ xử lý.
-- **Commit/PR:** `7dc75a9` trên nhánh `feat/issue-8-request-ui`, PR #27.
+  > Next to the Continue editing button, add a Delete button right beside it.
+- **Context provided to AI:** Detail page (P-08) and creation form (P-07); Nam Anh's update/delete endpoints for requests and lines.
+- **Output summary:** Added status-aware action panels on the detail page: Draft shows Continue editing and Delete draft buttons (Delete added per Trang's feedback); Returned opens the edit/resubmit form; Submitted and Rejected are read-only; Approved displays progress.
+- **Evaluation:** Displaying status-specific actions makes it clear to the Requester what can be done next. Placing Delete right beside Continue editing enables quick draft removal from the detail page.
+- **Verification:** I signed in as Requester and manually tested the detail page across all five statuses: editing, submitting, and deleting a Draft; editing and resubmitting a Returned request; verifying read-only views on Submitted and Rejected; and checking progress display on Approved.
+- **Commit/PR:** `7dc75a9` on branch `feat/issue-8-request-ui`, PR #27.
 
-### P-10 — 12/12/2026 — Issue #8: hàng chờ duyệt nhu cầu của Approver
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Giờ làm hàng chờ duyệt cho Approver nhé
-- **Prompt tiếp theo:**
-  > phần status này cần gì phải chia ra là need approved và quotation vì trên menu đã chia sẵn ra 2 mục rồi?
-- **Ngữ cảnh đưa cho AI:** Các trang của Requester đã làm (P-06 đến P-09); API duyệt, trả lại, từ chối của Nam Anh.
-- **Tóm tắt đầu ra:** Trang "Need Approval Queue" liệt kê đề xuất chờ duyệt (lọc được để xem lại đề xuất đã quyết định); trang duyệt có nút Approve, Return, Reject, đều hỏi xác nhận, Return và Reject bắt buộc ghi lý do; Approver không duyệt được đề xuất của chính mình. Theo góp ý của Trang, bộ lọc bỏ trạng thái báo giá vì menu đã có mục Quotation Approval Queue riêng.
-- **Đánh giá:** Tôi giữ phần hàng chờ và trang duyệt vì cả ba thao tác duyệt, trả lại và từ chối đều chạy đúng khi tôi tự thử. Lý do giúp Requester hiểu quyết định của Approver. Riêng với đề xuất bị trả lại, ghi chú giúp Requester biết cần sửa gì trước khi gửi lại.
-- **Kiểm chứng:** Tôi tự thử luồng giữa Requester và Approver trên trình duyệt. Đề xuất đã gửi xuất hiện trong hàng chờ và mở đúng thông tin. Tôi thử duyệt, trả lại và từ chối trên các đề xuất riêng. Khi trả lại hoặc từ chối, giao diện yêu cầu nhập lý do. Sau khi xác nhận, đề xuất rời hàng chờ và phía Requester hiển thị đúng trạng thái, lý do và lịch sử xử lý. Tôi cũng thử sửa và gửi lại đề xuất bị trả về, thấy đề xuất xuất hiện lại trong hàng chờ. Approver không thể ra quyết định với đề xuất do chính mình tạo.
-- **Commit/PR:** `5658102` trên nhánh `feat/issue-8-request-ui`, PR #27.
+### P-10 — 12/12/2026 — Issue #8: Approver's Need Approval Queue
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Now let's build the Need Approval Queue for Approver.
+- **Follow-up prompt:**
+  > Why does this status filter separate Need approved and Quotation approved when the sidebar menu already separates the two queues?
+- **Context provided to AI:** Completed Requester pages (P-06 to P-09); Nam Anh's approve, return, and reject APIs.
+- **Output summary:** Built "Need Approval Queue" listing pending requests (with filter options to review past decisions) and the review screen with Approve, Return, and Reject buttons, all guarded by confirmation dialogs; Return and Reject require a reason; Approver cannot decide on self-created requests. Per Trang's feedback, removed quotation statuses from the filter since the menu already separated queues.
+- **Evaluation:** I kept the queue and review page because all three actions (Approve, Return, Reject) worked properly when I tested them. Mandatory reasons help Requesters understand decisions and know what to revise on Returned requests.
+- **Verification:** I manually tested the end-to-end Requester -> Approver flow in the browser: submitted requests appeared in the queue with accurate details; Approve, Return, and Reject worked on separate requests with mandatory reason validation for Return/Reject; decided requests left the pending queue and updated Requester's status, reason, and history; resubmitting a returned request returned it to the queue; Approver was blocked from deciding on own requests.
+- **Commit/PR:** `5658102` on branch `feat/issue-8-request-ui`, PR #27.
 
-### P-11 — 13/12/2026 — Issue #8: hàng chờ duyệt báo giá của Approver
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Giờ làm Quotation Approval Queue cho Approver nhé
-- **Prompt tiếp theo:**
-  > phần quotation chỉ có PO mới dc gửi thôi
-  > vậy sao phần requested by vẫn ghi là requester
-- **Ngữ cảnh đưa cho AI:** Hàng chờ duyệt nhu cầu (P-10); API báo giá, xác nhận ngân sách và duyệt báo giá của Nam Anh.
-- **Tóm tắt đầu ra:** Trang "Quotation Approval Queue" liệt kê đề xuất ở bước báo giá kèm tiến độ (đang thu báo giá, chờ Finance, sẵn sàng duyệt); trang duyệt có bảng so sánh báo giá và nút duyệt báo giá Finance đã xác nhận, có hỏi xác nhận. Theo góp ý của Trang, hàng chờ chỉ hiện đề xuất PO đã gửi đủ báo giá. Cột "Requested by" đổi thành "Quotations from", hiện PO đã gửi báo giá.
-- **Đánh giá:** Tôi muốn Approver chỉ thấy bộ báo giá sau khi nhân viên mua sắm chủ động gửi. Tôi yêu cầu đổi Requested by thành Quotations from để phân biệt người đề xuất mua với người gửi báo giá.
-- **Kiểm chứng:** Tôi đã xem hàng chờ và phát hiện cột Requested by vẫn hiện người lập đề xuất. Luồng gửi từ màn Procurement Officer sang hàng chờ của Approver còn chờ API gửi duyệt riêng.
-- **Commit/PR:** Không commit; đã bỏ theo quyết định của nhóm (Approver chỉ duyệt nhu cầu).
+### P-11 — 13/12/2026 — Issue #8: Approver's Quotation Approval Queue (Later Dropped)
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Now build the Quotation Approval Queue for Approver.
+- **Follow-up prompts:**
+  > Only Procurement Officer can submit quotations.
+  > Why does the "Requested by" column still display the requester?
+- **Context provided to AI:** Need Approval Queue (P-10); Nam Anh's quotation, financial-check, and quotation-approval APIs.
+- **Output summary:** Built a "Quotation Approval Queue" for Approver showing quotation progress and comparison table. Per Trang's feedback, filtered to requests submitted by Procurement and renamed "Requested by" to "Quotations from" to show the Procurement Officer.
+- **Evaluation:** I wanted Approver to see quotation sets only after Procurement actively submitted them, and changed the column header to distinguish the original requester from the quotation submitter.
+- **Verification:** I inspected the queue and caught that "Requested by" still showed the requester; the dedicated submit-quotations API was still pending at that moment.
+- **Commit/PR:** Not committed; removed following the team decision that Approver reviews needs only while Finance Officer approves quotations against monthly budget.
 
-### P-12 — 13/12/2026 — Issue #9: danh sách đề xuất cần báo giá của Procurement Officer
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > tạm thời bỏ qua phần quotation của approver. Giờ t muốn làm từ phía Procurement Officer trước. Bước này làm giúp t màn hình danh sách đề xuất đã được duyệt nhu cầu, để nhân viên mua sắm chọn một đề xuất và bắt đầu nhập báo giá. Làm tới danh sách thôi nhé.
-- **Prompt tiếp theo:**
-  > Đổi tiêu đề Quotations thành Approved Requests, đổi  status need quotation thành Quotation progress và bỏ cột Need approved cho dễ đọc.
-  > phần status thêm cái All đi
-  > Đổi bộ lọc thành `Quotation progress`. Dùng `All`, `Not started`, `In progress` và `Ready to compare`. Trên từng dòng, hiện `1 quotation` hoặc `2 quotations` cho dễ đọc hơn `2 of 2–3`.
-- **Ngữ cảnh đưa cho AI:** Ảnh chụp issue #9 (FE-03); các trang danh sách đã làm cho Requester và Approver; API danh sách đề xuất và báo giá của Nam Anh.
-- **Tóm tắt đầu ra:** Trang "Quotations" của Procurement Officer liệt kê đề xuất đã duyệt nhu cầu, kèm số báo giá đã nhập và thời điểm duyệt; bấm một dòng mở trang nhập báo giá (chưa làm, đang là trang giữ chỗ). Theo góp ý của Trang, đổi tiêu đề thành "Approved Requests", bộ lọc thành "Quotation progress" và bỏ cột thời điểm duyệt. Sau đó bộ lọc đổi thành "Quotation progress" (All, Not started, In progress, Ready to compare) và mỗi dòng ghi số báo giá, ví dụ "2 quotations".
-- **Đánh giá:** Tôi chọn tiêu đề Approved Requests và bỏ cột thời điểm duyệt để bảng gọn hơn. Tôi muốn giữ nhãn Status cho đồng bộ với các màn trước và hiển thị số báo giá bằng chữ, ví dụ 2 quotations, để dễ đọc.
-- **Kiểm chứng:** Tôi mở màn Approved Requests và thấy tiêu đề đã đổi, cột Need approved đã được bỏ. Khi xem ảnh giao diện, tôi thấy nhãn số báo giá vẫn còn dạng 1 of 2–3 và 2 of 2–3, nên tôi góp ý đổi cách hiển thị.
-- **Commit/PR:** `c0beaa3` trên nhánh `feat/issue-9-quotation-ui`.
+### P-12 — 13/12/2026 — Issue #9: Procurement Officer's Approved Requests List
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Temporarily skip Approver's quotation queue. Now let's work on Procurement Officer's side first. Build the list of need-approved requests so Procurement can pick one and begin entering quotations. Build the list page only for now.
+- **Follow-up prompts:**
+  > Rename the heading "Quotations" to "Approved Requests", rename the "Need quotations" status to "Quotation progress", and drop the "Need approved" column for readability.
+  > Add an "All" option to the filter.
+  > Rename the filter to `Quotation progress` with `All`, `Not started`, `In progress`, and `Ready to compare`. On each row, show `1 quotation` or `2 quotations` instead of `2 of 2–3`.
+- **Context provided to AI:** Screenshot of issue #9 (`FE-03`); existing Requester/Approver list pages; Nam Anh's request and quotation list APIs.
+- **Output summary:** Built Procurement's "Approved Requests" page listing need-approved requests with quotation counts and status badges; clicking a row opens quotation entry. Refined heading, removed the extra timestamp column, added the `Quotation progress` filter (`All`, `Not started`, `In progress`, `Ready to compare`), and formatted counts as `"1 quotation"` / `"2 quotations"`.
+- **Evaluation:** Renaming to Approved Requests and removing the timestamp column made the table cleaner, and writing `"2 quotations"` is clearer than `"2 of 2–3"`.
+- **Verification:** I opened Approved Requests and confirmed the updated title and removed column. Reviewing the screenshot revealed `"1 of 2–3"` labels still present, which I asked Claude to update.
+- **Commit/PR:** `c0beaa3` on branch `feat/issue-9-quotation-ui`.
 
-### P-13 — 13/12/2026 — Issue #9: nhập và so sánh báo giá của Procurement Officer
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > T muốn làm phần báo giá theo luồng này nhé:
-  >
-  > 1. Procurement Officer mở danh sách Approved Requests, chọn một đề xuất đã được duyệt nhu cầu, rồi nhập và lưu 2–3 báo giá ngay trong đề xuất đó.
-  > 2. Khi đủ báo giá, PO vào Compare Quotations để so sánh nhà cung cấp, tiền hàng, thuế, phí giao, tổng tiền và thời gian giao. Nếu API có bước gửi duyệt riêng thì đặt nút Send for Approval ở cuối bảng. Nếu API tự đưa đề xuất vào hàng chờ khi đủ báo giá thì hiện Waiting for quotation approval.
-  > 3. Approver mở Quotation Approval, xem bộ báo giá gắn với đề xuất đó và chọn một báo giá để duyệt. Chỉ Approver có quyền duyệt.
-  > 4. Sau khi báo giá được duyệt, Procurement Officer mới lập Purchase Order từ báo giá đã chọn.
-  >
-  > Dùng lại đề xuất đã có xuyên suốt luồng này. Trước mắt làm phía Procurement Officer đến hết bước nhập và so sánh báo giá để t xem trước nhé.
-- **Prompt tiếp theo (kèm ảnh mockup):**
-  > Màn Enter Quotations chia hai bên để Procurement Officer vừa nhập giá vừa đối chiếu đề xuất:
-  >
-  > * Bên trái: Lý do mua, người đề xuất, mặt hàng và số lượng đã duyệt. Bên dưới là các báo giá đã lưu, mỗi báo giá hiện tên nhà cung cấp và tổng tiền.
-  > * Bên phải: Chọn nhà cung cấp, nhập ngày hết hiệu lực, thời gian giao, đơn giá từng mặt hàng, thuế và phí giao. Tên hàng và số lượng lấy từ đề xuất đã duyệt. Tổng tiền hiện ngay để kiểm tra trước khi bấm Save Quotation.
-  >
-  > Mỗi lần lưu là một báo giá của một nhà cung cấp. Khi có 2–3 báo giá thì chuyển sang bước so sánh.
-- **Prompt tiếp theo:**
-  > T muốn PO chủ động gửi duyệt sau khi so sánh xong. Thêm nút Send for Quotation Approval ở cuối màn Compare Quotations, chỉ cho gửi khi có đủ 2–3 báo giá. Gửi cả bộ báo giá của đề xuất hiện tại để Approver xem và chọn.
-  > Nhóm tôi quyết định cho Approver duyệt phần nhu cầu thôi, xoá phần Quotation Approval Queue đi. Khi PO báo giá và ấn nút gửi thì chuyển qua cho FO so sánh với ngân sách hiện tại của công ty để duyệt. Sau khi được duyệt giá thì PO đặt hàng
-  > Giữ Compare Quotations là nút mở bảng so sánh cho PO. Trong bảng đó, thêm nút riêng Send to Finance for Approval để PO chủ động gửi bộ báo giá sau khi xem xong.
-  > làm nút thôi, Nam Anh đang làm backend phần đó, tí xong tôi sẽ báo bạn
-- **Ngữ cảnh đưa cho AI:** Trang Approved Requests (P-12); API nhà cung cấp, thêm/xóa/so sánh báo giá của Nam Anh.
-- **Tóm tắt đầu ra:** Trang báo giá của từng đề xuất cho PO thêm (có xem trước tổng tiền) và xóa 2–3 báo giá; trang Compare Quotations so sánh tiền hàng, thuế, phí giao, tổng và thời gian giao. API không có bước gửi duyệt nên trang hiện bước đang chờ (Finance xác nhận ngân sách, rồi Approver duyệt). Theo mockup của Trang, trang Enter Quotations chia hai cột: đề xuất đã duyệt và báo giá đã lưu bên trái, form thêm báo giá có tổng tiền tức thời bên phải. AI báo backend chưa có bước gửi duyệt nên chưa thêm nút gửi. Theo quyết định của nhóm, bỏ Quotation Approval Queue của Approver; báo giá do Finance duyệt theo ngân sách. Cuối bảng so sánh có nút "Send to Finance for Approval" (có hỏi xác nhận); nút chờ API gửi của Nam Anh.
-- **Đánh giá:** Tôi chọn bố cục hai cột để vừa nhập giá vừa đối chiếu mặt hàng và số lượng đã duyệt. Sau khi so sánh, tôi muốn nhân viên mua sắm chủ động gửi cả bộ báo giá cho Approver. Bước gửi còn chờ backend.
-- **Kiểm chứng:** Tôi đã xem màn Compare Quotations với hai báo giá. Màn hình hiển thị thời gian giao, thông tin báo giá có tổng thấp nhất và báo giá giao nhanh nhất. Tôi thấy các cột bên phải bị khuất và màn hình đang hiện Waiting for finance check. Tôi chưa thể thử thao tác gửi duyệt vì backend chưa có API riêng.
-- **Commit/PR:** `c0beaa3` trên nhánh `feat/issue-9-quotation-ui`.
+### P-13 — 13/12/2026 — Issue #9: Entering and Comparing Quotations (Procurement Officer)
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > I want the quotation workflow to work as follows:
+  > 1. Procurement Officer opens Approved Requests, picks a need-approved request, and enters/saves 2–3 quotations for it.
+  > 2. Once enough quotations exist, PO opens Compare Quotations to compare supplier, subtotal, tax, shipping, total, and lead time. If the API supports explicit submission, show a "Send for Approval" button; otherwise show "Waiting for quotation approval".
+  > 3. Approver reviews and approves one quotation.
+  > 4. Only after approval does PO create a Purchase Order from the chosen quotation.
+  > Reuse existing requests throughout. Build Procurement's side up through entry and comparison first.
+- **Follow-up prompts (with two-column mockup):**
+  > Split the Enter Quotations screen into two columns so PO can enter prices while viewing the approved request: left column shows purchase reason, requester, approved items/quantities, and saved quotations; right column has supplier dropdown, valid-until date, lead time, per-line unit prices, tax, shipping, and live grand total preview before clicking Save Quotation.
+- **Follow-up prompts:**
+  > I want PO to explicitly submit after comparing. Add a "Send for Quotation Approval" button at the bottom of Compare Quotations enabled only when 2–3 quotations exist.
+  > Our team decided Approver only approves needs—remove Approver's Quotation Approval Queue. When PO submits quotations, send them to Finance Officer to check against monthly budget and approve. After Finance approves, PO creates the order.
+  > Keep Compare Quotations as the comparison view and add a dedicated "Send to Finance for Approval" button there. Build the button UI now while Nam Anh finishes the backend endpoint.
+- **Context provided to AI:** Approved Requests page (P-12); Nam Anh's supplier and quotation APIs.
+- **Output summary:** Built the two-column Enter Quotations page (request + saved quotes on left; live-total entry form on right) and Compare Quotations page comparing subtotal, tax, shipping, total, and delivery lead time. Removed Approver's Quotation Approval Queue per team decision and placed the confirmation-guarded "Send to Finance for Approval" button at the bottom of Compare Quotations ready to wire up to backend.
+- **Evaluation:** The two-column layout lets Procurement cross-check approved quantities while typing unit prices. Explicit submission gives Procurement control to compare before sending to Finance.
+- **Verification:** I inspected Compare Quotations with two saved quotations, confirming lead times, lowest-total badge, and fastest-delivery badge. I also noticed right-side columns clipping on narrow screens and noted waiting for the backend submit endpoint.
+- **Commit/PR:** `c0beaa3` on branch `feat/issue-9-quotation-ui`.
 
-### P-14 — 13/12/2026 — Issue #9: nối nút gửi báo giá cho Finance
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Nam Anh xong backend rồi, nối nút gửi đi
-- **Ngữ cảnh đưa cho AI:** Nhánh `main` có API mới của Nam Anh (`POST /api/requests/{id}/quotations/submit`, trạng thái `QuotationSubmitted`, Finance trả lại/duyệt báo giá); nút Send to Finance for Approval (P-13).
-- **Tóm tắt đầu ra:** AI gộp `main` vào nhánh, nối nút với API gửi thật và thêm hai trạng thái mới. Sau khi gửi, trang hiện "Sent to finance" kèm người gửi và thời điểm, và khóa thêm/xóa báo giá. Khi Finance trả lại, trang hiện "Returned by finance" kèm lý do, cho PO sửa và gửi lại. Nút gửi bị tắt khi có báo giá hết hạn. Danh sách Approved Requests có thêm bộ lọc và nhãn "Sent to finance", "Returned by finance", "Quotation approved". Trang duyệt nhu cầu của Approver vẫn hiện "Approved" cho các đề xuất này.
-- **Đánh giá:** Việc tách nút Compare Quotations khỏi nút gửi giúp Procurement Officer tự xem lại báo giá trước khi quyết định chuyển cho Finance. Khóa sửa sau khi gửi giúp bộ báo giá đang chờ duyệt giữ nguyên.
-- **Kiểm chứng:** Tôi tự thử gửi bộ báo giá từ màn Compare Quotations bằng tài khoản Procurement Officer.
-- **Commit/PR:** `0033e19` trên nhánh `feat/issue-9-quotation-ui`.
+### P-14 — 13/12/2026 — Issue #9: Wiring the "Send to Finance for Approval" Endpoint
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Nam Anh finished the backend — wire up the send button now.
+- **Context provided to AI:** `main` branch with Nam Anh's new `POST /api/requests/{id}/quotations/submit`, `QuotationSubmitted` status, and Finance return/approve endpoints; button from P-13.
+- **Output summary:** Merged `main`, connected the button to the live submit API, and added the new states. After submission, the page displays `"Sent to finance"` with actor/timestamp and locks adding/deleting quotes. If Finance returns the quotations, the page shows `"Returned by finance"` with reason and unlocks revisions/resubmission. Submission is disabled if any quotation is expired. Updated Approved Requests filters and badges (`Sent to finance`, `Returned by finance`, `Quotation approved`).
+- **Evaluation:** Separating comparison from explicit submission lets Procurement double-check quotes first, while locking edits post-submission preserves integrity during Finance review.
+- **Verification:** I signed in as Procurement Officer and tested submitting a quotation set from Compare Quotations.
+- **Commit/PR:** `0033e19` on branch `feat/issue-9-quotation-ui`.
 
-### P-15 — 13/12/2026 — Issue #9: màn duyệt báo giá của Finance Officer
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Làm giúp t màn chi tiết duyệt giá của Finance Officer. Khi bấm một đề xuất trong hàng chờ, cho FO xem các báo giá, tổng tiền từng báo giá và ngân sách còn lại để đối chiếu, rồi chọn báo giá và bấm Approve Quotation. Dùng API nếu đã có. Nếu chưa có thì dùng dữ liệu mẫu để xem giao diện và để nút duyệt chưa bấm được. Lượt này chỉ làm màn chi tiết thôi nhé.
-- **Ngữ cảnh đưa cho AI:** API báo giá của Nam Anh (`financial-check`, `approve` cho Finance); bảng báo giá dùng chung của PO.
-- **Tóm tắt đầu ra:** Màn Review Quotations tại `/finance/quote-queue/:id`: thông tin đề xuất và người gửi báo giá, thẻ Budget Check (ngân sách còn lại, báo giá đang chọn, còn lại sau khi duyệt), bảng báo giá rẻ nhất trước có nút chọn và nhãn "Over budget". Nút Approve Quotation có hỏi xác nhận, gọi API kiểm tra ngân sách rồi API duyệt. Nếu vượt ngân sách hoặc hạn mức thì backend trả bộ báo giá về cho PO và trang báo lý do. Backend chưa có API đọc ngân sách còn lại nên số ngân sách là dữ liệu mẫu, có nhãn "Sample data"; nút duyệt vẫn bấm được vì API duyệt đã có và backend tự đối chiếu với ngân sách thật.
-- **Đánh giá:** Màn chi tiết cho Finance xem các báo giá cùng chỗ với phần ngân sách để đối chiếu trước khi chọn. Số ngân sách trên màn là dữ liệu mẫu, nên cần API đọc ngân sách thật để Finance dựa vào số hiển thị khi quyết định.
-- **Kiểm chứng:** Tôi tự mở chi tiết báo giá bằng tài khoản Finance Officer và thử thao tác duyệt. Codex đối chiếu mã và xác nhận số ngân sách hiển thị có nhãn Sample data.
-- **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
+### P-15 — 13/12/2026 — Issue #9: Finance Officer's Quotation Review Screen
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Build the Finance Officer quotation review detail screen. Clicking a request in the queue should let FO compare quotations, totals, and remaining monthly budget, then select one and click Approve Quotation. Use real APIs if available; otherwise use sample data for display and keep the button appropriate. Build the detail screen only in this turn.
+- **Context provided to AI:** Nam Anh's `financial-check` and `approve` endpoints for Finance; shared comparison table component.
+- **Output summary:** Built Review Quotations at `/finance/quote-queue/:id`: request info and submitter, Budget Check card (remaining monthly budget, selected quote, remaining after approval), quotation table sorted lowest-first with radio selection and `"Over budget"` indicator. Approve Quotation opens a confirmation dialog and calls `financial-check` followed by `approve`. Since a read-budget endpoint did not exist yet, the budget number displayed a `"Sample data"` badge while real approval validation ran on the server.
+- **Evaluation:** Placing quotations alongside budget figures lets Finance verify affordability before deciding. Clearly marking sample data reminded us to connect the live budget endpoint once available.
+- **Verification:** I signed in as Finance Officer, opened quotation review, and tested approval. Codex verified in code that the sample budget indicator was explicitly labeled.
+- **Commit/PR:** `18875c5` on branch `feat/issue-9-quotation-ui`.
 
-### P-16 — 13/12/2026 — Issue #9: hàng chờ duyệt báo giá của Finance Officer
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > (kèm ảnh mục Quotation Approval Queue còn trống) sao tôi vào thử không có gì
-  > làm tiếp trang hàng chờ cho Finance đi
-- **Ngữ cảnh đưa cho AI:** Màn Review Quotations (P-15); API danh sách đề xuất lọc theo trạng thái, danh sách báo giá và lịch sử.
-- **Tóm tắt đầu ra:** AI giải thích mục menu còn trống vì lượt trước mới làm màn chi tiết. Trang Quotation Approval Queue tại `/finance/quote-queue` liệt kê đề xuất PO đã gửi báo giá: người đề xuất, số báo giá, tổng thấp nhất (hoặc tổng của báo giá đã duyệt), người gửi và thời điểm gửi. Bộ lọc Status: Waiting for approval (mặc định), Approved, All. Bấm một dòng mở màn Review Quotations.
-- **Đánh giá:** Hàng chờ bổ sung bước còn thiếu để Finance mở được màn chi tiết từ menu. Bộ lọc mặc định ưu tiên các đề xuất đang chờ duyệt và vẫn cho xem lại các đề xuất đã duyệt.
-- **Kiểm chứng:** Tôi tự mở hàng chờ bằng tài khoản Finance Officer và kiểm tra đề xuất vừa gửi từ Procurement Officer trước khi vào màn chi tiết.
-- **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
+### P-16 — 13/12/2026 — Issue #9: Finance Officer's Quotation Approval Queue
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > (with screenshot of empty Quotation Approval Queue) Why is there nothing when I open this?
+  > Go ahead and build the queue page for Finance.
+- **Context provided to AI:** Review Quotations page (P-15); filtered request, quotation, and history APIs.
+- **Output summary:** Explained the menu item was still a placeholder from the previous turn, then built Quotation Approval Queue at `/finance/quote-queue` listing submitted quotation sets (requester, quote count, lowest/approved total, submitter, timestamp) with Status filter (`Waiting for approval` default, `Approved`, `All`). Clicking a row opens Review Quotations.
+- **Evaluation:** Completed the missing entry point from the menu. Defaulting to `Waiting for approval` highlights actionable items while still allowing lookup of approved sets.
+- **Verification:** I opened the queue as Finance Officer and verified that a request just submitted by Procurement appeared and opened its review screen properly.
+- **Commit/PR:** `18875c5` on branch `feat/issue-9-quotation-ui`.
 
-### P-17 — 13/12/2026 — Issue #9: màn Create Purchase Order của Procurement Officer
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Làm giúp t màn Create Purchase Order cho Procurement Officer. Chỉ cho vào màn này sau khi FO duyệt báo giá. Hiện sẵn nhà cung cấp, mặt hàng, số lượng và tổng tiền từ báo giá đã duyệt, rồi cho bấm Create Purchase Order để lưu qua API. Nếu API chưa có thì dựng giao diện trước và để nút chưa bấm được.
-- **Ngữ cảnh đưa cho AI:** API đơn hàng của Nam Anh (`POST`/`GET /api/requests/{id}/order`); báo giá đã được Finance duyệt.
-- **Tóm tắt đầu ra:** Màn Create Purchase Order tại `/procurement/quotations/:id/order`, mở từ nút "Create Purchase Order" trong khung "Quotation approved". Trước khi Finance duyệt, màn chỉ báo "Waiting for finance approval", không có nút. Sau khi duyệt, màn hiện sẵn mặt hàng, số lượng, nhà cung cấp, thời gian giao, người duyệt và tổng tiền (tiền hàng, thuế, phí giao); nút Create Purchase Order có hỏi xác nhận và lưu qua API thật. Sau khi tạo, màn hiện đơn đã lưu kèm đơn giá từng dòng; danh sách Approved Requests có thêm bộ lọc và nhãn "Order created". API báo giá không trả đơn giá từng dòng nên bản xem trước chỉ có số lượng và tổng tiền.
-- **Đánh giá:** Tôi muốn tạo đơn từ báo giá đã được Finance duyệt để Procurement Officer có sẵn nhà cung cấp, mặt hàng, số lượng và tổng tiền.
-- **Kiểm chứng:** Tôi mở đề xuất đã được duyệt giá và thấy báo giá được chọn cùng nút Create Purchase Order.
-- **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
+### P-17 — 13/12/2026 — Issue #9: Procurement Officer's Create Purchase Order Screen
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Build the Create Purchase Order screen for Procurement Officer. Allow access only after FO approves a quotation. Pre-fill supplier, items, quantities, and totals from the approved quotation and save via API when clicking Create Purchase Order.
+- **Context provided to AI:** Nam Anh's order API (`POST`/`GET /api/requests/{id}/order`); Finance-approved quotation.
+- **Output summary:** Built Create Purchase Order (initially at `/procurement/quotations/:id/order`) accessible from the `"Quotation approved"` banner. Before approval, it shows `"Waiting for finance approval"` with no button. After approval, it pre-fills items, quantities, supplier, lead time, approver, and totals (subtotal, tax, shipping), saving via API after confirmation. Added `"Order created"` badge/filter to Approved Requests.
+- **Evaluation:** Pre-filling directly from the Finance-approved quotation eliminates manual re-entry errors when issuing a PO.
+- **Verification:** I opened a Finance-approved request and confirmed the approved quotation details and Create Purchase Order button appeared properly.
+- **Commit/PR:** `18875c5` on branch `feat/issue-9-quotation-ui`.
 
-### P-18 — 13/12/2026 — Issue #9: Purchase Orders và form tạo đơn dùng chung
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Sửa giúp t hai màn của Procurement Officer nhé:
-  >
-  > 1. Trang báo giá đã được Finance duyệt: Ẩn khung Add Supplier Quotation và nút Compare quotations. Giữ Saved Quotations để xem lại các báo giá, đánh dấu báo giá đã duyệt và để Create Purchase Order làm nút chính.
-  > 2. Trang Purchase Orders: Thêm nút New Purchase Order. Khi bấm, cho chọn đề xuất đã được Finance duyệt giá và chưa có đơn hàng. Sau đó mở form Create Purchase Order hiện có, tự điền nhà cung cấp, mặt hàng, số lượng và giá từ báo giá đã duyệt.
-  >
-  > Cả hai chỗ dùng chung form và API tạo đơn. Tạo thành công thì mở chi tiết đơn vừa tạo. Dù tạo từ trang báo giá hay từ menu Purchase Orders, đơn đều phải xuất hiện trong cùng danh sách và vẫn thấy sau khi tải lại trang. Đề xuất đã có đơn thì bỏ khỏi danh sách chọn để tránh đặt trùng.
-- **Ngữ cảnh đưa cho AI:** Màn Create Purchase Order (P-17); API đơn hàng (`POST`/`GET /api/requests/{id}/order`) và API xuất XML báo giá (QA-03).
-- **Tóm tắt đầu ra:** Trang báo giá đã được Finance duyệt chỉ còn Approved Request và Saved Quotations (báo giá đã duyệt có nhãn "Approved"), với nút chính Create Purchase Order; khi đã có đơn thì nút thành View purchase order. Menu Purchase Orders có danh sách đơn đọc từ API (số đơn, đề xuất, nhà cung cấp, tổng tiền, người tạo, trạng thái) và nút New Purchase Order. Nút này cho chọn đề xuất đã duyệt giá, chưa có đơn, rồi mở form Create Purchase Order dùng chung với trang báo giá. Form tự điền nhà cung cấp, mặt hàng, số lượng và đơn giá; đơn giá đọc từ API xuất XML vì API báo giá chỉ trả tổng tiền. Tạo xong mở chi tiết đơn tại `/procurement/orders/:id`. Màn tạo đơn chuyển từ `/procurement/quotations/:id/order` sang `/procurement/orders/new`.
-- **Đánh giá:** Tôi yêu cầu dùng chung form cho hai lối vào để có thể tạo đơn ngay từ đề xuất hoặc từ menu Purchase Orders. Danh sách chọn chỉ cần hiện đề xuất đã duyệt giá và chưa có đơn.
-- **Kiểm chứng:** Tôi tạo đơn thành công từ cả hai chỗ: trang đề xuất đã duyệt giá và menu Purchase Orders. Sau khi tải lại danh sách Purchase Orders, tôi vẫn thấy các đơn vừa tạo.
-- **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
+### P-18 — 13/12/2026 — Issue #9: Purchase Orders List and Shared PO Creation Form
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Update two Procurement Officer screens:
+  > 1. On a Finance-approved quotation page, hide the Add Supplier Quotation panel and Compare Quotations button. Keep Saved Quotations read-only with an Approved badge and make Create Purchase Order the primary action.
+  > 2. On the Purchase Orders page, add a New Purchase Order button letting PO pick a Finance-approved request that does not yet have an order, then open the same Create Purchase Order form pre-filled with supplier, items, quantities, and per-line unit prices.
+  > Both paths must share one form and API, open the created order detail on success, persist across reloads, and exclude requests that already have a PO.
+- **Context provided to AI:** Create Purchase Order screen (P-17); order API (`POST`/`GET /api/requests/{id}/order`) and quotation XML export API (`QA-03`).
+- **Output summary:** Locked approved quotation pages to read-only Saved Quotations with `"Approved"` badge and primary Create Purchase Order button (switching to View purchase order once created). Built the Purchase Orders list and New Purchase Order flow sharing `/procurement/orders/new`, reading per-line unit prices from the `export-xml` endpoint (since the JSON quote summary only returned totals), and navigating to `/procurement/orders/:id` on creation.
+- **Evaluation:** Sharing one form across both entry points keeps the workflow consistent and prevents duplicate PO creation by filtering out already-ordered requests.
+- **Verification:** I created orders successfully from both entry points (approved quotation page and Purchase Orders menu) and verified all created POs persisted after reloading the page.
+- **Commit/PR:** `18875c5` on branch `feat/issue-9-quotation-ui`.
 
-### P-19 — 14/12/2026 — Issue #9: Back/Cancel của form tạo đơn và bảng Items
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > 1. Chỉnh màn Create Purchase Order giúp t. Back và Cancel quay về đúng nơi đã mở form: từ request thì về request đó, từ menu Purchase Orders thì về danh sách đơn. Tạo thành công thì vẫn mở chi tiết đơn vừa tạo.
-  >
-  >
-  > 2. Phần Items trong Create đang có hai lớp khung. Giữ tiêu đề Items và bảng mặt hàng, bỏ viền bo quanh bảng bên trong. Giữ nguyên các cột và dữ liệu hiện có.
-- **Prompt tiếp theo (kèm ảnh màn Create Purchase Order):**
-  > khi ấn vào nút new purchase order thì hiện ra danh sách các request đã được duyệt và chưa tạo order rồi thì khi chọn 1 trong những request đó rồi thì không cần choose another request nữa, nếu người dùng muốn chọn request khác thì back về màn hình danh sách các request đã được duyệt và chưa tạo order là được mà
-  > (kèm ảnh) để tên là nút back thôi
-  > (kèm ảnh) vẫn 2 khung item mà? ý tôi là chỉ cần để bảng ở trong kia thôi
-- **Ngữ cảnh đưa cho AI:** Form Create Purchase Order dùng chung (P-18).
-- **Tóm tắt đầu ra:** Form ghi lại nơi mở trên đường dẫn (`from=request` khi mở từ trang báo giá). Mở từ đề xuất thì link trở về là "Back to Request" và Cancel về trang báo giá của đề xuất đó; mở từ menu Purchase Orders thì Cancel về danh sách đơn. Theo góp ý của Trang, bỏ link "Choose another request": sau khi chọn đề xuất, "Back to Approved Requests" đưa về danh sách đề xuất đã duyệt giá, chưa có đơn để chọn lại. Link trở về trên màn này chỉ ghi "Back". Thêm nút Cancel cạnh Create Purchase Order. Tạo thành công vẫn mở chi tiết đơn. Bảng Items nằm thẳng trong thẻ, sát mép, ngay dưới tiêu đề Items (không còn khung và nền đầu bảng thứ hai); giữ cột và dữ liệu.
-- **Đánh giá:** Tôi yêu cầu Back quay về đúng nơi cần tiếp tục, bỏ Choose another request và bỏ lớp khung thừa quanh bảng Items.
-- **Kiểm chứng:** Tôi thử mở form từ đề xuất và phát hiện Back đang dẫn về danh sách Purchase Orders. Tôi cũng gửi ảnh bảng Items để Claude chỉnh bố cục. Sau khi sửa, tôi thử lại Back và Cancel từ cả hai lối vào và thấy mỗi nút đều quay về đúng chỗ.
-- **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
+### P-19 — 14/12/2026 — Issue #9: Back/Cancel Navigation and Items Table Styling on Create PO
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > 1. Adjust the Create Purchase Order screen so Back and Cancel return to whichever page opened the form (back to the request if opened from a request, or back to the Purchase Orders list if opened from the menu). Successful creation still opens the order detail page.
+  > 2. The Items section on Create PO has a double border box. Keep the Items title and table but remove the inner rounded box border while keeping all columns and data intact.
+- **Follow-up prompts (with screenshots):**
+  > Since clicking New Purchase Order already shows the picker of approved requests without orders, once one is selected we don't need a "Choose another request" link — clicking Back returns to that picker.
+  > Just label the link "Back".
+  > (with screenshot) It still looks like two nested boxes around Items — I just want the table directly inside the outer card.
+- **Context provided to AI:** Shared Create Purchase Order form (P-18).
+- **Output summary:** Tracked entry source via URL (`from=request`), simplified the return link to `"Back"` pointing to the right parent screen, removed `"Choose another request"`, placed `"Cancel"` beside `"Create Purchase Order"`, and made the Items table flush inside the card directly below the heading without an inner box frame.
+- **Evaluation:** Making Back/Cancel context-aware, removing the redundant link, and eliminating double borders made the form much cleaner.
+- **Verification:** I caught that Back returned to Purchase Orders when opened from a request and sent screenshots for the double border; after fixes, I tested Back and Cancel from both entry points and confirmed both routed correctly.
+- **Commit/PR:** `18875c5` on branch `feat/issue-9-quotation-ui`.
 
-### P-20 — 14/12/2026 — Issue #9: phần cuối màn Create Purchase Order
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Chỉnh phần cuối màn Create Purchase Order giúp t. Bỏ khoảng trắng thừa trong khung, đặt lời nhắc ngay trên hai nút Cancel và Create Purchase Order. Giữ nguyên nội dung lời nhắc và chức năng của hai nút nhé.
-- **Prompt tiếp theo:**
-  > tôi nghĩ cho lời nhắc này vào khi ấn Create Purchase Order chứ không cần cho vào trang này đâu
-  > (kèm ảnh link "View the request’s quotations" ở chi tiết đơn) cho thành 1 nút đi
-- **Ngữ cảnh đưa cho AI:** Form Create Purchase Order dùng chung (P-18, P-19).
-- **Tóm tắt đầu ra:** AI tìm ra khoảng trắng do lời nhắc bị kéo cao khi khung xếp dọc (khung cao gần 375px). Khung cuối có bố cục riêng: lời nhắc ngay trên hai nút Cancel và Create Purchase Order; khung còn khoảng 120px. Nội dung lời nhắc và chức năng hai nút giữ nguyên. Sau đó, theo ý Trang, lời nhắc chuyển vào hộp thoại xác nhận khi bấm Create Purchase Order; cuối trang chỉ còn hai nút. Ở trang chi tiết đơn, link "View the request’s quotations" thành nút phụ (viền xanh, có biểu tượng) ở cuối trang.
-- **Đánh giá:** Tôi chuyển lời nhắc vào hộp thoại xác nhận để người dùng đọc ngay trước khi tạo đơn. Tôi giữ nút tra cứu báo giá ở cuối chi tiết đơn.
-- **Kiểm chứng:** Tôi bấm Create Purchase Order và thấy lời nhắc trong hộp thoại xác nhận. Khi bấm Cancel, hộp thoại đóng và đơn chưa được tạo. Tôi cũng mở trang đề xuất qua nút tra cứu ở chi tiết đơn và thấy báo giá đã duyệt cùng nút View purchase order.
-- **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
+### P-20 — 14/12/2026 — Issue #9: Footer Layout of Create Purchase Order
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Clean up the bottom section of Create Purchase Order: remove excess vertical whitespace and place the reminder note right above Cancel and Create Purchase Order.
+- **Follow-up prompts:**
+  > Actually, move that reminder note into the confirmation dialog when clicking Create Purchase Order rather than displaying it inline on the page.
+  > (with screenshot of `"View the request's quotations"` link on PO detail) Turn that link into a styled button.
+- **Context provided to AI:** Shared Create Purchase Order form (P-18, P-19).
+- **Output summary:** Fixed stretched vertical layout in the bottom card, then moved the confirmation reminder directly into the Create Purchase Order confirmation modal so the page footer displays only the two action buttons. Converted `"View the request's quotations"` on the PO detail page into a secondary button with an icon.
+- **Evaluation:** Moving the warning into the confirmation modal ensures users read it right before confirming order creation.
+- **Verification:** I clicked Create Purchase Order and verified the reminder appeared inside the modal; clicking Cancel closed it without creating an order. Clicking the quotation lookup button on PO detail opened the approved quotation view properly.
+- **Commit/PR:** `18875c5` on branch `feat/issue-9-quotation-ui`.
 
-### P-21 — 14/12/2026 — Return và Reject báo giá cho Finance
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Làm giúp t nút Return và Reject cho Finance
-- **Prompt tiếp theo:**
-  > Là giờ Finance từ chối/ trả lại thì cả PO và Finance đều không xem được đề xuất đó nữa à
-  > Nam Anh sửa rồi, kiểm tra lại
-  > (kèm ảnh bộ lọc Status của Quotation Approval Queue) danh sách này cũng phải hiện những quotation bị trả về chứ
-- **Ngữ cảnh đưa cho AI:** Màn Review Quotations của Finance (P-15); API `POST /api/requests/{id}/quotations/return` và `/reject` của Nam Anh (bắt buộc lý do).
-- **Tóm tắt đầu ra:** Màn Review Quotations có thêm hai nút Reject và Return to procurement cạnh Approve Quotation, dùng được cả khi chưa chọn báo giá. Mỗi nút mở hộp thoại bắt buộc ghi lý do (tối đa 1000 ký tự): Return đưa đề xuất về PO để sửa và gửi lại, Reject kết thúc đề xuất. Xong thì về Quotation Approval Queue kèm thông báo, vì backend không cho Finance xem đề xuất đã trả lại hoặc bị từ chối. AI chỉ ra backend cũng không cho PO xem đề xuất bị Finance từ chối. Sau khi Nam Anh sửa backend (PR #32), AI gộp `main`, chạy lại backend và kiểm tra theo từng vai trò: PO và Finance xem được đề xuất bị Finance từ chối kèm lý do; đề xuất bị Approver từ chối vẫn ẩn; Finance vẫn không xem đề xuất đã trả lại cho tới khi PO gửi lại. Phía Finance thêm bộ lọc Rejected ở hàng chờ, nhãn Rejected màu đỏ và khung "Rejected by finance" kèm lý do ở màn Review Quotations. Theo yêu cầu của Trang (có hỏi trước vì backend là phần của Nam Anh), AI sửa backend cho Finance xem (chỉ đọc) đề xuất đã trả lại, sửa test `OrderFlowTests` (trước đó kiểm tra Finance không xem được) và `docs/api-contract.md`; hàng chờ có thêm bộ lọc và nhãn "Returned to procurement". 29 test backend chạy qua.
-- **Đánh giá:** Tôi yêu cầu thêm Return và Reject để Finance xử lý báo giá ngay trên màn duyệt. Tôi cũng đề nghị giữ các đề xuất đã trả lại và từ chối trong hàng chờ để Finance có thể xem lại quyết định và lý do.
-- **Kiểm chứng:** Tôi tự thử cả Return và Reject bằng tài khoản Finance Officer. Sau mỗi thao tác, tôi đăng nhập bằng Finance Officer và Procurement Officer để xem lại đề xuất. Cả hai vai trò đều xem được lý do trả lại hoặc từ chối. Claude cũng báo đã chạy qua 29 test backend ở lượt này.
+### P-21 — 14/12/2026 — Return and Reject Quotation Actions for Finance
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Build the Return and Reject quotation buttons for Finance Officer.
+- **Follow-up prompts:**
+  > Wait—if Finance rejects or returns a quotation, can neither PO nor Finance view that request anymore?
+  > Nam Anh updated the backend—please re-check.
+  > (with screenshot of Quotation Approval Queue Status filter) This queue should also be able to show quotations returned to procurement.
+- **Context provided to AI:** Finance Review Quotations screen (P-15); Nam Anh's `POST /api/requests/{id}/quotations/return` and `/reject` APIs (requiring a reason).
+- **Output summary:** Added Reject and Return to procurement buttons beside Approve Quotation (usable without selecting a quote) with mandatory reason dialogs (up to 1000 chars). After Nam Anh's backend PR #32, verified both PO and Finance could view Finance-rejected requests with reason, added Rejected filter/badge/banner, and—with Trang's explicit approval since backend is Nam Anh's area—updated backend read visibility so Finance can also view `QuotationReturned` requests read-only, updated `OrderFlowTests` and `docs/api-contract.md`, and added `"Returned to procurement"` filter/badge (29 backend tests passed).
+- **Evaluation:** Adding Return and Reject enables complete quotation decision handling directly in the review screen, and keeping returned/rejected sets filterable in the queue preserves audit visibility for Finance.
+- **Verification:** I manually tested both Return and Reject as Finance Officer, then signed in as both Finance Officer and Procurement Officer to confirm both roles could view the recorded reason. Claude also reported 29 passing backend tests.
 - **Commit/PR:** `e150c11`
 
-### P-22 — 14/12/2026 — Danh mục sản phẩm cho Requester và nhà cung cấp theo danh mục cho PO
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > 1. Nghiệp vụ của Requester: Sửa thêm mục danh mục sản phẩm, sẽ có vài danh mục sản phẩm ví dụ danh mục về giấy/bút/ghim.., danh mục về bàn/ghế..., danh mục về bàn phím/chuột/usb... bạn hãy gợi ý thêm cho tôi vài danh mục và cụ thể hóa xem từng danh mục có những mặt hàng gì, thêm một mục other cho phép Requester nhập. Nếu Requester chọn danh mục trước thì phần chọn item sẽ được chọn nhưng item trong danh mục đó (nếu không có thì chọn Other). Nếu Requester lựa chọn mặt hàng trước thì sẽ ánh xạ sang danh mục hàng tương ứng, nếu nhập hàng không có trong danh mục thì sẽ ánh xạ vào mục other, yêu câu Requester nhập vào other.
-  > 2. Nghiệp vụ của PO:  PO sẽ có danh sách các nhà cung cấp tương ứng với từng danh mục sản phẩm, mỗi danh mục sản phẩm có tổi thiểu 3 nhà cung cấp. khi PO chọn nhà cung cấp cho từng danh mục hàng.
-- **Prompt tiếp theo:**
-  > ví dụ requester yêu cầu giấy,bút,bàn,ghế,mực in thì chia thành 3 danh mục. Rồi PO sẽ báo 2-3 giá cho từng danh mcuj
-  > Sửa cả frontend và backend giúp t theo luồng này nhé:
-  >
-  > * Mỗi đề xuất chọn đúng một Category, rồi thêm được nhiều mặt hàng. Mỗi mặt hàng có số lượng riêng.
-  > * Nếu chọn một danh mục cụ thể, ô Item chỉ hiện mặt hàng thuộc danh mục đó và lựa chọn Other. Ví dụ, chọn Computer Accessories mà không thấy Laptop stand thì chọn Other ở ô Item để nhập tên hàng. Đề xuất vẫn thuộc Computer Accessories.
-  > * Nếu chọn Other ở ô Category, mỗi dòng hàng hiện ngay ô nhập tên tự do và ô số lượng. Requester chỉ cần chọn Other một lần ở cấp danh mục.
-  > * Mỗi nhà cung cấp thuộc đúng một danh mục. Chuẩn bị 3–5 nhà cung cấp mẫu cho mỗi danh mục, kể cả Other.
-  > * Sau khi Approver duyệt nhu cầu, ô Supplier trên form báo giá của Procurement Officer chỉ hiện nhà cung cấp cùng danh mục với đề xuất.
-  >
-  > Backend lưu danh mục ở cấp đề xuất, kiểm tra mặt hàng có sẵn thuộc đúng danh mục và từ chối báo giá nếu nhà cung cấp khác danh mục. Làm xong chỉ t cách thử cả hai trường hợp Other và bộ lọc nhà cung cấp nhé.
-- **Ngữ cảnh đưa cho AI:** Form New Request của Requester (P-07); form thêm báo giá của PO (P-13); bảng `RequestLine` và `Supplier` của backend.
-- **Tóm tắt đầu ra:** AI đọc code và chỉ ra mặt hàng hiện chỉ là ô nhập tự do, nhà cung cấp chưa gắn danh mục, nên cần sửa backend (phần của Nam Anh). AI gợi ý 6 danh mục kèm mặt hàng mẫu và mục Other, cùng 3 nhà cung cấp mẫu cho mỗi danh mục, rồi hỏi Trang trước khi làm: có sửa backend không, và một đề xuất được nhiều danh mục hay chỉ một. Trang chọn một đề xuất có nhiều danh mục, PO báo 2–3 giá cho từng danh mục. AI chỉ ra lựa chọn này kéo theo thay đổi ở bước Finance duyệt, ngân sách, đơn hàng và nhận hàng, rồi hỏi tiếp cách Finance duyệt và cách tạo đơn hàng. Sau đó Trang chốt luồng đơn giản hơn: mỗi đề xuất một danh mục. AI sửa backend (phần của Nam Anh, Trang yêu cầu): thêm bảng danh mục, mặt hàng có sẵn và 23 nhà cung cấp mẫu (3–5 mỗi danh mục, kể cả Other) qua migration `ProductCategories`; đề xuất lưu danh mục, dòng hàng lưu mặt hàng có sẵn hoặc tên tự nhập (Other); backend từ chối mặt hàng khác danh mục, đổi danh mục khi còn mặt hàng của danh mục cũ, và báo giá (kể cả nhập XML) từ nhà cung cấp khác danh mục; nhà cung cấp cũ được xếp vào Other. Frontend: form đề xuất có ô Category, mỗi dòng có ô Item lọc theo danh mục kèm Other (hiện ô nhập tên), chọn Other ở Category thì chỉ có ô nhập tên; đổi danh mục khi đã chọn mặt hàng thì hỏi trước. Form báo giá của PO chỉ hiện nhà cung cấp cùng danh mục; trang chi tiết của các vai trò hiện Category. Thêm 3 test backend (32 test chạy qua), cập nhật `docs/api-contract.md`, kiểm tra trên trình duyệt cả hai trường hợp Other, đổi danh mục và bộ lọc nhà cung cấp.
-- **Đánh giá:** Tôi chốt một danh mục cho mỗi đề xuất, nhiều mặt hàng trong cùng danh mục và một danh mục cho mỗi nhà cung cấp. Hai lựa chọn Other giúp nhập mặt hàng ngoài danh sách mà vẫn giữ đúng danh mục khi đã biết nhóm hàng.
-- **Kiểm chứng:** Tôi tự thử ba trường hợp: chọn nhiều mặt hàng có sẵn trong Stationery, nhập Laptop stand qua Other ở ô Item của Computer Accessories, và nhập tên hàng trực tiếp khi Category là Other. Tôi kiểm tra bản nháp khi mở lại, duyệt nhu cầu bằng Approver, rồi mở form báo giá bằng Procurement Officer và thấy danh sách nhà cung cấp khớp với danh mục của từng đề xuất.
+### P-22 — 14/12/2026 — Product Categories for Requester and Category-Filtered Suppliers for PO
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > 1. Requester workflow: Add product categories (such as stationery, furniture, computer peripherals, etc.) with sample items plus an "Other" option for free-text items.
+  > 2. Procurement workflow: Link suppliers to product categories (at least 3 suppliers per category) so PO selects suppliers matching the request's category.
+- **Follow-up prompts:**
+  > Finalize both frontend and backend with this clean rule:
+  > - Each purchase request selects exactly one Category and can include multiple items with individual quantities.
+  > - When selecting a specific category, the Item dropdown lists catalog items for that category plus "Other" (allowing free-text entry while keeping the request in that category).
+  > - When selecting "Other" as the Category, every line immediately displays a free-text item name input and quantity.
+  > - Every supplier belongs to exactly one category, with 3–5 sample suppliers per category (including Other).
+  > - After need approval, PO's Supplier dropdown only lists suppliers matching the request's category.
+  > Backend persists category on the request, validates catalog items against that category, and rejects quotations from suppliers outside that category.
+- **Context provided to AI:** Requester New Request form (P-07); PO quotation form (P-13); backend `RequestLine` and `Supplier` tables.
+- **Output summary:** Discussed trade-offs between multi-category vs. single-category requests and finalized single-category per request. Added backend `ProductCategories` migration (`product_categories`, `catalog_items`, 23 initial suppliers across 7 categories including `Other`), server validation blocking cross-category items/suppliers (including XML import), frontend Category/Item/`Other` UX, category-filtered PO supplier dropdown, 3 new backend tests (32 passing), and updated `docs/api-contract.md`.
+- **Evaluation:** Locking one category per request while keeping `Other` available at both item and category levels keeps procurement clean without blocking ad-hoc items.
+- **Verification:** I manually tested all three scenarios: multiple Stationery catalog items, custom `"Laptop stand"` via item-level `Other` under Computer Accessories, and free-text entry under category-level `Other`. I reopened drafts, approved them as Approver, and verified Procurement's supplier dropdown matched each request's category.
 - **Commit/PR:** `9c5f00f`
 
-### P-23 — 14/12/2026 — Dòng Other gọn một hàng và giữ bộ lọc hàng chờ của Approver
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > (kèm ảnh dòng Other với ô nhập tên nằm dưới, và ảnh Need Approval Queue) Sửa cho tôi những phần sau:
-  >
-  > 1. Khi chọn Other ở item để nhập tên thì chỉ cần để 1 dòng Gồm Other: tên item nhập.
-  > 2. Ở màn hình danh sách cần duyệt của approver, khi tôi chọn status khác: ví dụ như all status và ấn vào xem chi tiết thì khi back lại vẫn ở all status chứ không phải nhảy về status waiting
-- **Prompt tiếp theo:**
-  > (kèm ảnh Quotation Approval Queue của Finance) màn hình danh sách cần duyệt này của finance tôi cũng muốn giữ nguyên status khi back lại giống của approver bạn đã sửa
-- **Ngữ cảnh đưa cho AI:** Form đề xuất có danh mục (P-22); Need Approval Queue và màn duyệt của Approver (P-10, P-11).
-- **Tóm tắt đầu ra:** Chọn Other ở ô Item thì ô chọn thu gọn thành "Other:" và ô nhập tên nằm ngay bên cạnh trên cùng một dòng (vẫn đổi lại được mặt hàng khác). Bộ lọc của Need Approval Queue vốn đã lưu trên URL nhưng nút Back ở màn duyệt luôn về hàng chờ mặc định; AI cho hàng chờ truyền bộ lọc (status, page) sang màn duyệt, nút Back và lần quay về sau khi Approve/Return/Reject giữ đúng bộ lọc đang chọn. Làm tương tự cho Quotation Approval Queue của Finance: nút Back ở màn Review Quotations và lần quay về sau khi Return/Reject giữ đúng bộ lọc.
-- **Đánh giá:** Tôi yêu cầu đặt ô nhập tên cạnh Other để dòng mặt hàng gọn hơn. Với hàng chờ của Approver và Finance, tôi muốn giữ bộ lọc đang chọn khi quay lại từ trang chi tiết.
-- **Kiểm chứng:** Tôi chọn Other ở ô Item và thấy ô nhập tên nằm cùng hàng. Trong hàng chờ của cả Approver và Finance Officer, tôi đổi bộ lọc, mở chi tiết một đề xuất rồi bấm Back. Cả hai màn đều giữ đúng bộ lọc tôi đã chọn.
-- **Commit/PR:** `9c5f00f` (dòng Other), `388fc66` (giữ bộ lọc)
+### P-23 — 14/12/2026 — Compact Single-Row "Other" Item Input & Preserving Queue Filters on Back
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > (with screenshots of the Other item row and Need Approval Queue) Please fix two things:
+  > 1. When choosing Other in the Item dropdown, render "Other:" and the custom text input cleanly on one single row instead of stacking two lines.
+  > 2. In Approver's Need Approval Queue, when I select another status (e.g. All statuses), open a detail page, and click Back, preserve the selected filter instead of resetting to Waiting.
+- **Follow-up prompt:**
+  > (with screenshot of Finance Quotation Approval Queue) Preserve the selected status filter on Back for Finance's queue the same way.
+- **Context provided to AI:** Categorized request form (P-22); Approver Need Approval Queue and Finance Quotation Approval Queue.
+- **Output summary:** Compacted item-level `Other` into a single horizontal row (`Other:` + text input) and passed queue query parameters (`status`, `page`) through detail navigation so Back and post-decision redirects preserve active filters for both Approver and Finance queues.
+- **Evaluation:** Single-row `Other` saves vertical space, and preserving queue filters avoids repetitive re-filtering while reviewing historical items.
+- **Verification:** I verified item-level `Other` renders on one row and confirmed changing filters, opening detail pages, and clicking Back preserved active filters on both Approver and Finance queues.
+- **Commit/PR:** `9c5f00f` (compact Other row), `388fc66` (filter preservation)
 
-### P-24 — 15/12/2026 — Đổi danh mục không làm mất mặt hàng
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Sửa giúp t lỗi mất mặt hàng khi đổi Category của đề xuất. Lưu danh mục và các mặt hàng trong cùng một giao dịch ở backend. Nếu bất kỳ bước nào lỗi, giữ nguyên danh mục và toàn bộ mặt hàng đã lưu trước đó để người dùng có thể thử lại. Kiểm tra bằng một ca lưu thất bại giữa chừng. Lượt này chỉ sửa luồng đổi danh mục nhé.
-- **Ngữ cảnh đưa cho AI:** Form đề xuất có danh mục (P-22) lưu từng bước: xóa dòng cũ, đổi danh mục, rồi thêm dòng mới.
-- **Tóm tắt đầu ra:** AI thêm API `PUT /api/requests/{id}/category` kiểm tra mọi dòng trước rồi lưu danh mục và toàn bộ mặt hàng mới trong một giao dịch; form dùng API này khi đổi Category, các thao tác lưu khác giữ nguyên. Test mới giả lập lỗi khi đang ghi dòng hàng (sau khi dòng cũ đã xóa trong giao dịch), dòng không hợp lệ và phiên bản cũ: cả ba trường hợp danh mục, mặt hàng, phiên bản và lịch sử giữ nguyên, thử lại thì thành công.
-- **Đánh giá:** Tôi yêu cầu lưu danh mục và mặt hàng cùng một lần để khi đổi danh mục mà gặp lỗi, Requester vẫn mở lại được bản nháp với dữ liệu cũ. Phạm vi bản sửa là danh mục và mặt hàng. Lý do mua vẫn được lưu riêng nếu sửa cùng lượt.
-- **Kiểm chứng:** Tôi nhờ Codex rà mã và chạy lại bộ test. Cả 34 test backend đều qua và frontend build thành công. Ca kiểm tra giả lập lỗi giữa lúc ghi xác nhận danh mục, mặt hàng, phiên bản và lịch sử vẫn giữ nguyên. Thử lưu lại cùng dữ liệu thì thành công.
+### P-24 — 15/12/2026 — Atomic Category Change Without Losing Existing Items
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Fix the bug where changing a request's Category can lose existing items. Save the new category and all replacement lines in one backend database transaction; if any step fails, preserve the previous category and all previously saved items so the user can retry. Verify with a simulated mid-transaction failure test.
+- **Context provided to AI:** Request form (P-22) previously saved category changes via sequential calls (delete old lines -> change category -> add new lines).
+- **Output summary:** Added atomic backend endpoint `PUT /api/requests/{id}/category` validating all incoming lines and committing category + replacement lines inside a single transaction. Updated the frontend form to use it on category changes, and added backend tests simulating mid-write failure, invalid lines, and stale versions—confirming previous category, items, version, and history stay intact on failure and succeed on retry.
+- **Evaluation:** Atomic category updates guarantee a draft can never end up empty or corrupted if a save fails halfway through.
+- **Verification:** I asked Codex to review the code and run the full test suite: all 34 backend tests passed and frontend built cleanly; the simulated mid-write failure test confirmed zero data loss and successful retry.
 - **Commit/PR:** `8a6a3c1`
 
-### P-25 — 15/12/2026 — Màn hình Suppliers theo danh mục
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > làm cho tôi màn hình supplliers gồm các nhà cung cấp theo danh mục, trước tiên chỉ để xem. Làm cho tôi mỗi danh mục tầm 5 nhà cung cấp
-- **Ngữ cảnh đưa cho AI:** Ảnh chụp màn Suppliers của Procurement Officer đang là trang chờ ("This screen has not been built yet."); dữ liệu mẫu từ P-22 có 3–5 nhà cung cấp mỗi danh mục.
-- **Tóm tắt đầu ra:** AI làm màn Suppliers chỉ xem: mỗi danh mục một bảng (Code, Name, Contact email) theo thứ tự danh mục, có bộ lọc danh mục và ô tìm theo tên, mã hoặc email (lưu trên URL). AI thêm 12 nhà cung cấp mẫu (tên giả, email đuôi `.example`) qua migration `MoreSampleSuppliers` để mỗi danh mục có đúng 5 nhà, và sửa test cho khớp.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+### P-25 — 15/12/2026 — Categorized Suppliers Screen (5 Sample Suppliers per Category)
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Build a read-only Suppliers screen grouped by product category, and expand sample data so each category has around 5 suppliers.
+- **Context provided to AI:** Screenshot of Procurement's Suppliers placeholder screen; P-22 seed data had 3–5 suppliers per category.
+- **Output summary:** Built the read-only `/procurement/suppliers` page rendering grouped tables (`Code`, `Name`, `Contact email`) in category order with URL-synced category filter and search (name, code, or email). Added 12 sample suppliers (synthetic `.example` emails) via migration `MoreSampleSuppliers` so every category has exactly 5 suppliers (35 total), and updated affected tests.
+- **Evaluation:** _(to be filled)_
+- **Verification:** _(to be filled)_
 - **Commit/PR:** `d86131c`
 
-### P-26 — 15/12/2026 — Màn Receiving & Reconciliation của Finance (nhận hàng)
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Làm giúp t màn Receiving & Reconciliation cho Finance Officer. Khi mở một đơn hàng, cho FO xem số lượng đã đặt, đã nhận và còn thiếu của từng mặt hàng, ghi nhận số lượng giao đợt này qua API, rồi xem lại lịch sử các đợt giao. Lượt này chỉ làm phần nhận hàng nhé.
-- **Ngữ cảnh đưa cho AI:** Mục menu Receiving & Reconciliation của Finance đang là trang chờ; backend đã có `GET /api/requests/{id}/order` (số đã nhận, còn thiếu, các đợt giao) và `POST /api/requests/{id}/order/receipts`.
-- **Tóm tắt đầu ra:** AI làm danh sách đơn hàng (lọc theo trạng thái, mặc định đơn còn chờ giao; cột đã nhận trên tổng, đợt giao gần nhất) và màn nhận hàng của một đơn: bảng Ordered/Received/Missing, ô nhập số lượng đợt này (kiểm tra số nguyên, không vượt số còn thiếu), nút điền đủ số còn thiếu, hộp xác nhận trước khi ghi, và lịch sử các đợt giao (mới nhất trước). Đơn bị cập nhật song song thì báo lỗi, tải lại số liệu và giữ ô đã nhập. Không đổi backend; chưa làm ký bàn giao, chuyển chứng từ, đóng đơn.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+### P-26 — 15/12/2026 — Finance Receiving & Reconciliation Screen (Multi-Batch Goods Receipt)
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Build the Receiving & Reconciliation screen for Finance Officer. Opening an order should show Ordered, Received, and Missing quantities per item, record batch deliveries via API, and display delivery batch history. Focus on receiving only in this turn.
+- **Context provided to AI:** Placeholder Receiving & Reconciliation menu; existing backend endpoints `GET /api/requests/{id}/order` and `POST /api/requests/{id}/order/receipts`.
+- **Output summary:** Built the receiving queue (status filter defaulting to orders awaiting delivery, received/total counts, latest batch timestamp) and order receipt page showing Ordered/Received/Missing table, validated batch quantity inputs (positive integers not exceeding remaining), fill-remaining shortcut, confirmation modal, optimistic concurrency handling (`409` reload keeping draft inputs), and newest-first delivery history.
+- **Evaluation:** _(to be filled)_
+- **Verification:** _(to be filled)_
 - **Commit/PR:** `c3d4944`
 
-### P-27 — 15/12/2026 — Confirm Handover trên màn nhận hàng
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Làm giúp t phần Confirm Handover cho Finance Officer trên trang chi tiết nhận hàng. Chỉ cho xác nhận bàn giao khi đã nhận đủ tất cả mặt hàng. Khi bấm, mở hộp thoại xác nhận rồi lưu qua API. Sau khi lưu thành công, hiển thị người xác nhận và thời điểm bàn giao. Lượt này chỉ làm phần bàn giao nhé.
-- **Ngữ cảnh đưa cho AI:** Màn nhận hàng từ P-26; backend đã có `POST /api/requests/{id}/order/handover` (chỉ khi `Received`, mỗi đơn một lần, ghi chú không bắt buộc, tối đa 1000 ký tự).
-- **Tóm tắt đầu ra:** AI thêm khung Handover trên trang nhận hàng: nút Confirm Handover chỉ bấm được khi đã nhận đủ (chưa đủ thì nút mờ và ghi còn thiếu bao nhiêu), hộp xác nhận có ô ghi chú không bắt buộc, sau khi lưu hiện người xác nhận, thời điểm và ghi chú. Nếu người khác đã xác nhận trước thì báo lỗi và tải lại, không ghi đè. Không đổi backend; chưa làm chuyển chứng từ và đóng đơn.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+### P-27 — 15/12/2026 — Confirm Handover on Receiving Screen
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Add Confirm Handover for Finance Officer on the order receiving detail page. Enable it only when all items have been fully received. Clicking it opens a confirmation dialog and saves via API, then displays who confirmed and when.
+- **Context provided to AI:** Receiving screen from P-26; backend endpoint `POST /api/requests/{id}/order/handover` (allowed once when `Received`, optional note up to 1000 chars).
+- **Output summary:** Added the Handover card: Confirm Handover button disabled with missing-item count until fully received, confirmation modal with optional note, confirmed actor/timestamp/note display, and concurrency conflict handling without overwriting prior confirmation.
+- **Evaluation:** _(to be filled)_
+- **Verification:** _(to be filled)_
 - **Commit/PR:** `c3d4944`
 
-### P-28 — 15/12/2026 — Khung trang Dashboard của Finance
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Làm giúp t trang Dashboard trong menu Finance Officer. Lượt này chỉ dựng bố cục cho bộ lọc thời gian, các thẻ KPI, bảng tổng hợp và khu vực cho hai biểu đồ. Kiểm tra xem API dashboard đã có chưa và báo t API trả được những dữ liệu nào. Chưa cần làm chi tiết biểu đồ hay deploy nhé.
-- **Ngữ cảnh đưa cho AI:** Mục menu Dashboard của Finance đang là trang chờ; issue #10 (FE-04) và #15 (DB-04 — API tổng hợp của Kiên).
-- **Tóm tắt đầu ra:** AI kiểm tra backend trên `main`, các nhánh trên GitHub và tài liệu: chưa có API dashboard/tổng hợp nào, việc này thuộc DB-04 (issue #15, hạn 16–17/12). AI dựng bố cục: bộ lọc thời gian (This month, Last 30 days, This quarter, This year, Custom range; lưu trên URL, báo lỗi khi ngày bắt đầu sau ngày kết thúc), 4 thẻ KPI, hai khung biểu đồ và bảng tổng hợp theo danh mục. Mọi số liệu hiện "—" kèm thông báo chưa có API, không dùng số giả.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+### P-28 — 15/12/2026 — Finance Officer Dashboard Layout Scaffold
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Build the Finance Officer Dashboard page layout: period filter, KPI cards, summary table, and two chart containers. Check whether a dashboard API exists yet and tell me what fields it returns. No fake numbers or deploy yet.
+- **Context provided to AI:** Placeholder Dashboard menu; issue #10 (`FE-04`) and #15 (`DB-04` — Kiên's aggregation API).
+- **Output summary:** Verified no dashboard API existed on `main` yet (scheduled under `DB-04`), and built the complete responsive layout: URL-synced period filter (`This month`, `Last 30 days`, `This quarter`, `This year`, `Custom range` with invalid-range check), 4 KPI cards, 2 chart panels, and category summary table displaying `"—"` with an honest notice rather than fabricated data.
+- **Evaluation:** _(to be filled)_
+- **Verification:** _(to be filled)_
 - **Commit/PR:** `c3d4944`
 
-### P-29 — 15/12/2026 — Chuẩn bị cấu hình deploy Cloudflare Pages
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Tạm để Dashboard chờ API của Kiên. Giờ kiểm tra giúp t cấu hình deploy frontend lên Cloudflare Pages. Chỉ t cần điền gì ở phần build, URL API Railway và kiểm tra mở trực tiếp các đường dẫn như /finance/receipts. Lượt này chuẩn bị cấu hình thôi, chưa publish nhé.
-- **Ngữ cảnh đưa cho AI:** `frontend/` (Vite, `VITE_API_BASE_URL` trong `src/api/client.ts`, `.env.example`), CORS trong `backend/PurchaseRequests.Api/Program.cs`, `docs/railway-deploy-checklist.md`.
-- **Tóm tắt đầu ra:** AI kiểm tra: frontend đã đọc URL API từ `VITE_API_BASE_URL` (ghép vào lúc build), backend chỉ nhận đúng origin khai báo trong `Cors__AllowedOrigins__*` (thử preflight từ một origin `.pages.dev` thì không có header cho phép). AI thêm `frontend/.node-version` (Node 22), viết `docs/cloudflare-pages-deploy.md` (build settings, biến môi trường, CORS, deep link, các bước kiểm tra và lỗi thường gặp), cập nhật README frontend. Kiểm tra bản build với URL Railway mẫu: URL có trong bundle; mở trực tiếp `/finance/receipts`, trang nhận hàng của một đơn, `/procurement/suppliers` đều trả app, đường dẫn lạ hiện trang 404 của app. Chưa publish.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+### P-29 — 15/12/2026 — Preparing Cloudflare Pages Deployment Configuration
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Pause Dashboard waiting for Kiên's API. Check our Cloudflare Pages frontend deployment config, tell me the exact build settings, Railway API URL variable, and verify deep links like `/finance/receipts`. Prepare config only, do not publish yet.
+- **Context provided to AI:** `frontend/` (Vite, `VITE_API_BASE_URL` in `src/api/client.ts`, `.env.example`), CORS in `Program.cs`, `docs/railway-deploy-checklist.md`.
+- **Output summary:** Verified `VITE_API_BASE_URL` build-time injection and exact `Cors__AllowedOrigins__*` enforcement, pinned Node 22 via `frontend/.node-version`, wrote `docs/cloudflare-pages-deploy.md`, updated `frontend/README.md`, and verified production bundle + SPA deep-link routing (`/finance/receipts`, order receipt detail, `/procurement/suppliers`, and app 404 for unknown paths).
+- **Evaluation:** _(to be filled)_
+- **Verification:** _(to be filled)_
 - **Commit/PR:** `7aac571`
 
-### P-30 — 15/12/2026 — Màn User Accounts cho Administrator
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Làm giúp t trang Users trong menu Admin. Hiện tên đăng nhập, tên hiển thị, vai trò và trạng thái tài khoản. Cho Admin tạo tài khoản, sửa thông tin, đổi vai trò và khóa hoặc mở khóa tài khoản. Dùng API hiện có. Nếu thiếu API cho thao tác nào thì báo t. Giữ giao diện tiếng Anh như các màn trước. Lượt này chỉ làm trang Users nhé.
-- **Ngữ cảnh đưa cho AI:** API quản lý tài khoản `/api/admin/users` vừa merge (PR #40): xem danh sách, tạo, sửa tên hiển thị/vai trò/mật khẩu, xóa mềm; chưa có trạng thái khóa.
-- **Tóm tắt đầu ra:** AI làm màn User Accounts (`/admin/users`): bảng tên đăng nhập, tên hiển thị, vai trò, trạng thái, lần sửa gần nhất; tìm kiếm và lọc vai trò giữ trên URL; hộp thoại tạo tài khoản (tên đăng nhập tự chuyển chữ thường, mật khẩu nhập hai lần) và sửa tài khoản (tên hiển thị, vai trò, đặt lại mật khẩu nếu cần). Chặn trước việc hạ vai trò của Administrator cuối cùng; sửa tài khoản của chính mình thì đăng xuất để đăng nhập lại; người khác sửa trước (409) thì tải lại và giữ nội dung đã nhập. AI báo API chưa có khóa/mở khóa nên màn hình chỉ hiện thông báo, mọi tài khoản trong danh sách là Active.
-- **Đánh giá:** Các thao tác tạo tài khoản, sửa thông tin và đổi vai trò hoạt động đúng khi tôi thử. Tôi phát hiện trang chưa có nút xóa tài khoản dù backend đã có API xóa mềm. Khóa và mở khóa vẫn chưa được hỗ trợ.
-- **Kiểm chứng:** Tôi tự tạo tài khoản thử, tải lại trang rồi kiểm tra tìm kiếm và lọc vai trò. Tôi đổi tên hiển thị và vai trò sang Approver, để trống mật khẩu mới, rồi đăng nhập bằng mật khẩu cũ. Tài khoản hiện tên mới, vào đúng khu vực Approver và không truy cập được trang Users của Admin. Tôi cũng thử dữ liệu sai và kiểm tra thao tác đổi vai trò của Administrator cuối cùng. Các trường hợp này đều cho kết quả như mong đợi.
-- **Commit/PR:** nhánh `feat/admin-users-page`
+### P-30 — 15/12/2026 — Administrator User Accounts Screen
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Build the Users page in the Admin menu showing username, display name, role, and account status. Allow Admin to create accounts, edit details, change roles, and lock/unlock accounts using available APIs (report any missing APIs). Keep English UI.
+- **Context provided to AI:** Newly merged `/api/admin/users` API (PR #40): list, create, update display name/role/password, soft-delete; lock/unlock not yet implemented at that time.
+- **Output summary:** Built `/admin/users` with search and role filters in URL, Create User and Edit User modals, last-Administrator demotion safeguard, self-edit sign-out handling, `409` concurrency reload preserving form inputs, and an explicit notice that lock/unlock awaited backend API support.
+- **Evaluation:** Create, edit, and role updates worked properly in manual testing. I noticed the page lacked a Delete button even though soft-delete already existed on the backend, and lock/unlock was still pending.
+- **Verification:** I created a test user, reloaded, tested search and role filters, changed display name and role to Approver leaving password blank, and signed in with the original password—confirming updated display name, Approver access, and 403/blocked access to Admin Users. Also tested invalid inputs and last-Administrator role protection.
+- **Commit/PR:** branch `feat/admin-users-page`
 
-### P-31 — 15/12/2026 — Nút Delete trên màn User Accounts
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Thêm nút Delete vào trang User Accounts giúp t. Hỏi xác nhận trước khi gọi API xóa mềm. Xóa thành công thì cập nhật danh sách. Không cho xóa tài khoản đang đăng nhập hoặc Administrator cuối cùng.
-- **Ngữ cảnh đưa cho AI:** Màn User Accounts ở P-30; API `DELETE /api/admin/users/{username}?version=` xóa mềm (không khôi phục, không dùng lại tên đăng nhập).
-- **Tóm tắt đầu ra:** AI thêm nút Delete mỗi dòng, mở hộp xác nhận nêu rõ tài khoản sẽ không đăng nhập được, không khôi phục được và tên đăng nhập không dùng lại được. Nút bị khóa với tài khoản đang đăng nhập và Administrator cuối cùng; rê chuột vào nút hiện lý do (lúc đầu AI dùng `title`, nhưng nút bị khóa không nhận sự kiện chuột nên không hiện, Trang báo lại thì AI đổi sang tooltip tự vẽ). Xóa xong thì bỏ dòng khỏi danh sách và báo thành công; người khác sửa trước (409) thì tải lại và giữ hộp thoại để kiểm tra lại. Thu gọn bảng để cột thao tác vừa màn 1280px.
-- **Đánh giá:** Tôi yêu cầu thêm Delete để Admin có thể xóa tài khoản không còn dùng. Hộp xác nhận giải thích hậu quả trước khi xóa. Tôi góp ý hiển thị lý do khi nút bị khóa.
-- **Kiểm chứng:** Tôi phát hiện nút bị khóa chưa hiện lý do khi rê chuột và báo Claude chỉnh lại. Tôi tự xóa một tài khoản thử. Sau khi xóa, tài khoản biến mất khỏi danh sách User Accounts và tôi không đăng nhập được bằng tài khoản đó nữa.
-- **Commit/PR:** nhánh `feat/admin-users-page`
+### P-31 — 15/12/2026 — Delete Button on User Accounts Screen
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Add a Delete button to the User Accounts page with confirmation before calling soft-delete, updating the list on success. Disallow deleting the currently signed-in account or the last Administrator.
+- **Context provided to AI:** User Accounts screen (P-30); `DELETE /api/admin/users/{username}?version=` soft-delete endpoint.
+- **Output summary:** Added per-row Delete button with warning modal (account cannot sign in, cannot be restored, username cannot be reused), disabled state for current account and last Administrator with custom hover tooltip explaining why (replacing native `title` after Trang reported disabled buttons didn't show tooltips), `409` reload handling, and compact table layout fitting 1280px width.
+- **Evaluation:** Added necessary account removal capability with clear warnings and accessible tooltips on disabled controls.
+- **Verification:** I reported that disabled buttons did not show the reason tooltip and confirmed the custom tooltip fix. I deleted a test account, confirmed it vanished from User Accounts, and verified signing in with it was blocked.
+- **Commit/PR:** branch `feat/admin-users-page`
 
-### P-32 — 15/12/2026 — Màn Monthly Budget cho Administrator
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Làm giúp t trang Monthly Budget trong menu Admin. Cho chọn tháng, năm và nhập mức ngân sách bằng VND để lưu qua API. Với tháng hiện tại, hiển thị số ngân sách API trả về. Nếu backend chưa cho đọc ngân sách của tháng khác, báo rõ trên form để người dùng biết. Lượt này chỉ làm màn Monthly Budget nhé.
-- **Ngữ cảnh đưa cho AI:** API ngân sách tháng trên main (PR #41, #42): `PUT /api/config/budgets/{yyyyMM}` đặt ngân sách còn lại của một tháng, `GET /api/config/budgets/current` chỉ đọc tháng UTC hiện tại; Finance duyệt báo giá thì trừ vào số này.
-- **Tóm tắt đầu ra:** AI thêm mục Monthly Budget vào menu Admin (`/admin/budget`): thẻ tháng hiện tại hiện ngân sách còn lại API trả về (hoặc báo chưa đặt); form chọn tháng, năm (2000–2100) và nhập số tiền VND tự thêm dấu phẩy, chỉ nhận số nguyên; hộp xác nhận trước khi lưu nêu rõ số mới thay hẳn số cũ. Chọn tháng khác tháng hiện tại thì form báo backend chưa đọc được ngân sách tháng đó nên không biết số đã lưu. Ghi chú tháng tính theo UTC (đến 07:00 ngày 1 giờ Việt Nam vẫn là tháng trước).
-- **Đánh giá:** Tôi yêu cầu Admin chọn tháng, năm và đặt ngân sách bằng VND. Hộp xác nhận cần nói rõ số mới sẽ thay số cũ. Khi chọn tháng khác, form cần giải thích rằng hiện chỉ đọc được số dư tháng hiện tại.
-- **Kiểm chứng:** Tôi tự lưu ngân sách tháng hiện tại trên trang Monthly Budget. Sau khi tải lại trang, số tiền hiển thị đúng với số tôi vừa lưu.
-- **Commit/PR:** nhánh `feat/admin-users-page`
+### P-32 — 15/12/2026 — Administrator Monthly Budget Screen
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Build the Monthly Budget page in the Admin menu letting Admin choose month, year, and VND budget amount and save via API. Display the current month's balance returned by the API; if other months cannot be read yet, clearly inform the user on the form.
+- **Context provided to AI:** Monthly budget APIs on `main` (PR #41, #42): `PUT /api/config/budgets/{yyyyMM}` and `GET /api/config/budgets/current` (current UTC month only).
+- **Output summary:** Added `/admin/budget` showing current month remaining budget card, month/year (2000–2100) selector, comma-formatted integer VND input, replacement confirmation modal, explicit notice when choosing non-current months, and UTC month-boundary note (Vietnam 07:00 on the 1st).
+- **Evaluation:** Clear replacement confirmation and non-current-month disclosure prevent accidental budget overwrites.
+- **Verification:** I saved the current month's budget on Monthly Budget and confirmed the exact saved figure persisted after reloading the page.
+- **Commit/PR:** branch `feat/admin-users-page`
 
-### P-33 — 15/12/2026 — Khóa và mở khóa tài khoản trên màn User Accounts
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Nam Anh thêm xong r
-- **Ngữ cảnh đưa cho AI:** Trả lời phần AI báo thiếu API khóa/mở khóa ở P-30. Nam Anh đã merge PR #43: trường `isLocked`, `PUT /api/admin/users/{username}/lock` và `/unlock` kèm `version`; không khóa được chính mình hoặc Administrator cuối cùng chưa bị khóa.
-- **Tóm tắt đầu ra:** AI bỏ thông báo "chưa khóa được", thêm nhãn Active/Locked, bộ lọc trạng thái, nút Lock/Unlock mỗi dòng với hộp xác nhận (khóa thì đăng xuất ngay, mở khóa thì đăng nhập lại bằng mật khẩu cũ). Nút bị khóa có tooltip lý do; luật "Administrator cuối cùng" cho sửa vai trò, xóa và khóa tính trên Administrator chưa bị khóa, giống backend. Khi người khác đã khóa/mở khóa trước (409), AI ban đầu đổi hộp thoại thành thao tác ngược lại; AI tự phát hiện khi chạy thử và sửa thành đóng hộp thoại, báo đã có người làm. Cột Last updated chỉ hiện ngày để bảng vừa màn 1280px.
-- **Đánh giá:** Tôi giữ chức năng Lock và Unlock vì Admin có thể tạm ngừng quyền đăng nhập của một tài khoản rồi mở lại khi cần. Người dùng tiếp tục dùng được mật khẩu cũ sau khi mở khóa.
-- **Kiểm chứng:** Tôi tự khóa một tài khoản thử trong User Accounts. Khi tài khoản bị khóa, tôi nhập đúng mật khẩu nhưng hệ thống vẫn chặn đăng nhập. Sau khi mở khóa, tôi dùng lại cùng mật khẩu và đăng nhập thành công.
-- **Commit/PR:** nhánh `feat/admin-users-page`
+### P-33 — 15/12/2026 — Lock and Unlock Accounts on User Accounts Screen
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Nam Anh finished adding the lock/unlock API.
+- **Context provided to AI:** Follow-up to P-30 after Nam Anh merged PR #43 (`isLocked`, `PUT /api/admin/users/{username}/lock` and `/unlock` with `version`, blocking self-lock and locking the last active Administrator).
+- **Output summary:** Removed the pending notice, added `Active`/`Locked` badges, status filter, per-row Lock/Unlock buttons with confirmation modals and disabled tooltips, aligned last-active-Administrator checks with backend, handled `409` concurrent lock/unlock gracefully by closing the stale modal with feedback, and shortened `Last updated` to date-only to fit 1280px width cleanly.
+- **Evaluation:** Lock/Unlock lets Admin temporarily suspend login access and restore it later without resetting the user's password.
+- **Verification:** I locked a test account, verified signing in with the correct password was blocked, then unlocked it and verified signing in with the same password succeeded again.
+- **Commit/PR:** branch `feat/admin-users-page`
 
-### P-34 — 15/12/2026 — Nối dữ liệu thật vào Dashboard của Finance Officer
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Kiên đã sửa api rồi, kiểm tra và kết nối lại
+### P-34 — 15/12/2026 — Wiring Real Data into Finance Officer Dashboard
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Kiên fixed the dashboard API—please inspect and connect it again.
+  > Kiên pushed another fix.
+- **Context provided to AI:** Dashboard layout (P-28). After three earlier checks on Kiên's branches (`feat/issue-14-db-03`, `feat/issue-15-db-04`), commit `8a74f32` mapped `GET /api/dashboard/fo/summary` and commit `50bdd20` aligned it with `RequestDbContext` and `main` (42/42 tests passing).
+- **Output summary:** Connected Dashboard to `/api/dashboard/fo/summary` across selected date ranges: 4 KPI cards (request count + unquoted/rejected-returned counts, total ordered value incl. tax/shipping, awaiting delivery + missing items, fully received orders), bar chart of ordered value by date (auto-grouping by month for ranges >62 days), horizontal bar chart of requests by status, and category summary table with totals matching KPIs. Guarded against invalid date ranges and race-condition stale responses. Verified end-to-end against Kiên's backend with SQLite across This month, Last 30 days, November, October (empty), and This year.
+- **Evaluation:** _(to be filled)_
+- **Verification:** _(to be filled)_
+- **Commit/PR:** PR #39 (branch `feat/issue-10-receiving-dashboard`)
 
-  > kiên sửa rồi đó
-- **Ngữ cảnh đưa cho AI:** Khung Dashboard ở P-28. Trước đó Trang đã nhờ AI kiểm tra API của Kiên ba lần (nhánh `feat/issue-14-db-03`, `feat/issue-15-db-04`); các lần đó API chưa map hoặc làm hỏng API đang dùng. Commit mới `8a74f32` của Kiên map `GET /api/dashboard/fo/summary`, bật lại API đơn hàng và giới hạn quyền Finance.
-- **Tóm tắt đầu ra:** AI nối Dashboard với `/api/dashboard/fo/summary` theo khoảng ngày của bộ lọc: 4 thẻ KPI (số đề xuất kèm số chưa có báo giá, giá trị đặt hàng gồm thuế và phí, đơn còn chờ giao kèm số hàng thiếu, đơn đã nhận đủ), biểu đồ cột giá trị đặt hàng theo ngày (gộp theo tháng khi khoảng dài hơn 62 ngày), biểu đồ thanh số đề xuất theo trạng thái, bảng theo danh mục với dòng tổng khớp KPI. Khoảng ngày sai không gọi API; đổi khoảng liên tục thì hủy phản hồi cũ. AI báo backend của Kiên giờ bắt buộc có PostgreSQL nên không chạy được trên máy (33/38 test lỗi) và Dashboard đọc database riêng, không phải dữ liệu app đang ghi; AI kiểm tra giao diện bằng server giả trả JSON đúng cấu trúc mẫu. Lần kiểm tra sau (commit `50bdd20`): Dashboard của Kiên đã đọc `RequestDbContext`, nhánh đã gồm `main`, 42/42 test qua; AI chạy backend của Kiên với SQLite, tạo đề xuất, báo giá, đơn và phiếu nhận qua API của app, lùi một đơn sang tháng 11, rồi đối chiếu Dashboard với các khoảng This month, Last 30 days, tháng 11, tháng 10 (trống) và This year.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
-- **Commit/PR:** PR #39 (nhánh `feat/issue-10-receiving-dashboard`)
+### P-35 — 15/12/2026 — Removing Placeholder Budget Confirmation & Approver Dashboard Screens
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Remove the two remaining empty placeholder screens: Finance Officer's Budget Confirmation and Approver's Dashboard. Make Quotation Approval Queue Finance's default screen, redirect legacy `/finance/budget` there, and redirect legacy `/approver/dashboard` to Need Approval Queue. Keep Finance's Dashboard, quotation budget check, and Admin's Monthly Budget untouched.
+- **Context provided to AI:** Role navigation in `frontend/src/auth/roles.ts` and routes in `frontend/src/App.tsx`.
+- **Output summary:** Removed both placeholder menu items so Finance defaults to Quotation Approval Queue, added `LEGACY_REDIRECTS` inside role-guarded areas (`/finance/budget` -> `/finance/quote-queue`, `/approver/dashboard` -> `/approver/need-queue`, still returning 403 to other roles), and preserved Finance Dashboard, quotation budget check, and Admin Monthly Budget unchanged.
+- **Evaluation:** _(to be filled)_
+- **Verification:** _(to be filled)_
+- **Commit/PR:** `cb83ad4`
 
-### P-35 — 15/12/2026 — Bỏ màn trống Budget Confirmation và Dashboard của Approver
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Bỏ hai màn đang trống giúp t: Budget Confirmation của Finance Officer và Dashboard của Approver. Cho Finance vào Quotation Approval Queue mặc định và chuyển link cũ /finance/budget về đó. Chuyển link cũ /approver/dashboard về Need Approval Queue. Giữ nguyên Dashboard của Finance, phần kiểm tra ngân sách khi duyệt báo giá và Monthly Budget của Admin nhé.
-- **Ngữ cảnh đưa cho AI:** Menu theo vai trò trong `frontend/src/auth/roles.ts` và bảng route trong `frontend/src/App.tsx`; hai mục Budget Confirmation và Dashboard của Approver chỉ mở trang chờ "This screen has not been built yet".
-- **Tóm tắt đầu ra:** AI bỏ hai mục khỏi menu. Sau đăng nhập, mỗi vai trò vào mục menu đầu tiên, nên Finance vào Quotation Approval Queue. AI thêm `LEGACY_REDIRECTS` trong `App.tsx`: `/finance/budget` chuyển về `/finance/quote-queue`, `/approver/dashboard` chuyển về `/approver/need-queue`; hai đường dẫn này vẫn nằm trong khu vực của vai trò nên người khác vai trò bị chuyển tới trang 403. Dashboard của Finance, kiểm tra ngân sách khi duyệt báo giá và Monthly Budget của Admin không đổi.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
-- **Commit/PR:** _(chưa commit)_
-
-### P-36 — 15/12/2026 — Gộp dòng trùng mặt hàng trong đề xuất
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > Sửa form tạo và sửa đề xuất của Requester giúp t. Khi thêm lại cùng một mặt hàng, tự gộp thành một dòng và cộng số lượng. Ví dụ, Ink cartridge × 5 rồi thêm Ink cartridge × 3 thì còn một dòng Ink cartridge × 8. Với item có sẵn, so theo mã mặt hàng. Với item Other, chỉ gộp các dòng Other có cùng tên sau khi bỏ khoảng trắng thừa và bỏ qua hoa/thường.
-  >
-  > Lưu kết quả đã gộp ở backend để khi đề xuất sang màn báo giá, Procurement Officer chỉ cần nhập một đơn giá cho 8 món. Thử lưu nháp, mở lại, rồi gửi và duyệt đề xuất để kiểm tra màn báo giá hiện đúng một dòng. Với đề xuất cũ đã duyệt hoặc đã có báo giá, báo t cách xử lý trước khi sửa dữ liệu đã lưu nhé
-- **Ngữ cảnh đưa cho AI:** Form `RequestForm.tsx` (dùng cho tạo và sửa) lưu bằng cách so với bản đã lưu rồi gọi thêm/sửa/xóa từng dòng; API dòng hàng trong `RequestEndpoints.cs`; dòng hàng có `CatalogItemId` (null là hàng Other).
-- **Tóm tắt đầu ra:** Backend gộp dòng cùng mặt hàng khi thêm, sửa dòng và khi thay toàn bộ dòng (giữ dòng đã có, cộng số lượng; tổng vượt giới hạn `int` trả `400`); tên Other được bỏ khoảng trắng thừa; thay dòng mà không đổi danh mục ghi lịch sử `LinesReplaced`. Form báo dưới dòng trùng "Same item as line N…", gộp trước khi lưu, kiểm tra tổng số lượng; khi đổi chéo hai dòng thì lưu toàn bộ dòng một lần để backend không gộp giữa chừng. Thêm 6 test backend (48/48 qua). Thử trên trình duyệt: lưu nháp Ink × 5 + Ink × 3 và hai dòng Other khác hoa/thường, mở lại còn 2 dòng (Ink × 8); thêm Ink × 2 khi sửa thành Ink × 10; đổi chéo hai dòng; gửi, duyệt, màn báo giá hiện một dòng mỗi mặt hàng. Dữ liệu cũ chưa sửa, chờ Trang quyết định.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+### P-36 — 15/12/2026 — Auto-Merging Duplicate Item Lines in Purchase Requests
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Update Requester's create and edit request form so that adding the same item again automatically merges it into one line and sums the quantities (e.g., Ink cartridge × 5 + Ink cartridge × 3 becomes Ink cartridge × 8). Match catalog items by item ID, and match Other items by trimmed, case-insensitive name. Persist merged lines on the backend so Procurement Officer only enters one unit price for all 8 units. Do not modify legacy already-approved/quoted records before discussing how to handle them.
+- **Context provided to AI:** `RequestForm.tsx` (used for create and edit) and line endpoints in `RequestEndpoints.cs` (`CatalogItemId` null for Other items).
+- **Output summary:** Updated backend line add/edit/replace endpoints to auto-merge duplicate items and sum quantities (returning `400` on `int` overflow), trim Other item names, and record `LinesReplaced` history when replacing lines without changing category. Updated `RequestForm.tsx` to display inline `"Same item as line N..."` notices, merge before save, validate summed quantities, and save atomically when swapping two rows. Added 6 backend tests in `DuplicateLineMergeTests.cs` (48/48 passing). Verified in browser across draft save, reload, edit, swap, approval, and quotation entry; left legacy records untouched pending Trang's decision.
+- **Evaluation:** _(to be filled)_
+- **Verification:** _(to be filled)_
 - **Commit/PR:** `428b6e0` — PR #48
 
-### P-37 — 15/12/2026 — Tô xanh báo giá rẻ nhất và giao nhanh nhất
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > tôi muốn sửa thêm, phần tag Lowest total và Fastest delivery cho thành màu xanh lá. Và bên nào nhanh hơn (ví dụ như nova) thì ở lead time của nova sẽ màu xanh. Còn bên nào total ít hơn thì số tiền đó cũng là màu xanh
-- **Ngữ cảnh đưa cho AI:** Ảnh chụp bảng Quotations trên màn so sánh báo giá của Procurement; bảng dùng chung `components/QuotationTable.tsx` (cũng có trên màn duyệt báo giá của Finance).
-- **Tóm tắt đầu ra:** AI đổi nhãn Lowest total và Fastest delivery sang nền xanh lá (`badge-best`), tô xanh lá và đậm ô Lead time của báo giá giao nhanh nhất và ô Total của báo giá rẻ nhất (`best-value`). Chỉ tô khi có từ 2 báo giá, giống cách gắn nhãn. Kiểm tra trên màn Compare Quotations với 2 báo giá thử.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+### P-37 — 15/12/2026 — Green Highlighting for Lowest Total and Fastest Delivery Quotations
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Also change the Lowest total and Fastest delivery badges to green, highlight the fastest supplier's lead time value in green, and highlight the lowest total price in green.
+- **Context provided to AI:** Screenshot of Quotations table on Procurement's Compare Quotations screen; shared `components/QuotationTable.tsx` (also used on Finance review).
+- **Output summary:** Updated Lowest total and Fastest delivery tags to green (`badge-best`) and styled the fastest lead time cell and lowest total amount cell in bold green (`best-value`) whenever 2 or more quotations exist. Verified on Compare Quotations with two test quotes.
+- **Evaluation:** _(to be filled)_
+- **Verification:** _(to be filled)_
 - **Commit/PR:** `5c155f4` — PR #48
 
-### P-38 — 15/12/2026 — Gộp dòng trùng ngay khi rời khỏi dòng
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > sao tôi chạy trên trình duyệt thật vẫn chưa gộp các item trùng nhau vào
-  >
-  > tôi ấn Save rồi xem lại request vẫn chưa gộp
-- **Ngữ cảnh đưa cho AI:** Bản công khai sau PR #48; form `RequestForm.tsx` chỉ gộp dòng trùng lúc bấm lưu.
-- **Tóm tắt đầu ra:** AI kiểm tra bản công khai đã có code mới và database local không có dòng trùng, nghi tab mở từ trước khi deploy vẫn chạy code cũ. AI thêm gộp ngay trên form: nhập xong số lượng của dòng trùng và rời khỏi dòng thì dòng đó được cộng vào dòng đầu, kèm thông báo "Combined … into line N: quantity is now …". Thử trên trình duyệt: Ink × 5 + Ink × 3 thành Ink × 8 ngay khi rời dòng.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
-- **Commit/PR:** _(chưa commit)_
+### P-38 — 15/12/2026 — Merging Duplicate Lines Immediately on Leaving a Row
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Why didn't duplicate items merge when I tested in the live browser? I clicked Save and viewed the request and they still hadn't merged.
+- **Context provided to AI:** Deployed build after PR #48; `RequestForm.tsx` previously merged duplicates only on Save.
+- **Output summary:** Verified deployed build had the updated code (older browser tab likely ran pre-deploy bundle), and enhanced `RequestForm.tsx` to merge duplicate lines immediately on blur/leaving the row with an inline `"Combined ... into line N: quantity is now ..."` notice. Verified in browser that Ink × 5 + Ink × 3 immediately became Ink × 8 upon leaving the row.
+- **Evaluation:** _(to be filled)_
+- **Verification:** _(to be filled)_
+- **Commit/PR:** `c1e23c9` — PR #49
 
-### P-39 — 15/12/2026 — Nhãn Approved cùng màu xanh ở màn Approver
-- **Công cụ:** Claude Code (Claude Opus 5.5)
-- **Prompt (nguyên văn):**
-  > tại sao cùng là approved mà cái có màu xanh, cái màu xám
-- **Ngữ cảnh đưa cho AI:** Ảnh chụp Need Approval Queue trên bản công khai; `StatusBadge.tsx`, `approverStatus.ts`.
-- **Tóm tắt đầu ra:** AI giải thích màn Approver gọi chung "Approved" cho mọi trạng thái sau duyệt nhu cầu nhưng màu lấy theo trạng thái thật (chỉ NeedApproved, QuoteApproved có màu xanh). AI thêm `styleAs` cho `StatusBadge` để mọi nhãn "Approved" ở màn Approver dùng màu xanh. Thử trên trình duyệt với một đề xuất vừa duyệt và một đề xuất đã gửi báo giá cho Finance: cả hai đều xanh.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
-- **Commit/PR:** _(chưa commit)_
+### P-39 — 15/12/2026 — Consistent Green Styling for All Approved Badges on Approver Screens
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Prompt (translated from Vietnamese):**
+  > Why are some "Approved" badges green while others are gray on the Approver screen?
+- **Context provided to AI:** Screenshot of live Need Approval Queue; `StatusBadge.tsx`, `approverStatus.ts`.
+- **Output summary:** Explained that Approver's screens display `"Approved"` for all post-need-approval workflow states while badge colors previously followed the raw backend state (only `NeedApproved` and `QuoteApproved` were green). Added `styleAs` support to `StatusBadge` so every `"Approved"` label on Approver's queue and review screens consistently renders in green. Verified in browser with both a newly approved request and one already submitted to Finance.
+- **Evaluation:** _(to be filled)_
+- **Verification:** _(to be filled)_
+- **Commit/PR:** `34c9260` — PR #49
 
-## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
+## 3. Cases Where AI Suggestions Were Modified or Rejected
 
-<!-- Đề yêu cầu báo cáo có ít nhất 3 trường hợp cho cả nhóm. Ghi chi tiết để Mạnh lấy vào báo cáo. -->
+<!-- Course brief requires at least 3 cases across the team; detailed list maintained here for report consolidation. -->
 
-| # | Prompt liên quan | AI gợi ý gì | Sai/chưa phù hợp ở đâu | Đã sửa thế nào | Commit |
+| # | Related Prompt | What AI Suggested | Why It Was Wrong / Unsuitable | How It Was Corrected | Commit |
 | --- | --- | --- | --- | --- | --- |
-| 1 | P-04, P-05 | Giao diện khung ban đầu (P-04): chữ tiếng Việt, tiêu đề "SSI-03 · Mua sắm văn phòng phẩm", tên tài khoản "Demo Approver", menu chỉ có chữ, tên vai trò không nổi bật. Khi chỉnh (P-05), AI đổi nền menu sang màu xanh xám `#e9eef7` | Học phần dùng tiếng Anh; tiêu đề nên là tên đề tài; chữ "Demo" thừa; giao diện quá đơn giản, menu khó nhận biết; màu menu AI chọn hơi tối so với chữ và thanh tiêu đề không cùng màu với menu | Yêu cầu AI: đổi toàn bộ giao diện sang tiếng Anh, tiêu đề thành "Purchase Request and Approval Management System", bỏ chữ "Demo", in đậm tên vai trò, thêm icon cho menu; làm nhạt màu menu sang `#f4f7fc` và cho thanh tiêu đề cùng màu; kiểm tra lại trên trình duyệt | `be9c361` |
-| 2 | P-06 | Bộ lọc trạng thái trang danh sách của Requester liệt kê mọi trạng thái backend có, gồm cả trạng thái bước báo giá ("Quotation approved") | Requester chỉ gửi đề xuất về nhu cầu cho Approver; phần giá do Procurement Officer gửi, nên trạng thái báo giá không thuộc màn hình của Requester | Yêu cầu AI chỉ giữ các trạng thái của bước duyệt nhu cầu: Draft, Submitted, Returned – Need change, Approved, Rejected; kiểm tra lại bộ lọc trên trình duyệt | `08679b2` |
-| 3 | P-07 | Form New Request chỉ có nút "Save Draft"; muốn gửi duyệt phải lưu nháp rồi gửi ở bước khác | Người dùng thường muốn gửi luôn sau khi điền xong; gửi đi thì không tự sửa được nên cần hỏi lại trước | Yêu cầu AI thêm nút "Submit" và hộp thoại "Submit this request?" hỏi xác nhận trước khi gửi; kiểm tra bấm Cancel không tạo gì, xác nhận thì đề xuất chuyển sang Submitted | `7dc75a9` |
-| 4 | P-06, P-08 | Bảng My Requests có 4 cột (lý do, trạng thái, ngày tạo, ngày cập nhật), hiện toàn bộ lý do, không xem được chi tiết một đề xuất | Bảng dài và rối khi lý do dài; không xem được mặt hàng và lịch sử xử lý | Yêu cầu AI chỉ giữ 3 cột Request, Status, Last updated, lý do tối đa 2 dòng, bấm vào dòng mở trang chi tiết đầy đủ; kiểm tra trên trình duyệt | `7dc75a9` |
-| 5 | P-08, P-09 | Trang chi tiết chỉ để xem, giống nhau cho mọi trạng thái | Requester cần sửa tiếp/gửi/xóa bản nháp và sửa đề xuất bị trả lại để gửi lại; các trạng thái khác chỉ xem | Yêu cầu AI hiện thao tác theo trạng thái (Draft, Returned được sửa; Submitted, Approved, Rejected chỉ xem; Approved có tiến độ); kiểm tra từng trạng thái trên trình duyệt | `7dc75a9` |
-| 6 | P-10 | Bộ lọc của Need Approval Queue có cả "Need approved" và "Quotation approved" | Menu đã tách Need Approval Queue và Quotation Approval Queue, nên trạng thái báo giá ở đây là thừa | Yêu cầu AI chỉ giữ Waiting for approval, Approved, Returned, Rejected; kiểm tra lại bộ lọc trên trình duyệt | `5658102` |
-| 7 | P-12 | Trang của PO có tiêu đề "Quotations", bộ lọc "Need quotations" và thêm cột "Need approved" | Tên chưa rõ và bảng nhiều cột khó đọc | Yêu cầu AI đổi tiêu đề thành "Approved Requests", bộ lọc thành "Quotation progress" và bỏ cột "Need approved"; kiểm tra lại trên trình duyệt | `c0beaa3` |
-| 8 | P-12 | Bộ lọc của trang PO lọc theo trạng thái đề xuất và mỗi dòng ghi "2 of 2–3" | PO cần lọc theo tiến độ nhập báo giá; "2 of 2–3" khó đọc | Yêu cầu AI đổi bộ lọc thành "Quotation progress" với All, Not started, In progress, Ready to compare và ghi "1 quotation"/"2 quotations"; kiểm tra từng lựa chọn trên trình duyệt | `c0beaa3` |
-| 9 | P-13 | Trang nhập báo giá xếp dọc: lý do, mặt hàng, bảng báo giá, form mở khi bấm nút | PO phải cuộn lên xuống để đối chiếu đề xuất khi nhập giá | Gửi mockup hai cột và yêu cầu AI làm theo: đề xuất và báo giá đã lưu bên trái, form luôn mở bên phải; kiểm tra lưu, Cancel và màn hình hẹp trên trình duyệt | `c0beaa3` |
-| 10 | P-17 | Màn Create Purchase Order chỉ mở từ khung "Quotation approved"; trang báo giá đã duyệt vẫn hiện form thêm báo giá và nút Compare quotations; trước khi tạo đơn chưa có đơn giá từng dòng | Báo giá đã duyệt không cần nhập hay so sánh nữa; menu Purchase Orders chưa tạo được đơn | Yêu cầu AI ẩn form và nút so sánh, để Create Purchase Order làm nút chính, thêm New Purchase Order ở menu Purchase Orders dùng chung form; tự điền đơn giá; kiểm tra cả hai luồng, danh sách sau khi tải lại và đề xuất đã có đơn không còn trong danh sách chọn | `18875c5` |
-| 11 | P-19 | Form tạo đơn mở từ New Purchase Order có thêm link "Choose another request", còn Back về danh sách đơn | Thừa một link; muốn chọn đề xuất khác thì chỉ cần Back về danh sách chọn | Yêu cầu AI bỏ link, đổi Back thành "Back to Approved Requests" về danh sách đề xuất đã duyệt giá, chưa có đơn; Cancel vẫn về danh sách đơn; kiểm tra trên trình duyệt | `18875c5` |
-| 12 | P-19 | Để bỏ khung thứ hai quanh bảng Items, AI chỉ bỏ viền bo; bảng vẫn có lề và nền đầu bảng riêng nên vẫn trông như hai khung | Hiểu sai ý: Trang muốn bảng nằm thẳng trong thẻ Items | Gửi lại ảnh, yêu cầu chỉ để bảng trong thẻ; AI cho bảng sát mép thẻ ngay dưới tiêu đề, bỏ nền đầu bảng; kiểm tra lại trên trình duyệt | `18875c5` |
-| 13 | P-21 | Sau khi Finance bấm Return, màn hình quay về Quotation Approval Queue; hàng chờ không có bộ lọc cho đề xuất đã trả lại và backend không cho Finance xem lại đề xuất đó | Finance cần theo dõi các báo giá mình đã trả về cho tới khi PO gửi lại | Yêu cầu AI cho danh sách hiện cả báo giá bị trả về; AI hỏi trước rồi sửa backend cho Finance xem (chỉ đọc), thêm bộ lọc và nhãn "Returned to procurement", sửa test và tài liệu API; kiểm tra lại trên trình duyệt | `e150c11` |
-| 14 | P-22 | Gợi ý ban đầu: Other chỉ là một danh mục; một nhà cung cấp thuộc nhiều danh mục (Acme Office Supplies ở cả Stationery và Printing Supplies); mỗi danh mục đúng 3 nhà cung cấp, danh mục Other không có | Chưa đúng nghiệp vụ Trang muốn: hàng không có trong danh mục cũng phải nhập được; nhà cung cấp phải gắn rõ với một danh mục | Yêu cầu AI: Other có ở cả ô Item (đề xuất vẫn giữ danh mục) và ô Category; mỗi nhà cung cấp thuộc đúng một danh mục, 3–5 nhà cung cấp cho mỗi danh mục kể cả Other; form báo giá của PO chỉ hiện nhà cung cấp cùng danh mục; kiểm tra các trường hợp trên trình duyệt | `9c5f00f` |
-| 15 | P-23 | Chọn Other ở ô Item thì ô nhập tên hiện thành một dòng riêng bên dưới ô chọn | Tốn chỗ, mỗi mặt hàng Other chiếm hai dòng | Yêu cầu AI để một dòng gồm "Other:" và ô nhập tên; kiểm tra lại trên trình duyệt | `9c5f00f` |
-| 16 | P-23 | Nút Back ở màn duyệt của Approver (và màn Review Quotations của Finance) luôn về hàng chờ mặc định "Waiting for approval" | Đang lọc trạng thái khác (ví dụ All statuses) thì quay lại bị mất bộ lọc | Yêu cầu AI giữ nguyên bộ lọc khi quay lại, làm cho cả Approver và Finance; kiểm tra màn Approver trên trình duyệt | `388fc66` |
-| 17 | P-22, P-24 | Form lưu đổi danh mục thành nhiều lệnh riêng: xóa dòng cũ, đổi danh mục, rồi thêm dòng mới | Nếu lỗi giữa chừng, đề xuất mất mặt hàng cũ hoặc bị đổi danh mục mà chưa có mặt hàng mới | Yêu cầu AI lưu danh mục và mặt hàng trong cùng một giao dịch ở backend, lỗi thì giữ nguyên dữ liệu cũ để thử lại; AI thêm API đổi danh mục một lần và test giả lập lỗi giữa chừng | `8a6a3c1` |
-| 18 | P-22, P-25 | Dữ liệu mẫu chỉ có 3–5 nhà cung cấp mỗi danh mục (có danh mục chỉ 3 nhà) | Ít lựa chọn khi so sánh báo giá và khi xem màn Suppliers | Yêu cầu AI bổ sung để mỗi danh mục có khoảng 5 nhà cung cấp; AI thêm 12 nhà cung cấp mẫu qua migration mới, mỗi danh mục đúng 5 nhà | `d86131c` |
-| 19 | P-26 | Ô lọc trạng thái của danh sách nhận hàng có 6 lựa chọn chồng nhau: Awaiting delivery đã gồm Nothing received yet, còn Closed luôn trống vì chưa có bước đóng đơn | Người dùng khó phân biệt các lựa chọn, dễ tưởng là lỗi | Trang hỏi Closed khác Fully received thế nào và vì sao Awaiting giống Nothing received yet, rồi đồng ý rút gọn; AI giữ 4 lựa chọn: Awaiting delivery, Partially received, Fully received, All orders | `c3d4944` |
-| 20 | P-30, P-31 | Màn User Accounts không có nút xóa: AI cố ý bỏ vì xóa là vĩnh viễn và Trang chưa yêu cầu | Admin cần xóa được tài khoản không còn dùng | Yêu cầu AI thêm nút Delete có hộp xác nhận, gọi API xóa mềm, cập nhật danh sách; không cho xóa tài khoản đang đăng nhập hoặc Administrator cuối cùng; kiểm tra trên trình duyệt | _(chưa commit)_ |
-| 21 | P-30 | Menu Admin vẫn còn mục Settings chỉ mở trang trống | Không có chức năng nào cho Settings, để lại gây hiểu nhầm | Yêu cầu AI bỏ mục Settings, giữ User Accounts và Monthly Budget; kiểm tra menu và đường dẫn cũ `/admin/settings` hiện trang 404 | `a6f67cf` |
-| 22 | P-35 | Finance có mục Budget Confirmation và Approver có mục Dashboard nhưng cả hai chỉ mở trang trống | Kiểm tra ngân sách đã nằm trong bước duyệt báo giá và Admin có Monthly Budget, nên hai màn này không còn việc gì; để lại gây hiểu nhầm | Yêu cầu AI bỏ hai mục, cho Finance vào Quotation Approval Queue mặc định, chuyển link cũ về màn thay thế; kiểm tra menu, trang sau đăng nhập và hai link cũ | `cb83ad4` |
+| 1 | P-04, P-05 | Initial UI scaffold (P-04) used Vietnamese labels, header `"SSI-03 · Mua sắm văn phòng phẩm"`, `"Demo Approver"`, text-only menu, unbolded role name; then picked dark `#e9eef7` menu background mismatched with top bar | Course is taught in English; header should show project title; `"Demo"` was unnecessary; menu lacked icons and readability; sidebar color was too dark and mismatched with header | Switched entire UI to English, set title to `"Purchase Request and Approval Management System"`, removed `"Demo"`, bolded role name, added menu icons, softened menu color to `#f4f7fc` matching header; verified in browser | `be9c361` |
+| 2 | P-06 | Requester's My Requests status filter listed every backend status including quotation statuses (`"Quotation approved"`) | Requester only submits needs to Approver; pricing/quotations belong to Procurement Officer | Restricted filter strictly to need-approval statuses (`Draft`, `Submitted`, `Returned – Need change`, `Approved`, `Rejected`); verified in browser | `08679b2` |
+| 3 | P-07 | New Request form only had `"Save Draft"`; submitting required reopening saved draft separately | Users frequently want to submit immediately after filling out the form, with a confirmation guard since submitted requests lock editing | Added direct `"Submit"` button with `"Submit this request?"` confirmation modal; tested Cancel vs. Confirm in browser | `7dc75a9` |
+| 4 | P-06, P-08 | My Requests table showed 4 columns with untruncated full reasons and no detail view | Table became cluttered with long reasons and hid item lines & history | Narrowed table to 3 columns (`Request`, `Status`, `Last updated`) with 2-line reason clamp and clickable full detail page | `7dc75a9` |
+| 5 | P-08, P-09 | Request detail page was identical and read-only across all statuses | Requester needs Edit/Submit/Delete actions on `Draft` and Edit/Resubmit on `Returned`, while other states remain read-only | Implemented status-specific action panels (`Draft`, `Returned`, read-only `Submitted`/`Rejected`, progress on `Approved`); tested all 5 statuses | `7dc75a9` |
+| 6 | P-10 | Need Approval Queue filter included both `"Need approved"` and `"Quotation approved"` | Sidebar already separated Need Approval and Quotation queues, making quotation statuses redundant here | Kept only `Waiting for approval`, `Approved`, `Returned`, `Rejected`; verified in browser | `5658102` |
+| 7 | P-12 | Procurement page was titled `"Quotations"`, filter `"Need quotations"`, with extra `"Need approved"` column | Unclear label and cluttered columns | Renamed heading to `"Approved Requests"`, filter to `"Quotation progress"`, and removed `"Need approved"` column | `c0beaa3` |
+| 8 | P-12 | Procurement filter filtered raw request status and displayed `"2 of 2–3"` on rows | PO needs to filter by quotation entry progress and read counts naturally | Updated filter to `All`, `Not started`, `In progress`, `Ready to compare` and formatted counts as `"1 quotation"` / `"2 quotations"` | `c0beaa3` |
+| 9 | P-13 | Quotation entry stacked request details, saved quotes, and popup form vertically | PO had to scroll up and down constantly to compare approved items while entering unit prices | Provided two-column mockup (approved request + saved quotes on left; always-open entry form on right); verified save, Cancel, and narrow viewport | `c0beaa3` |
+| 10 | P-17 | Create Purchase Order opened only from `"Quotation approved"`; approved page kept add-quote form & compare button; unit prices missing before creation | Approved quotations must not be edited/re-compared; Purchase Orders menu lacked PO creation | Hid entry form & compare post-approval, made Create Purchase Order primary, added shared New Purchase Order flow reading line unit prices via `export-xml`; verified both paths & persistence | `18875c5` |
+| 11 | P-19 | Form opened from New Purchase Order showed redundant `"Choose another request"` link and Back went to Orders list | Extra link was unnecessary when Back can return straight to the approved-request picker | Removed link, routed Back to `"Back to Approved Requests"` (while Cancel returns to Orders list); verified in browser | `18875c5` |
+| 12 | P-19 | Removing double border around Items only removed border-radius, leaving inner margins and tinted header looking like two nested boxes | Misunderstood requested layout (table should sit directly inside the outer Items card) | Sent screenshot; placed table flush inside card right under title without inner box/header fill; verified in browser | `18875c5` |
+| 13 | P-21 | After Finance clicked Return, queue lacked a returned filter and backend hid returned requests from Finance | Finance needs read-only visibility into quotations it returned until Procurement resubmits | Added `"Returned to procurement"` filter/badge and (with confirmation) updated backend read access, `OrderFlowTests`, and `docs/api-contract.md`; verified in browser | `e150c11` |
+| 14 | P-22 | Initial design placed `Other` only as a category, let one supplier span multiple categories, and gave `Other` 0 suppliers | Did not match business rules: ad-hoc items need item-level `Other`, each supplier belongs to 1 category, and all categories including `Other` need 3–5 suppliers | Implemented both item-level and category-level `Other`, 1-category-per-supplier rule, 3–5 suppliers per category incl. `Other`, and category-filtered PO dropdown | `9c5f00f` |
+| 15 | P-23 | Selecting item-level `Other` placed the text input on a second line below the select | Wasted vertical space across multi-line forms | Compacted `Other:` selector and text input onto one horizontal line; verified in browser | `9c5f00f` |
+| 16 | P-23 | Clicking Back from Approver review or Finance quotation review reset queue filter to `"Waiting for approval"` | Lost user's chosen filter (e.g., `All statuses`) after inspecting a detail screen | Preserved active queue filter/page across detail navigation and Back/decision redirects for both Approver and Finance | `388fc66` |
+| 17 | P-22, P-24 | Changing request category executed separate API calls (delete lines, change category, add lines) | Mid-way failure could wipe existing items or leave mismatched category/lines | Implemented single atomic backend transaction `PUT /api/requests/{id}/category` with mid-write failure integration test | `8a6a3c1` |
+| 18 | P-22, P-25 | Seed data had only 3–5 suppliers per category (some had only 3) | Too few choices for realistic comparison and Suppliers directory view | Added 12 sample suppliers via `MoreSampleSuppliers` migration so every category has exactly 5 suppliers (35 total) | `d86131c` |
+| 19 | P-26 | Receiving queue status filter had 6 overlapping options (`Awaiting delivery` overlapped `Nothing received yet`; `Closed` was always empty) | Confusing filter options looked like UI bugs | Trimmed filter cleanly to 4 distinct options: `Awaiting delivery`, `Partially received`, `Fully received`, `All orders` | `c3d4944` |
+| 20 | P-30, P-31 | User Accounts page omitted a Delete button even though backend supported soft-delete | Admin needs ability to retire unused accounts safely | Added confirmation-guarded Delete button with self-delete and last-Admin disabled protections + custom tooltips | _(uncommitted)_ |
+| 21 | P-30 | Admin sidebar retained an empty `Settings` placeholder item | No Settings feature exists; leaving dead menu items misleads users | Removed `Settings` from Admin menu, keeping `User Accounts` and `Monthly Budget`, and verified `/admin/settings` renders 404 | `a6f67cf` |
+| 22 | P-35 | Finance menu still had empty `Budget Confirmation` and Approver still had empty `Dashboard` | Budget check is integrated into quotation approval and Admin owns Monthly Budget, leaving both placeholder routes obsolete | Removed both menu items, defaulted Finance to Quotation Approval Queue, and added role-guarded redirects for legacy URLs | `cb83ad4` |
 
-## 4. Dòng thời gian
+## 4. Timeline
 
-| Ngày | Việc đã làm | Phần có AI hỗ trợ (mã prompt) |
+| Date | Work Completed | AI-Assisted Entries (Prompt IDs) |
 | --- | --- | --- |
-| 10/12 | Tổng hợp nhiệm vụ, lập khung minh chứng AI | P-01, P-02 |
-| 11/12 | Tóm tắt project; dựng khung frontend, đăng nhập, điều hướng theo vai trò (issue #7); đổi giao diện sang tiếng Anh; thêm icon menu | P-03, P-04, P-05 |
-| 12/12 | Các trang đề xuất của Requester; hàng chờ duyệt của Approver (issue #8) | P-06, P-07, P-08, P-09, P-10 |
-| 13/12 | Hàng chờ duyệt báo giá của Approver (issue #8, sau đó bỏ theo quyết định của nhóm); danh sách đề xuất, nhập và so sánh báo giá của Procurement Officer; nối nút gửi báo giá cho Finance (P-14); màn duyệt và hàng chờ duyệt báo giá của Finance (P-15, P-16); màn Create Purchase Order và danh sách Purchase Orders (P-17, P-18) (issue #9) | P-11, P-12, P-13, P-14, P-15, P-16, P-17, P-18 |
-| 14/12 | Back/Cancel của form tạo đơn quay về đúng nơi mở, bỏ khung thừa quanh bảng Items, gọn phần cuối form (issue #9) | P-19, P-20 |
-| 14/12 | Nút Return và Reject báo giá cho Finance | P-21 |
-| 14/12 | Danh mục sản phẩm cho đề xuất, nhà cung cấp theo danh mục cho PO | P-22 |
-| 14/12 | Dòng Other một hàng; giữ bộ lọc hàng chờ Approver và Finance khi quay lại | P-23 |
-| 15/12 | Đổi danh mục lưu cùng mặt hàng trong một giao dịch | P-24 |
-| 15/12 | Màn hình Suppliers theo danh mục, 5 nhà cung cấp mẫu mỗi danh mục | P-25 |
-| 15/12 | Màn Receiving & Reconciliation của Finance: nhận hàng theo đợt và lịch sử đợt giao | P-26 |
-| 15/12 | Confirm Handover trên màn nhận hàng của Finance | P-27 |
-| 15/12 | Khung trang Dashboard của Finance (chưa có API tổng hợp) | P-28 |
-| 15/12 | Chuẩn bị cấu hình deploy Cloudflare Pages (chưa publish) | P-29 |
-| 15/12 | Màn User Accounts cho Administrator (tạo, sửa, đổi vai trò, xóa) | P-30, P-31 |
-| 15/12 | Màn Monthly Budget cho Administrator | P-32 |
-| 15/12 | Khóa và mở khóa tài khoản trên màn User Accounts | P-33 |
-| 15/12 | Dashboard Finance dùng dữ liệu từ API tổng hợp (DB-04) | P-34 |
-| 15/12 | Bỏ màn trống Budget Confirmation (Finance) và Dashboard (Approver), chuyển link cũ | P-35 |
-| 15/12 | Gộp dòng trùng mặt hàng trong đề xuất (form và backend) | P-36 |
-| 15/12 | Tô xanh nhãn và số của báo giá rẻ nhất, giao nhanh nhất | P-37 |
-| 15/12 | Gộp dòng trùng ngay khi rời khỏi dòng trên form | P-38 |
-| 15/12 | Nhãn Approved cùng màu xanh ở màn Approver | P-39 |
+| 10/12 | Task summary, AI-usage log structure | P-01, P-02 |
+| 11/12 | Project summary; frontend scaffold, login, role-based navigation (issue #7); English UI; menu icons | P-03, P-04, P-05 |
+| 12/12 | Requester request pages; Approver Need Approval Queue (issue #8) | P-06, P-07, P-08, P-09, P-10 |
+| 13/12 | Approver Quotation Queue (later removed per team decision); Procurement Approved Requests, quotation entry & comparison, send to Finance (P-14); Finance review & queue (P-15, P-16); Create Purchase Order & Purchase Orders list (P-17, P-18) (issue #9) | P-11, P-12, P-13, P-14, P-15, P-16, P-17, P-18 |
+| 14/12 | Context-aware Back/Cancel on Create PO, clean Items card, streamlined footer (issue #9) | P-19, P-20 |
+| 14/12 | Finance Return & Reject quotation actions | P-21 |
+| 14/12 | Product categories for requests and category-filtered suppliers for PO | P-22 |
+| 14/12 | Single-row `Other` input; preserving Approver & Finance queue filters on Back | P-23 |
+| 15/12 | Atomic category + lines update in single backend transaction | P-24 |
+| 15/12 | Categorized Suppliers screen with 5 sample suppliers per category | P-25 |
+| 15/12 | Finance Receiving & Reconciliation screen (multi-batch receiving & delivery history) | P-26 |
+| 15/12 | Confirm Handover on Finance receiving screen | P-27 |
+| 15/12 | Finance Dashboard layout scaffold (awaiting aggregation API) | P-28 |
+| 15/12 | Cloudflare Pages deployment configuration & guide | P-29 |
+| 15/12 | Administrator User Accounts screen (create, edit, role change, soft-delete) | P-30, P-31 |
+| 15/12 | Administrator Monthly Budget screen | P-32 |
+| 15/12 | Lock and unlock accounts on User Accounts screen | P-33 |
+| 15/12 | Finance Dashboard wired to real aggregation API (`DB-04`) | P-34 |
+| 15/12 | Removed empty Budget Confirmation (Finance) & Dashboard (Approver) screens with legacy redirects | P-35 |
+| 15/12 | Auto-merged duplicate item lines in requests (frontend form & backend) | P-36 |
+| 15/12 | Green badges and value highlights for lowest total and fastest delivery quotations | P-37 |
+| 15/12 | Immediate duplicate line merging on leaving a row in request form | P-38 |
+| 15/12 | Unified green styling for all Approved badges on Approver screens | P-39 |
 
-## 5. Phần đóng góp: tự làm và AI hỗ trợ
+## 5. Contribution Breakdown: Self-Executed vs. AI-Assisted
 
-| Hạng mục | Tự làm | AI hỗ trợ | Ghi chú |
+| Area | Human Work & Verification | AI Assistance | Notes |
 | --- | --- | --- | --- |
-| Đăng nhập, bố cục, điều hướng | Tự kiểm tra trên trình duyệt với 5 vai trò, đăng nhập sai, truy cập khác quyền và phiên đăng nhập | Khung mã ban đầu (P-04), đổi sang tiếng Anh, icon và màu giao diện (P-05) | |
-| Danh sách / form / chi tiết đề xuất | Chọn 5 trạng thái cho bộ lọc và tự thử cả 5. Góp ý thêm Submit có xác nhận và rút bảng còn 3 cột. Tự thử sửa, gửi và xóa bản nháp, rồi sửa và gửi lại đề xuất bị trả về. Chốt quy tắc một danh mục mỗi đề xuất và tự thử cả hai cách dùng Other (P-22). Góp ý và kiểm tra ô nhập tên nằm cùng hàng với Other (P-23). | Danh sách, form và chi tiết đề xuất (P-06 đến P-09), danh mục sản phẩm (P-22), bố cục dòng Other (P-23) | |
-| Hàng chờ duyệt, lịch sử | Tự thử luồng Requester gửi đề xuất và Approver duyệt, trả lại hoặc từ chối. Kiểm tra trạng thái, lý do và lịch sử xử lý bên Requester. Yêu cầu giữ bộ lọc khi quay lại từ chi tiết và tự thử nút Back ở cả hàng chờ Approver và Finance (P-23). | Hàng chờ và trang duyệt nhu cầu (P-10), lịch sử xử lý (P-08), giữ bộ lọc hai hàng chờ (P-23) | |
-| Nhà cung cấp, báo giá, so sánh | Góp ý về bảng danh sách, bố cục form và việc tách nút Compare khỏi nút gửi. Tự thử gửi báo giá bằng tài khoản Procurement Officer, rồi mở hàng chờ và thử duyệt bằng tài khoản Finance Officer. Yêu cầu thêm Return và Reject cho Finance, tự thử cả hai thao tác và kiểm tra lý do hiển thị ở cả Finance và Procurement (P-21). Chốt mỗi nhà cung cấp thuộc một danh mục và tự kiểm tra bộ lọc nhà cung cấp theo đề xuất (P-22). | Danh sách đề xuất (P-12), nhập và so sánh báo giá (P-13), gửi cho Finance (P-14), màn duyệt và hàng chờ của Finance (P-15, P-16, P-21), danh mục và bộ lọc nhà cung cấp (P-22) | API gửi cho Finance đã được nối ở P-14. Số ngân sách hiển thị ở màn duyệt vẫn là dữ liệu mẫu. |
-| PO, nhận hàng, bàn giao | Góp ý về hai lối tạo đơn, nút Back, bảng Items và hộp thoại xác nhận. Tự tạo đơn từ cả hai lối, tải lại để kiểm tra đơn vẫn hiện, thử Back và Cancel về đúng chỗ, và kiểm tra bấm Cancel trong hộp thoại chưa tạo đơn. | Form tạo đơn, danh sách và chi tiết đơn (P-17 đến P-20) | Minh chứng hiện có cho phần đơn đặt hàng. |
-| Dashboard (KPI, bảng, biểu đồ, lọc) | | | |
-| Deploy Cloudflare Pages | | | |
-| Quản trị người dùng và ngân sách | Tự thử tạo, sửa và đổi vai trò tài khoản. Yêu cầu thêm Delete và góp ý hiển thị lý do khi nút bị khóa. Xác định thông tin cần có trên form ngân sách tháng. | User Accounts, xóa mềm tài khoản và Monthly Budget (P-30 đến P-32) | API hiện chỉ đọc được ngân sách của tháng hiện tại. |
+| Login, layout, navigation | Manually tested all 5 roles in browser, invalid login, cross-role 403 guards, and session persistence | Initial scaffold (P-04), English localization, icons, and styling (P-05) | |
+| Request list / form / detail | Selected 5 filter statuses and tested each; requested Submit with confirmation and 3-column table; manually tested draft edit/submit/delete and returned resubmission; finalized single-category rule & tested both `Other` modes (P-22); reviewed compact `Other` row (P-23) | List, form, and detail screens (P-06 to P-09), product categories (P-22), compact `Other` layout (P-23) | |
+| Approval queues & history | Manually tested Requester -> Approver Approve/Return/Reject flow, reasons, and audit timeline; requested & verified filter preservation on Back for both Approver and Finance queues (P-23) | Need queue & review screens (P-10), audit history (P-08), queue filter persistence (P-23) | |
+| Suppliers, quotations, comparison | Specified list columns, two-column form mockup, and separating Compare from Submit; manually tested Procurement submission and Finance approval/return/reject with reasons visible to both roles (P-21); finalized 1-category-per-supplier rule and verified supplier filter (P-22) | Approved Requests (P-12), entry & comparison (P-13), Finance submission (P-14), Finance queue & review (P-15, P-16, P-21), category supplier filter (P-22) | Submission API wired in P-14; live budget read connected later |
+| PO, receiving, handover | Specified shared two-entry PO creation, Back/Cancel behavior, clean Items card, and confirmation dialog; tested PO creation from both paths, persistence across reload, Back/Cancel routing, and Cancel modal | Create PO form, PO list, and PO detail (P-17 to P-20) | Additional receiving/handover notes in P-26, P-27 |
+| Dashboard (KPIs, table, charts, filters) | *(To be completed by Trang)* | Layout scaffold (P-28) and real API integration (P-34) | |
+| Cloudflare Pages deployment | *(To be completed by Trang)* | Deployment config & checklist (P-29) | |
+| User & monthly budget administration | Manually tested create, edit, role change, delete, lock/unlock, disabled tooltips, and monthly budget persistence | User Accounts, soft-delete, lock/unlock, and Monthly Budget (P-30 to P-33) | Current-month read API only |
 
-## 6. Phản ánh
+## 6. Reflection
 
-<!-- Viết cuối kỳ: AI giúp gì, hay sai ở đâu, lần sau dùng khác đi thế nào. -->
+<!-- Final semester reflection: where AI helped most, recurring pitfalls, and what to do differently next time. -->

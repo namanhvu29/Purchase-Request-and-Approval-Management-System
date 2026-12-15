@@ -1,13 +1,13 @@
-# Phản ánh & Rút kinh nghiệm khi sử dụng AI (Reflection)
+# Reflection & Lessons Learned on Using AI
 
-*(Hoàn thiện chi tiết vào ngày 19/12/2026 sau khi kết thúc toàn bộ kiểm thử E2E.)*
+*(To be expanded with final summary notes on 19/12/2026 after all end-to-end verification and defense preparation conclude.)*
 
-## 1. AI đã giúp tăng tốc ở điểm nào?
-- *(Ghi nhận cụ thể theo từng giai đoạn: dựng khung tài liệu, tạo mẫu test, rà soát lỗ hổng bảo mật...)*
+## 1. Where AI Accelerated Development
+- *(Documented per phase: scaffolding project checklists, API contracts, React/TypeScript screens, XSD 1.0 schema and xUnit test templates, deployment checklists, and spotting potential security defects early.)*
 
-## 2. Rủi ro và sai sót thường gặp của AI trong dự án này
-- Dễ tự suy diễn các quy tắc `[Chưa chốt]` thành quy tắc cứng (ví dụ: thêm nhiều phòng ban, tự thêm bước thanh toán/tồn kho, hoặc dùng `0` cho giá trị chưa có báo giá).
-- Đôi khi gợi ý chuẩn không tương thích trực tiếp với thư viện chuẩn của `.NET 10` (như XSD 1.1) hoặc bỏ qua chi tiết reverse proxy / CORS header.
+## 2. Common AI Risks and Mistakes Observed in This Project
+- Tendency to assume undecided rules (`[Undecided]`) as fixed requirements (for example, introducing multi-department workflows, payment or warehouse inventory steps, or coercing unquoted monetary values to `0` instead of `null`).
+- Occasionally suggesting specifications incompatible with standard `.NET 10` libraries (such as XSD 1.1 `<xs:assert>`) or overlooking reverse proxy, CORS headers, enum string serialization, or Windows/PowerShell platform quirks.
 
-## 3. Quy tắc kiểm soát chất lượng của nhóm
-- Mọi kết quả AI đưa ra đều phải qua kiểm chứng thực tế (`dotnet test`, `curl`, kiểm tra trình duyệt, tính tay đối chiếu báo cáo) và peer review qua Pull Request.
+## 3. Team Quality Control Rules
+- Every AI-assisted artifact must pass concrete verification (`dotnet build`, `dotnet test`, `curl`/PowerShell checks, live browser testing, and manual numerical reconciliation against the Finance Dashboard) and peer review through Pull Requests before merging.
