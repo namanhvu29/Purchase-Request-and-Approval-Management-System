@@ -6,7 +6,8 @@
 
 | Công cụ | Model | Mục đích | Thời gian dùng |
 | --- | --- | --- | --- |
-| Claude Code (ứng dụng desktop) | Claude Opus 5.5 | Tổng hợp nhiệm vụ, lập kế hoạch ghi minh chứng | Từ 10/12/2026 |
+| Claude Code (ứng dụng desktop) | Claude Opus 5.5 | Dựng giao diện React + TypeScript, nối API, chỉnh theo góp ý và hỗ trợ kiểm thử | Từ 10/12/2026 |
+| Codex (ứng dụng desktop) | Model chưa ghi nhận | Rà mã, chạy build và test, kiểm tra bản deploy và cập nhật nhật ký | Trong giai đoạn frontend và tích hợp |
 
 ## 2. Nhật ký prompt
 
@@ -355,8 +356,8 @@ Mẫu cho mỗi mục:
   > làm cho tôi màn hình supplliers gồm các nhà cung cấp theo danh mục, trước tiên chỉ để xem. Làm cho tôi mỗi danh mục tầm 5 nhà cung cấp
 - **Ngữ cảnh đưa cho AI:** Ảnh chụp màn Suppliers của Procurement Officer đang là trang chờ ("This screen has not been built yet."); dữ liệu mẫu từ P-22 có 3–5 nhà cung cấp mỗi danh mục.
 - **Tóm tắt đầu ra:** AI làm màn Suppliers chỉ xem: mỗi danh mục một bảng (Code, Name, Contact email) theo thứ tự danh mục, có bộ lọc danh mục và ô tìm theo tên, mã hoặc email (lưu trên URL). AI thêm 12 nhà cung cấp mẫu (tên giả, email đuôi `.example`) qua migration `MoreSampleSuppliers` để mỗi danh mục có đúng 5 nhà, và sửa test cho khớp.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+- **Đánh giá:** Tôi chọn cách nhóm nhà cung cấp theo danh mục để PO dễ tra cứu trước khi nhập báo giá. Lượt này ưu tiên chức năng xem và tìm kiếm.
+- **Kiểm chứng:** Tôi nhờ Claude triển khai danh sách theo danh mục. Git ghi nhận màn Suppliers và dữ liệu mẫu trong PR #37. Tôi tự thử bộ lọc danh mục trên trang Suppliers và thấy danh sách hiển thị đúng nhà cung cấp của danh mục đã chọn.
 - **Commit/PR:** `d86131c`
 
 ### P-26 — 15/12/2026 — Màn Receiving & Reconciliation của Finance (nhận hàng)
@@ -365,9 +366,9 @@ Mẫu cho mỗi mục:
   > Làm giúp t màn Receiving & Reconciliation cho Finance Officer. Khi mở một đơn hàng, cho FO xem số lượng đã đặt, đã nhận và còn thiếu của từng mặt hàng, ghi nhận số lượng giao đợt này qua API, rồi xem lại lịch sử các đợt giao. Lượt này chỉ làm phần nhận hàng nhé.
 - **Ngữ cảnh đưa cho AI:** Mục menu Receiving & Reconciliation của Finance đang là trang chờ; backend đã có `GET /api/requests/{id}/order` (số đã nhận, còn thiếu, các đợt giao) và `POST /api/requests/{id}/order/receipts`.
 - **Tóm tắt đầu ra:** AI làm danh sách đơn hàng (lọc theo trạng thái, mặc định đơn còn chờ giao; cột đã nhận trên tổng, đợt giao gần nhất) và màn nhận hàng của một đơn: bảng Ordered/Received/Missing, ô nhập số lượng đợt này (kiểm tra số nguyên, không vượt số còn thiếu), nút điền đủ số còn thiếu, hộp xác nhận trước khi ghi, và lịch sử các đợt giao (mới nhất trước). Đơn bị cập nhật song song thì báo lỗi, tải lại số liệu và giữ ô đã nhập. Không đổi backend; chưa làm ký bàn giao, chuyển chứng từ, đóng đơn.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
-- **Commit/PR:** `c3d4944`
+- **Đánh giá:** Tôi muốn Finance nhìn được số đã đặt, đã nhận và còn thiếu trên cùng một màn. Lịch sử theo từng đợt giúp đối chiếu số lượng đã nhận.
+- **Kiểm chứng:** Tôi mở chi tiết đơn trên trình duyệt và thấy đơn đã nhận đủ 4/4 qua hai đợt, cả hai dòng hàng đều có Missing = 0.
+- **Commit/PR:** `c3d4944` — PR #39
 
 ### P-27 — 15/12/2026 — Confirm Handover trên màn nhận hàng
 - **Công cụ:** Claude Code (Claude Opus 5.5)
@@ -375,9 +376,9 @@ Mẫu cho mỗi mục:
   > Làm giúp t phần Confirm Handover cho Finance Officer trên trang chi tiết nhận hàng. Chỉ cho xác nhận bàn giao khi đã nhận đủ tất cả mặt hàng. Khi bấm, mở hộp thoại xác nhận rồi lưu qua API. Sau khi lưu thành công, hiển thị người xác nhận và thời điểm bàn giao. Lượt này chỉ làm phần bàn giao nhé.
 - **Ngữ cảnh đưa cho AI:** Màn nhận hàng từ P-26; backend đã có `POST /api/requests/{id}/order/handover` (chỉ khi `Received`, mỗi đơn một lần, ghi chú không bắt buộc, tối đa 1000 ký tự).
 - **Tóm tắt đầu ra:** AI thêm khung Handover trên trang nhận hàng: nút Confirm Handover chỉ bấm được khi đã nhận đủ (chưa đủ thì nút mờ và ghi còn thiếu bao nhiêu), hộp xác nhận có ô ghi chú không bắt buộc, sau khi lưu hiện người xác nhận, thời điểm và ghi chú. Nếu người khác đã xác nhận trước thì báo lỗi và tải lại, không ghi đè. Không đổi backend; chưa làm chuyển chứng từ và đóng đơn.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
-- **Commit/PR:** `c3d4944`
+- **Đánh giá:** Tôi yêu cầu chỉ xác nhận bàn giao sau khi đã nhận đủ hàng và lưu người xác nhận cùng thời điểm để tra cứu.
+- **Kiểm chứng:** Tôi tự xác nhận bàn giao trên trang chi tiết đơn. Sau khi tải lại trang, tôi vẫn thấy thông tin bàn giao đã lưu.
+- **Commit/PR:** `c3d4944` — PR #39
 
 ### P-28 — 15/12/2026 — Khung trang Dashboard của Finance
 - **Công cụ:** Claude Code (Claude Opus 5.5)
@@ -385,9 +386,9 @@ Mẫu cho mỗi mục:
   > Làm giúp t trang Dashboard trong menu Finance Officer. Lượt này chỉ dựng bố cục cho bộ lọc thời gian, các thẻ KPI, bảng tổng hợp và khu vực cho hai biểu đồ. Kiểm tra xem API dashboard đã có chưa và báo t API trả được những dữ liệu nào. Chưa cần làm chi tiết biểu đồ hay deploy nhé.
 - **Ngữ cảnh đưa cho AI:** Mục menu Dashboard của Finance đang là trang chờ; issue #10 (FE-04) và #15 (DB-04 — API tổng hợp của Kiên).
 - **Tóm tắt đầu ra:** AI kiểm tra backend trên `main`, các nhánh trên GitHub và tài liệu: chưa có API dashboard/tổng hợp nào, việc này thuộc DB-04 (issue #15, hạn 16–17/12). AI dựng bố cục: bộ lọc thời gian (This month, Last 30 days, This quarter, This year, Custom range; lưu trên URL, báo lỗi khi ngày bắt đầu sau ngày kết thúc), 4 thẻ KPI, hai khung biểu đồ và bảng tổng hợp theo danh mục. Mọi số liệu hiện "—" kèm thông báo chưa có API, không dùng số giả.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
-- **Commit/PR:** `c3d4944`
+- **Đánh giá:** Tôi chọn giữ bố cục khi mở rộng vì bốn KPI nằm cùng hàng, hai biểu đồ dễ xem cạnh nhau và bảng theo danh mục đọc rõ.
+- **Kiểm chứng:** Tôi mở Dashboard ở kích thước rộng và xem lại bốn thẻ KPI, hai khung biểu đồ và bảng tổng hợp. Ở lượt dựng khung, dữ liệu tổng hợp vẫn đang chờ API.
+- **Commit/PR:** `c3d4944` — PR #39
 
 ### P-29 — 15/12/2026 — Chuẩn bị cấu hình deploy Cloudflare Pages
 - **Công cụ:** Claude Code (Claude Opus 5.5)
@@ -395,9 +396,9 @@ Mẫu cho mỗi mục:
   > Tạm để Dashboard chờ API của Kiên. Giờ kiểm tra giúp t cấu hình deploy frontend lên Cloudflare Pages. Chỉ t cần điền gì ở phần build, URL API Railway và kiểm tra mở trực tiếp các đường dẫn như /finance/receipts. Lượt này chuẩn bị cấu hình thôi, chưa publish nhé.
 - **Ngữ cảnh đưa cho AI:** `frontend/` (Vite, `VITE_API_BASE_URL` trong `src/api/client.ts`, `.env.example`), CORS trong `backend/PurchaseRequests.Api/Program.cs`, `docs/railway-deploy-checklist.md`.
 - **Tóm tắt đầu ra:** AI kiểm tra: frontend đã đọc URL API từ `VITE_API_BASE_URL` (ghép vào lúc build), backend chỉ nhận đúng origin khai báo trong `Cors__AllowedOrigins__*` (thử preflight từ một origin `.pages.dev` thì không có header cho phép). AI thêm `frontend/.node-version` (Node 22), viết `docs/cloudflare-pages-deploy.md` (build settings, biến môi trường, CORS, deep link, các bước kiểm tra và lỗi thường gặp), cập nhật README frontend. Kiểm tra bản build với URL Railway mẫu: URL có trong bundle; mở trực tiếp `/finance/receipts`, trang nhận hàng của một đơn, `/procurement/suppliers` đều trả app, đường dẫn lạ hiện trang 404 của app. Chưa publish.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
-- **Commit/PR:** `7aac571`
+- **Đánh giá:** Tôi chuẩn bị cấu hình deploy trước để có thể nối Railway khi API sẵn sàng.
+- **Kiểm chứng:** Claude báo đã thử build với URL Railway mẫu và thử mở trực tiếp các đường dẫn trên bản chạy local. Kết nối thật trên Pages được kiểm chứng ở P-34.
+- **Commit/PR:** `7aac571` — PR #39
 
 ### P-30 — 15/12/2026 — Màn User Accounts cho Administrator
 - **Công cụ:** Claude Code (Claude Opus 5.5)
@@ -447,8 +448,8 @@ Mẫu cho mỗi mục:
   > kiên sửa rồi đó
 - **Ngữ cảnh đưa cho AI:** Khung Dashboard ở P-28. Trước đó Trang đã nhờ AI kiểm tra API của Kiên ba lần (nhánh `feat/issue-14-db-03`, `feat/issue-15-db-04`); các lần đó API chưa map hoặc làm hỏng API đang dùng. Commit mới `8a74f32` của Kiên map `GET /api/dashboard/fo/summary`, bật lại API đơn hàng và giới hạn quyền Finance.
 - **Tóm tắt đầu ra:** AI nối Dashboard với `/api/dashboard/fo/summary` theo khoảng ngày của bộ lọc: 4 thẻ KPI (số đề xuất kèm số chưa có báo giá, giá trị đặt hàng gồm thuế và phí, đơn còn chờ giao kèm số hàng thiếu, đơn đã nhận đủ), biểu đồ cột giá trị đặt hàng theo ngày (gộp theo tháng khi khoảng dài hơn 62 ngày), biểu đồ thanh số đề xuất theo trạng thái, bảng theo danh mục với dòng tổng khớp KPI. Khoảng ngày sai không gọi API; đổi khoảng liên tục thì hủy phản hồi cũ. AI báo backend của Kiên giờ bắt buộc có PostgreSQL nên không chạy được trên máy (33/38 test lỗi) và Dashboard đọc database riêng, không phải dữ liệu app đang ghi; AI kiểm tra giao diện bằng server giả trả JSON đúng cấu trúc mẫu. Lần kiểm tra sau (commit `50bdd20`): Dashboard của Kiên đã đọc `RequestDbContext`, nhánh đã gồm `main`, 42/42 test qua; AI chạy backend của Kiên với SQLite, tạo đề xuất, báo giá, đơn và phiếu nhận qua API của app, lùi một đơn sang tháng 11, rồi đối chiếu Dashboard với các khoảng This month, Last 30 days, tháng 11, tháng 10 (trống) và This year.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+- **Đánh giá:** Tôi giữ bố cục đã duyệt và dùng API tổng hợp của Kiên để các chỉ số, biểu đồ và bảng cùng lấy dữ liệu theo khoảng ngày.
+- **Kiểm chứng:** Tôi đăng nhập bằng Finance Officer trên Cloudflare Pages, mở Dashboard và chụp tab Network. Ảnh cho thấy GET /api/dashboard/fo/summary gọi domain Railway và trả 200 OK cho khoảng 01–15/12/2026. Claude báo đã thử nhiều khoảng ngày trên local. Tôi cũng tự đổi khoảng ngày trên bản Pages và thấy số liệu Dashboard cập nhật đúng theo khoảng đã chọn.
 - **Commit/PR:** PR #39 (nhánh `feat/issue-10-receiving-dashboard`)
 
 ### P-35 — 15/12/2026 — Bỏ màn trống Budget Confirmation và Dashboard của Approver
@@ -457,9 +458,9 @@ Mẫu cho mỗi mục:
   > Bỏ hai màn đang trống giúp t: Budget Confirmation của Finance Officer và Dashboard của Approver. Cho Finance vào Quotation Approval Queue mặc định và chuyển link cũ /finance/budget về đó. Chuyển link cũ /approver/dashboard về Need Approval Queue. Giữ nguyên Dashboard của Finance, phần kiểm tra ngân sách khi duyệt báo giá và Monthly Budget của Admin nhé.
 - **Ngữ cảnh đưa cho AI:** Menu theo vai trò trong `frontend/src/auth/roles.ts` và bảng route trong `frontend/src/App.tsx`; hai mục Budget Confirmation và Dashboard của Approver chỉ mở trang chờ "This screen has not been built yet".
 - **Tóm tắt đầu ra:** AI bỏ hai mục khỏi menu. Sau đăng nhập, mỗi vai trò vào mục menu đầu tiên, nên Finance vào Quotation Approval Queue. AI thêm `LEGACY_REDIRECTS` trong `App.tsx`: `/finance/budget` chuyển về `/finance/quote-queue`, `/approver/dashboard` chuyển về `/approver/need-queue`; hai đường dẫn này vẫn nằm trong khu vực của vai trò nên người khác vai trò bị chuyển tới trang 403. Dashboard của Finance, kiểm tra ngân sách khi duyệt báo giá và Monthly Budget của Admin không đổi.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
-- **Commit/PR:** _(chưa commit)_
+- **Đánh giá:** Tôi yêu cầu bỏ hai màn giữ chỗ để Finance vào hàng chờ duyệt báo giá và Approver vào hàng chờ duyệt nhu cầu.
+- **Kiểm chứng:** Codex đối chiếu commit đã merge. Ảnh Network ở P-34 cũng cho thấy menu Finance bắt đầu bằng Quotation Approval Queue. Tôi tự mở hai đường dẫn cũ trên bản công khai. /finance/budget chuyển về Quotation Approval Queue và /approver/dashboard chuyển về Need Approval Queue.
+- **Commit/PR:** cb83ad4 — PR #45
 
 ### P-36 — 15/12/2026 — Gộp dòng trùng mặt hàng trong đề xuất
 - **Công cụ:** Claude Code (Claude Opus 5.5)
@@ -469,8 +470,8 @@ Mẫu cho mỗi mục:
   > Lưu kết quả đã gộp ở backend để khi đề xuất sang màn báo giá, Procurement Officer chỉ cần nhập một đơn giá cho 8 món. Thử lưu nháp, mở lại, rồi gửi và duyệt đề xuất để kiểm tra màn báo giá hiện đúng một dòng. Với đề xuất cũ đã duyệt hoặc đã có báo giá, báo t cách xử lý trước khi sửa dữ liệu đã lưu nhé
 - **Ngữ cảnh đưa cho AI:** Form `RequestForm.tsx` (dùng cho tạo và sửa) lưu bằng cách so với bản đã lưu rồi gọi thêm/sửa/xóa từng dòng; API dòng hàng trong `RequestEndpoints.cs`; dòng hàng có `CatalogItemId` (null là hàng Other).
 - **Tóm tắt đầu ra:** Backend gộp dòng cùng mặt hàng khi thêm, sửa dòng và khi thay toàn bộ dòng (giữ dòng đã có, cộng số lượng; tổng vượt giới hạn `int` trả `400`); tên Other được bỏ khoảng trắng thừa; thay dòng mà không đổi danh mục ghi lịch sử `LinesReplaced`. Form báo dưới dòng trùng "Same item as line N…", gộp trước khi lưu, kiểm tra tổng số lượng; khi đổi chéo hai dòng thì lưu toàn bộ dòng một lần để backend không gộp giữa chừng. Thêm 6 test backend (48/48 qua). Thử trên trình duyệt: lưu nháp Ink × 5 + Ink × 3 và hai dòng Other khác hoa/thường, mở lại còn 2 dòng (Ink × 8); thêm Ink × 2 khi sửa thành Ink × 10; đổi chéo hai dòng; gửi, duyệt, màn báo giá hiện một dòng mỗi mặt hàng. Dữ liệu cũ chưa sửa, chờ Trang quyết định.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+- **Đánh giá:** Tôi yêu cầu cộng số lượng các dòng trùng để Procurement Officer chỉ cần nhập một đơn giá cho mỗi mặt hàng.
+- **Kiểm chứng:** Codex chạy build frontend và 6/6 test gộp dòng backend thành công, gồm cả ca dữ liệu sau khi duyệt sang màn báo giá. Tôi đã thử trên bản công khai và báo lại khi còn thấy dòng trùng. Lượt chỉnh phản hồi ngay trên form được ghi ở P-38.
 - **Commit/PR:** `428b6e0` — PR #48
 
 ### P-37 — 15/12/2026 — Tô xanh báo giá rẻ nhất và giao nhanh nhất
@@ -479,8 +480,8 @@ Mẫu cho mỗi mục:
   > tôi muốn sửa thêm, phần tag Lowest total và Fastest delivery cho thành màu xanh lá. Và bên nào nhanh hơn (ví dụ như nova) thì ở lead time của nova sẽ màu xanh. Còn bên nào total ít hơn thì số tiền đó cũng là màu xanh
 - **Ngữ cảnh đưa cho AI:** Ảnh chụp bảng Quotations trên màn so sánh báo giá của Procurement; bảng dùng chung `components/QuotationTable.tsx` (cũng có trên màn duyệt báo giá của Finance).
 - **Tóm tắt đầu ra:** AI đổi nhãn Lowest total và Fastest delivery sang nền xanh lá (`badge-best`), tô xanh lá và đậm ô Lead time của báo giá giao nhanh nhất và ô Total của báo giá rẻ nhất (`best-value`). Chỉ tô khi có từ 2 báo giá, giống cách gắn nhãn. Kiểm tra trên màn Compare Quotations với 2 báo giá thử.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+- **Đánh giá:** Tôi muốn làm nổi bật trực tiếp tổng thấp nhất và thời gian giao nhanh nhất để PO dễ đọc bảng so sánh.
+- **Kiểm chứng:** Claude báo đã thử bảng so sánh với hai báo giá. Tôi tự xem bảng so sánh trên bản deploy và xác nhận màu xanh làm nổi bật đúng thời gian giao nhanh nhất và tổng tiền thấp nhất.
 - **Commit/PR:** `5c155f4` — PR #48
 
 ### P-38 — 15/12/2026 — Gộp dòng trùng ngay khi rời khỏi dòng
@@ -491,9 +492,9 @@ Mẫu cho mỗi mục:
   > tôi ấn Save rồi xem lại request vẫn chưa gộp
 - **Ngữ cảnh đưa cho AI:** Bản công khai sau PR #48; form `RequestForm.tsx` chỉ gộp dòng trùng lúc bấm lưu.
 - **Tóm tắt đầu ra:** AI kiểm tra bản công khai đã có code mới và database local không có dòng trùng, nghi tab mở từ trước khi deploy vẫn chạy code cũ. AI thêm gộp ngay trên form: nhập xong số lượng của dòng trùng và rời khỏi dòng thì dòng đó được cộng vào dòng đầu, kèm thông báo "Combined … into line N: quantity is now …". Thử trên trình duyệt: Ink × 5 + Ink × 3 thành Ink × 8 ngay khi rời dòng.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
-- **Commit/PR:** _(chưa commit)_
+- **Đánh giá:** Tôi muốn thấy số lượng đã gộp ngay trên form để kiểm tra trước khi bấm Save.
+- **Kiểm chứng:** Claude báo đã nhập Ink cartridge × 5 và × 3, rồi thấy một dòng × 8 khi rời dòng. Tôi tự thử lại trên bản deploy và thấy các dòng trùng được gộp đúng, số lượng được cộng lại.
+- **Commit/PR:** c1e23c9 — PR #49
 
 ### P-39 — 15/12/2026 — Nhãn Approved cùng màu xanh ở màn Approver
 - **Công cụ:** Claude Code (Claude Opus 5.5)
@@ -501,9 +502,9 @@ Mẫu cho mỗi mục:
   > tại sao cùng là approved mà cái có màu xanh, cái màu xám
 - **Ngữ cảnh đưa cho AI:** Ảnh chụp Need Approval Queue trên bản công khai; `StatusBadge.tsx`, `approverStatus.ts`.
 - **Tóm tắt đầu ra:** AI giải thích màn Approver gọi chung "Approved" cho mọi trạng thái sau duyệt nhu cầu nhưng màu lấy theo trạng thái thật (chỉ NeedApproved, QuoteApproved có màu xanh). AI thêm `styleAs` cho `StatusBadge` để mọi nhãn "Approved" ở màn Approver dùng màu xanh. Thử trên trình duyệt với một đề xuất vừa duyệt và một đề xuất đã gửi báo giá cho Finance: cả hai đều xanh.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
-- **Commit/PR:** _(chưa commit)_
+- **Đánh giá:** Tôi muốn các đề xuất cùng hiện Approved trong khu vực Approver có màu nhất quán để dễ đọc hàng chờ.
+- **Kiểm chứng:** Claude báo đã thử một đề xuất vừa duyệt và một đề xuất đã gửi báo giá cho Finance. Cả hai nhãn Approved đều hiện màu xanh. Tôi tự kiểm tra hàng chờ của Approver trên bản deploy và thấy các nhãn Approved đều có màu xanh.
+- **Commit/PR:** 34c9260 — PR #49
 
 ## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
 
@@ -530,7 +531,7 @@ Mẫu cho mỗi mục:
 | 17 | P-22, P-24 | Form lưu đổi danh mục thành nhiều lệnh riêng: xóa dòng cũ, đổi danh mục, rồi thêm dòng mới | Nếu lỗi giữa chừng, đề xuất mất mặt hàng cũ hoặc bị đổi danh mục mà chưa có mặt hàng mới | Yêu cầu AI lưu danh mục và mặt hàng trong cùng một giao dịch ở backend, lỗi thì giữ nguyên dữ liệu cũ để thử lại; AI thêm API đổi danh mục một lần và test giả lập lỗi giữa chừng | `8a6a3c1` |
 | 18 | P-22, P-25 | Dữ liệu mẫu chỉ có 3–5 nhà cung cấp mỗi danh mục (có danh mục chỉ 3 nhà) | Ít lựa chọn khi so sánh báo giá và khi xem màn Suppliers | Yêu cầu AI bổ sung để mỗi danh mục có khoảng 5 nhà cung cấp; AI thêm 12 nhà cung cấp mẫu qua migration mới, mỗi danh mục đúng 5 nhà | `d86131c` |
 | 19 | P-26 | Ô lọc trạng thái của danh sách nhận hàng có 6 lựa chọn chồng nhau: Awaiting delivery đã gồm Nothing received yet, còn Closed luôn trống vì chưa có bước đóng đơn | Người dùng khó phân biệt các lựa chọn, dễ tưởng là lỗi | Trang hỏi Closed khác Fully received thế nào và vì sao Awaiting giống Nothing received yet, rồi đồng ý rút gọn; AI giữ 4 lựa chọn: Awaiting delivery, Partially received, Fully received, All orders | `c3d4944` |
-| 20 | P-30, P-31 | Màn User Accounts không có nút xóa: AI cố ý bỏ vì xóa là vĩnh viễn và Trang chưa yêu cầu | Admin cần xóa được tài khoản không còn dùng | Yêu cầu AI thêm nút Delete có hộp xác nhận, gọi API xóa mềm, cập nhật danh sách; không cho xóa tài khoản đang đăng nhập hoặc Administrator cuối cùng; kiểm tra trên trình duyệt | _(chưa commit)_ |
+| 20 | P-30, P-31 | Màn User Accounts không có nút xóa: AI cố ý bỏ vì xóa là vĩnh viễn và Trang chưa yêu cầu | Admin cần xóa được tài khoản không còn dùng | Yêu cầu AI thêm nút Delete có hộp xác nhận, gọi API xóa mềm, cập nhật danh sách; không cho xóa tài khoản đang đăng nhập hoặc Administrator cuối cùng; kiểm tra trên trình duyệt | `a6f67cf` (PR #44) |
 | 21 | P-30 | Menu Admin vẫn còn mục Settings chỉ mở trang trống | Không có chức năng nào cho Settings, để lại gây hiểu nhầm | Yêu cầu AI bỏ mục Settings, giữ User Accounts và Monthly Budget; kiểm tra menu và đường dẫn cũ `/admin/settings` hiện trang 404 | `a6f67cf` |
 | 22 | P-35 | Finance có mục Budget Confirmation và Approver có mục Dashboard nhưng cả hai chỉ mở trang trống | Kiểm tra ngân sách đã nằm trong bước duyệt báo giá và Admin có Monthly Budget, nên hai màn này không còn việc gì; để lại gây hiểu nhầm | Yêu cầu AI bỏ hai mục, cho Finance vào Quotation Approval Queue mặc định, chuyển link cũ về màn thay thế; kiểm tra menu, trang sau đăng nhập và hai link cũ | `cb83ad4` |
 
@@ -569,12 +570,18 @@ Mẫu cho mỗi mục:
 | Đăng nhập, bố cục, điều hướng | Tự kiểm tra trên trình duyệt với 5 vai trò, đăng nhập sai, truy cập khác quyền và phiên đăng nhập | Khung mã ban đầu (P-04), đổi sang tiếng Anh, icon và màu giao diện (P-05) | |
 | Danh sách / form / chi tiết đề xuất | Chọn 5 trạng thái cho bộ lọc và tự thử cả 5. Góp ý thêm Submit có xác nhận và rút bảng còn 3 cột. Tự thử sửa, gửi và xóa bản nháp, rồi sửa và gửi lại đề xuất bị trả về. Chốt quy tắc một danh mục mỗi đề xuất và tự thử cả hai cách dùng Other (P-22). Góp ý và kiểm tra ô nhập tên nằm cùng hàng với Other (P-23). | Danh sách, form và chi tiết đề xuất (P-06 đến P-09), danh mục sản phẩm (P-22), bố cục dòng Other (P-23) | |
 | Hàng chờ duyệt, lịch sử | Tự thử luồng Requester gửi đề xuất và Approver duyệt, trả lại hoặc từ chối. Kiểm tra trạng thái, lý do và lịch sử xử lý bên Requester. Yêu cầu giữ bộ lọc khi quay lại từ chi tiết và tự thử nút Back ở cả hàng chờ Approver và Finance (P-23). | Hàng chờ và trang duyệt nhu cầu (P-10), lịch sử xử lý (P-08), giữ bộ lọc hai hàng chờ (P-23) | |
-| Nhà cung cấp, báo giá, so sánh | Góp ý về bảng danh sách, bố cục form và việc tách nút Compare khỏi nút gửi. Tự thử gửi báo giá bằng tài khoản Procurement Officer, rồi mở hàng chờ và thử duyệt bằng tài khoản Finance Officer. Yêu cầu thêm Return và Reject cho Finance, tự thử cả hai thao tác và kiểm tra lý do hiển thị ở cả Finance và Procurement (P-21). Chốt mỗi nhà cung cấp thuộc một danh mục và tự kiểm tra bộ lọc nhà cung cấp theo đề xuất (P-22). | Danh sách đề xuất (P-12), nhập và so sánh báo giá (P-13), gửi cho Finance (P-14), màn duyệt và hàng chờ của Finance (P-15, P-16, P-21), danh mục và bộ lọc nhà cung cấp (P-22) | API gửi cho Finance đã được nối ở P-14. Số ngân sách hiển thị ở màn duyệt vẫn là dữ liệu mẫu. |
+| Nhà cung cấp, báo giá, so sánh | Góp ý về bảng danh sách, bố cục form và việc tách nút Compare khỏi nút gửi. Tự thử gửi báo giá bằng tài khoản Procurement Officer, rồi mở hàng chờ và thử duyệt bằng tài khoản Finance Officer. Yêu cầu thêm Return và Reject cho Finance, tự thử cả hai thao tác và kiểm tra lý do hiển thị ở cả Finance và Procurement (P-21). Chốt mỗi nhà cung cấp thuộc một danh mục và tự kiểm tra bộ lọc nhà cung cấp theo đề xuất (P-22). | Danh sách đề xuất (P-12), nhập và so sánh báo giá (P-13), gửi cho Finance (P-14), màn duyệt và hàng chờ của Finance (P-15, P-16, P-21), danh mục và bộ lọc nhà cung cấp (P-22) | API gửi cho Finance đã được nối ở P-14. P-15 lúc đầu dùng dữ liệu mẫu. Admin đã có màn cấu hình ngân sách tháng (P-32). |
 | PO, nhận hàng, bàn giao | Góp ý về hai lối tạo đơn, nút Back, bảng Items và hộp thoại xác nhận. Tự tạo đơn từ cả hai lối, tải lại để kiểm tra đơn vẫn hiện, thử Back và Cancel về đúng chỗ, và kiểm tra bấm Cancel trong hộp thoại chưa tạo đơn. | Form tạo đơn, danh sách và chi tiết đơn (P-17 đến P-20) | Minh chứng hiện có cho phần đơn đặt hàng. |
-| Dashboard (KPI, bảng, biểu đồ, lọc) | | | |
-| Deploy Cloudflare Pages | | | |
+| Dashboard (KPI, bảng, biểu đồ, lọc) | Xem và chốt bố cục trên màn rộng. Tự đổi khoảng ngày trên Pages để kiểm tra số liệu cập nhật, rồi chụp Network xác nhận Dashboard gọi Railway và nhận 200 OK. | Dựng khung và nối API tổng hợp (P-28, P-34) | Ảnh kiểm chứng tích hợp trên bản công khai ở P-34. |
+| Deploy Cloudflare Pages | Tự mở bản Pages và kiểm tra kết nối API trong Network. | Chuẩn bị cấu hình build, URL API và kiểm tra đường dẫn (P-29) | Kết nối Pages và Railway được kiểm chứng ở P-34. |
 | Quản trị người dùng và ngân sách | Tự thử tạo, sửa và đổi vai trò tài khoản. Yêu cầu thêm Delete và góp ý hiển thị lý do khi nút bị khóa. Xác định thông tin cần có trên form ngân sách tháng. | User Accounts, xóa mềm tài khoản và Monthly Budget (P-30 đến P-32) | API hiện chỉ đọc được ngân sách của tháng hiện tại. |
 
 ## 6. Phản ánh
 
-<!-- Viết cuối kỳ: AI giúp gì, hay sai ở đâu, lần sau dùng khác đi thế nào. -->
+Claude giúp tôi dựng các màn frontend, nối API và chỉnh giao diện qua từng lượt. Tôi xác định luồng theo vai trò, góp ý cách hiển thị và tự thử những thao tác chính. Codex giúp tôi đối chiếu hành vi với mã và chạy lại các ca kiểm tra kỹ thuật.
+
+Tôi từng thấy nút Back làm mất bộ lọc ở hàng chờ duyệt. Tôi yêu cầu giữ bộ lọc khi quay lại và tự thử lại với cả Approver lẫn Finance (P-23). Một lỗi khác chỉ lộ ra khi đọc thứ tự lưu: đổi danh mục có thể xóa mặt hàng cũ trước khi lưu xong danh mục và mặt hàng mới. Tôi yêu cầu lưu chúng cùng một giao dịch. Codex chạy lại bộ test và xác nhận ca giả lập lỗi vẫn giữ nguyên bản nháp (P-24).
+
+Khi kiểm tra Dashboard, tôi đăng nhập trên Cloudflare Pages, đổi khoảng ngày để xem số liệu cập nhật và chụp tab Network. Ảnh ghi nhận frontend gọi API tổng hợp trên Railway và nhận `200 OK` (P-34). Việc này cho tôi một cách kiểm tra cụ thể sau khi đưa giao diện lên bản công khai.
+
+Với các lượt sau, tôi sẽ tiếp tục giao từng màn hoặc từng luồng nhỏ, ghi kết quả mong đợi ngay trong prompt và tự kiểm tra trên trình duyệt. Khi kiểm tra bản công khai, tôi sẽ dùng Network để xác nhận frontend gọi đúng API Railway và ghi lại mã phản hồi.
