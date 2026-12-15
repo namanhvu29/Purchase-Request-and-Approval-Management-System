@@ -50,6 +50,20 @@ Lỗi: `401` nếu thiếu/token không hợp lệ hoặc đã hết hạn.
 
 Vai trò: chỉ `Administrator`. Endpoint kiểm tra chính sách phân quyền của nền tảng, chưa phải chức năng quản lý tài khoản. Request body: không có. Response `200`: `{"allowed":true}`. Lỗi: `401` nếu chưa đăng nhập, `403` nếu vai trò khác. Trạng thái nghiệp vụ trước/sau: không đổi.
 
+### Admin user management
+
+All endpoints below require an Administrator Bearer token. Usernames are normalized to lowercase and are immutable; they contain 3–100 characters (`a-z`, `0-9`, `.`, `_`, `-`). Responses never contain a password or password hash.
+
+| Endpoint | Input | Success |
+| --- | --- | --- |
+| `GET /api/admin/users` | None | `200`: active user array ordered by username. |
+| `GET /api/admin/users/{username}` | Username in path | `200`: one active user. |
+| `POST /api/admin/users` | `{ "username": "new.user", "displayName": "New User", "role": "Requester", "password": "..." }` | `201`: user and `Location` header. |
+| `PUT /api/admin/users/{username}` | `{ "displayName": "New Name", "role": "Approver", "password": null, "version": 1 }` | `200`: updated user. Omit or set `password` to `null` to keep it. |
+| `DELETE /api/admin/users/{username}?version=1` | Current version | `204`: account disabled and removed from lists. |
+
+User response fields: `username`, `displayName`, `role`, `version`, `createdAtUtc`, `updatedAtUtc`. Passwords must have 8–128 characters and are PBKDF2-hashed before storage. A username cannot be reused after deletion, preserving identity in request history. Update/delete return `409` for a stale version. The current Admin cannot delete itself; the last active Administrator cannot be demoted or deleted. Any update or deletion invalidates existing tokens for that account. Common errors: `400` invalid fields, `401` missing/invalid token, `403` non-Admin, `404` unknown/deleted user, `409` duplicate username or state conflict.
+
 ### `GET /health`
 
 Endpoint kiểm tra tiến trình API, công khai; response `200`: `{"status":"ok"}`. Chưa kiểm tra kết nối database.
