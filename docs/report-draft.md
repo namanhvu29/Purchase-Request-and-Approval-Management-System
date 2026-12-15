@@ -1,94 +1,98 @@
 # Báo cáo Tổng hợp Đồ án SSI-03: Purchase Request and Approval Management System
 
-> **Trạng thái bản thảo:** Tổng hợp phần tĩnh từ mã nguồn và tài liệu tính đến **14/12/2026** (`main` commit `15250de`). Các vị trí đánh dấu `[CHÈN ...]` sẽ được điền sau khi hoàn tất `FE-04`, `DB-04..05`, triển khai Railway + Cloudflare Pages và kiểm thử E2E (`QA-04`).
+> **Trạng thái bản thảo:** Đã đồng bộ theo trạng thái mới nhất trên `main` (`945113a`, ngày **15–16/12/2026**) sau khi hoàn tất triển khai **Railway + Cloudflare Pages**, nghiệm thu `QA-02` (11/11 smoke test), `QA-04` (17/17 E2E live), gộp dòng trùng lặp (PR #48–#49, **48/48 xUnit tests**) và hoàn thiện bản Word chính thức `docs/SSI-03 Final Report.docx` (39 trang, 18 hình gồm 25 ảnh/sơ đồ, 19 bảng).
 
 ---
 
-## Thông tin chung & Bảng đóng góp
+## Thông tin chung & Liên kết Triển khai Thực tế
 
 - **Tên đề tài:** Purchase Request and Approval Management System (SSI-03)
-- **Phạm vi:** Quản lý đề xuất mua sắm văn phòng phẩm cho một công ty nhỏ trong phạm vi một phòng ban.
-- **Repository GitHub:** `https://github.com/namanhvu29/Purchase-Request-and-Approval-Management-System`
-- **URL Backend (Railway):** `[CHÈN URL RAILWAY]`
-- **URL Frontend (Cloudflare Pages):** `[CHÈN URL CLOUDFLARE PAGES]`
+- **Phạm vi:** Quản lý đề xuất mua sắm văn phòng phẩm nội bộ trong phạm vi một phòng ban, tiền tệ `VND`.
+- **Repository GitHub:** https://github.com/namanhvu29/Purchase-Request-and-Approval-Management-System
+- **URL Backend (Railway):** https://purchase-request-and-approval-management-system-production.up.railway.app
+- **URL Swagger UI (Railway):** https://purchase-request-and-approval-management-system-production.up.railway.app/swagger
+- **URL OpenAPI 3.x JSON:** https://purchase-request-and-approval-management-system-production.up.railway.app/openapi/v1.json
+- **URL Health Check:** https://purchase-request-and-approval-management-system-production.up.railway.app/health
+- **URL Frontend (Cloudflare Pages):** https://purchase-request-and-approval-management-system.pages.dev
 
-*(Bảng đóng góp & xác nhận của 4 thành viên dẫn chiếu từ `AI-Usage/02-contribution-map.md`.)*
+*(Bảng đóng góp & xác nhận của 4 thành viên dẫn chiếu từ `AI-Usage/02-contribution-map.md`; tài khoản demo 5 vai trò gồm `admin`, `requester`, `approver`, `procurement`, `finance`, trong môi trường Production trên Railway được cấu hình qua `Auth__Users__0..4` với `PasswordHash` PBKDF2-HMAC-SHA256 và bootstrap một lần vào bảng `app_users` — còn `Auth:DemoPassword` chỉ dùng khi chạy Development cục bộ; mật khẩu demo bàn giao riêng cho giảng viên.)*
 
 ---
 
 ## Chương 1. Tổng quan & Yêu cầu Nghiệp vụ
 
 ### 1.1. Bối cảnh và phạm vi bài toán
-Hệ thống SSI-03 giải quyết quy trình mua sắm văn phòng phẩm nội bộ trong một phòng ban duy nhất (vẫn lưu thực thể `Department` để đáp ứng chuẩn tổng hợp của đề bài). Hệ thống không xử lý dịch vụ, không xử lý tồn kho sau bàn giao và không xử lý thanh toán sau bước chuyển chứng từ cho kế toán.
+Hệ thống SSI-03 số hóa quy trình mua sắm nội bộ khép kín cho một phòng ban với tiền tệ `VND`. Hệ thống không bao gồm cổng thanh toán trực tuyến, quản lý tồn kho sau bàn giao hay đa phòng ban/đa tiền tệ.
 
 ### 1.2. Các vai trò người dùng
-1. **Requester:** Tạo, sửa/xóa bản nháp (`Draft`); gửi đề xuất (`Submitted`); sửa và gửi lại khi bị trả về (`Returned`). Sau khi gửi không tự sửa.
-2. **Approver:** Cấp quản lý trực tiếp duyệt toàn bộ nhu cầu (`NeedApproved`), trả lại (`Returned`) hoặc từ chối (`Rejected`). Chỉ có một cấp duyệt và bị chặn tự duyệt đề xuất của chính mình.
-3. **Procurement Officer:** Quản lý nhà cung cấp, nhập đủ **2–3 báo giá** hợp lệ (nhập tay hoặc qua XML), so sánh theo tổng giá (tiền hàng + thuế + phí giao) và thời gian giao, gửi sang kế toán và lập tối đa **1 PO** từ báo giá được chọn.
-4. **Finance Officer:** Kiểm tra ngân sách tháng và hạn mức duyệt trước khi chọn/duyệt báo giá (`QuoteApproved`), ghi nhận các đợt nhận hàng, đối soát số lượng, ký bàn giao, chuyển chứng từ và đóng quy trình (`Closed`).
-5. **Administrator:** Quản lý cấu hình (ngân sách tháng, hạn mức duyệt) và kiểm tra quyền hệ thống; không tham gia phê duyệt nghiệp vụ.
+1. **Requester (`requester`):** Tạo, sửa/xóa bản nháp (`Draft`) theo danh mục sản phẩm (không nhập giá dự kiến); gửi đề xuất (`Submitted`); sửa và gửi lại khi bị trả về (`Returned`); xem chi tiết và lịch sử kiểm toán.
+2. **Approver (`approver`):** Duyệt toàn bộ nhu cầu (`NeedApproved`), trả lại (`Returned`) hoặc từ chối cuối (`Rejected`). Chỉ có một cấp duyệt và bị chặn tự duyệt đề xuất của chính mình (`403`).
+3. **Procurement Officer (`procurement`):** Quản lý danh mục nhà cung cấp lọc theo nhóm hàng, nhập đủ **2–3 báo giá** hợp lệ (nhập tay JSON hoặc nhập qua XML chuẩn XSD 1.0), xuất XML, so sánh tổng giá (tiền hàng + thuế + phí giao) và thời gian giao, gửi sang Finance và lập tối đa **1 PO** từ báo giá được chọn.
+4. **Finance Officer (`finance`):** Kiểm tra ngân sách tháng hiện tại (`GET /api/config/budgets/current`, `financial-check`), duyệt báo giá (trừ ngân sách tháng nguyên tử bằng SQL có điều kiện), trả lại hoặc từ chối báo giá; ghi nhận nhận hàng nhiều đợt, ký bàn giao, chuyển chứng từ và đóng quy trình (`Closed`); xem FO Dashboard, drill-down và xuất báo cáo CSV.
+5. **Administrator (`admin`):** Quản lý người dùng (tạo, sửa, khóa/mở khóa thu hồi JWT tức thời qua `AuthVersion`, xóa mềm — chặn tự khóa/xóa và chặn vô hiệu hóa Admin cuối cùng) và cấu hình ngân sách tháng (`YYYY-MM`).
 
-### 1.3. Quy tắc nghiệp vụ cốt lõi
-- Đề xuất ban đầu chỉ có tên hàng, số lượng và lý do (**không nhập giá dự kiến**).
-- Bắt buộc có **2 hoặc 3 báo giá** (không có ngoại lệ 1 báo giá); ưu tiên tổng giá thấp nhất, hòa giá xét thời gian giao ngắn hơn.
-- Một đề xuất tối đa **1 PO** cho **1 nhà cung cấp**.
-- Nhận hàng nhiều đợt: chỉ nhận đúng mặt hàng, **cấm giao thừa** (vượt PO hoặc số lượng duyệt); giao thiếu ghi nhận `PartiallyReceived` chờ đợt sau; chỉ đóng `Closed` khi nhận đủ, ký bàn giao và chuyển chứng từ.
-- Lịch sử trạng thái và dấu vết kiểm toán lưu đầy đủ người thao tác, thời gian, trạng thái trước/sau, lý do, phiên bản (`version`) và snapshot.
-
-`[CHÈN SƠ ĐỒ USE CASE 5 VAI TRÒ]`
+### 1.3. Quy tắc nghiệp vụ cốt lõi (`BR-01`–`BR-26`)
+- Đề xuất ban đầu chỉ có danh mục sản phẩm, tên hàng, số lượng và lý do (**không nhập giá dự kiến**); đổi danh mục được thực hiện nguyên tử qua `PUT /api/requests/{id}/category`.
+- Bắt buộc có **2 hoặc 3 báo giá** từ nhà cung cấp thuộc cùng danh mục (không có ngoại lệ 1 báo giá).
+- Phê duyệt báo giá chỉ sử dụng ngân sách tháng do Finance quyết định (đã bỏ `ApprovalLimits` theo migration `BudgetOnlyApproval`); trừ ngân sách nguyên tử (`AvailableAmount >= amount`) chống ghi đè song song.
+- Một đề xuất tối đa **1 PO** (unique index `RequestId`) cho **1 nhà cung cấp** với bản chụp đơn giá bất biến.
+- Nhận hàng nhiều đợt: chỉ nhận đúng mặt hàng, **cấm giao thừa** (`409`); giao thiếu ghi nhận `PartiallyReceived`; chỉ đóng `Closed` khi `Received`, đã ký bàn giao và đã chuyển chứng từ.
+- Lịch sử trạng thái (`request_history`) lưu đầy đủ người thao tác, thời gian UTC, trạng thái trước/sau, lý do và phiên bản (`version`).
 
 ---
 
 ## Chương 2. Kiến trúc Hệ thống & Cơ sở dữ liệu
 
 ### 2.1. Kiến trúc triển khai
-Hệ thống áp dụng kiến trúc 3 tầng tách biệt:
-- **Frontend:** Ứng dụng web Single Page Application (React 19 + TypeScript + Vite) triển khai trên **Cloudflare Pages**.
-- **Backend:** ASP.NET Core 10 Minimal API triển khai trên **Railway** (qua Docker multi-stage build).
-- **Database:** **PostgreSQL** trên cùng project Railway (dùng SQLite cục bộ cho môi trường phát triển và integration test).
+Hệ thống áp dụng kiến trúc 3 tầng tách biệt, triển khai công khai 100%:
+- **Frontend:** React 19 + TypeScript + Vite 8 + React Router 7 (21 routes theo 5 khu vực vai trò), triển khai trên **Cloudflare Pages** (`https://purchase-request-and-approval-management-system.pages.dev`, Node 22 qua `.node-version`, deep-link SPA trả `200 OK`).
+- **Backend:** ASP.NET Core 10 Minimal API (**50 endpoints**), triển khai qua Docker multi-stage build trên **Railway** (`https://purchase-request-and-approval-management-system-production.up.railway.app`, bật Swagger với `ApiDocs__Enabled=true`).
+- **Database:** **PostgreSQL** trên mạng riêng Railway (EF Core 10 + Npgsql; SQLite cục bộ cho phát triển và CI test).
 
 ```mermaid
 flowchart LR
     UI["Frontend React (Cloudflare Pages)"] -->|"HTTPS REST + JSON + JWT Bearer"| API["ASP.NET Core 10 API (Railway)"]
     API -->|"EF Core + Npgsql"| DB[("PostgreSQL (Railway)")]
-    API -->|"XSD 1.0 Validation"| XML["XML Báo giá (Import / Export)"]
-    API -->|"OpenAPI 3.x"| SW["Swagger UI"]
+    API -->|"XSD 1.0 Validation + Anti-XXE"| XML["XML Báo giá (Import / Export)"]
+    API -->|"OpenAPI 3.x"| SW["Swagger UI (/swagger)"]
 ```
 
-### 2.2. Mô hình dữ liệu & Migrations
-Backend hiện sử dụng `RequestDbContext` (Entity Framework Core) với 3 migration PostgreSQL:
-1. `InitialRequests`: bảng `purchase_requests`, `request_lines`, `request_history`.
-2. `SupplierQuotations`: bảng `suppliers`, `quotations`, `quotation_lines`, `monthly_budgets`, `approval_limits`, `quote_financial_checks`.
-3. `OrdersAndReceiving`: bảng `purchase_orders`, `purchase_order_lines`, `goods_receipts`, `goods_receipt_lines`.
+### 2.2. Mô hình dữ liệu & Migrations (17 bảng runtime, 8 migrations)
+`RequestDbContext` quản lý **17 bảng PostgreSQL** (`app_users`, `product_categories`, `catalog_items`, `purchase_requests`, `request_lines`, `request_history`, `suppliers`, `quotations`, `quotation_lines`, `quote_financial_checks`, `monthly_budgets`, `purchase_orders`, `purchase_order_lines`, `goods_receipts`, `goods_receipt_lines`, `handovers`, `document_transfers`) qua **8 migrations** tự động chạy khi khởi động:
+1. `InitialRequests`
+2. `SupplierQuotations`
+3. `OrdersAndReceiving`
+4. `ProductCategories` (7 danh mục: Stationery, Office Furniture, Computer Accessories, Printing Supplies, Pantry & Cleaning, Office Equipment, Other)
+5. `MoreSampleSuppliers` (35 nhà cung cấp mẫu, 5 NCC/danh mục)
+6. `AdminUsers`
+7. `BudgetOnlyApproval` (loại bỏ `ApprovalLimits`, chuẩn hóa trừ ngân sách tháng nguyên tử)
+8. `AccountLocking` (`IsLocked`, `LockedAtUtc`, `AuthVersion`)
 
-`[CHÈN SƠ ĐỒ ERD HOÀN CHỈNH TỪ KIÊN VÀ GHI CHÚ HỢP NHẤT DB]`
+*(Sơ đồ ERD thiết kế đầy đủ lưu tại `docs/ERD.mmd` & `docs/ERD.pdf` và đã nhúng vào `docs/SSI-03 Final Report.docx` kèm ghi chú đối chiếu phạm vi 1 phòng ban.)*
 
 ---
 
 ## Chương 3. Thiết kế & Triển khai Backend API
 
-*(Chi tiết kỹ thuật tham chiếu đầy đủ từ `docs/backend-report-draft.md` của Nam Anh.)*
+*(Chi tiết kỹ thuật tham chiếu đầy đủ từ `docs/backend-report-draft.md` và `docs/api-contract.md`.)*
 
-- **Xác thực & Bảo mật:** JWT Bearer (HMAC-SHA256), mật khẩu băm `PBKDF2-HMAC-SHA256` (210.000 vòng, salt 16 byte, key 32 byte, so sánh hằng số thời gian). Cấu hình `ProblemDetails` (`application/problem+json`) thống nhất cho `400`, `401`, `403`, `404`, `409`.
+- **Xác thực & Bảo mật:** JWT Bearer (HS256) kèm cơ chế thu hồi tức thời `AuthVersion`; mật khẩu băm `PBKDF2-HMAC-SHA256` (210.000 vòng, salt 16 byte, key 32 byte, `FixedTimeEquals`); giao dịch `IsolationLevel.Serializable` bảo vệ Admin cuối cùng; `ProblemDetails` (`application/problem+json`) thống nhất cho `400`, `401`, `403`, `404`, `409`.
 - **Quy trình 12 trạng thái:** `Draft` → `Submitted` → (`Returned` / `Rejected` / `NeedApproved`) → `QuotationSubmitted` → (`QuotationReturned` / `Rejected` / `QuoteApproved`) → `Ordered` → (`PartiallyReceived` →) `Received` → `Closed`.
-- **Tài liệu & Truy vấn:** Swagger UI (`/swagger`), OpenAPI JSON (`/openapi/v1.json`), tìm kiếm, lọc trạng thái, sắp xếp ổn định và phân trang.
-
-`[CHÈN ẢNH SWAGGER UI TRÊN RAILWAY]`
+- **Tài liệu & Truy vấn:** Swagger UI live (`/swagger`, `200 OK`), OpenAPI 3.x JSON (`/openapi/v1.json`, 186.920 bytes, `200 OK`), hỗ trợ `Authorize` JWT Bearer, tìm kiếm, lọc trạng thái, sắp xếp an toàn và phân trang. *(Ảnh chụp Swagger UI trên Railway đã nhúng trong `docs/SSI-03 Final Report.docx` — Figure 21.)*
 
 ---
 
 ## Chương 4. Thiết kế & Tích hợp Frontend
 
-- **Công nghệ:** React 19 + TypeScript + Vite + React Router (`frontend/`). Lưu phiên đăng nhập trên `sessionStorage`, kiểm soát điều hướng theo vai trò (`RequireRole`, trang `403`).
-- **Các màn hình đã triển khai (`FE-01` → `FE-03`):**
-  - Đăng nhập & bố cục điều hướng 5 vai trò (`LoginPage`, `AppLayout`).
-  - **Requester:** `MyRequestsPage` (lọc trạng thái, phân trang), `NewRequestPage`, `EditRequestPage`, `RequestDetailPage` (xử lý `Draft`, `Returned`, thanh tiến độ).
-  - **Approver:** `NeedQueuePage` & `NeedReviewPage` (Approve / Return / Reject có xác nhận, tự động ẩn nút với đề xuất do chính Approver lập).
-  - **Procurement Officer:** `QuotationRequestsPage`, `QuotationEntryPage`, `CompareQuotationsPage` (nhập 2–3 báo giá, so sánh tổng giá/thời gian giao, gửi Finance), `PurchaseOrdersPage` & `NewOrderPage` & `OrderDetailPage`.
-  - **Finance Officer:** `QuoteQueuePage` & `QuoteReviewPage` (kiểm tra ngân sách, duyệt/trả/từ chối báo giá).
-- **Phần chờ tích hợp (`FE-04`):** Giao diện nhận hàng nhiều đợt, bàn giao, đóng quy trình và Dashboard.
-
-`[CHÈN ẢNH CHỤP CÁC MÀN HÌNH CHÍNH TRÊN CLOUDFLARE PAGES]`
+- **Công nghệ:** React 19 + TypeScript + Vite 8 + React Router 7 (`frontend/`). Lưu phiên trên `sessionStorage`, bảo vệ tuyến đường theo 5 vai trò (`RequireRole`, trang `403`).
+- **21 tuyến đường đã triển khai đầy đủ (`FE-01` → `FE-04`):**
+  - Đăng nhập & bố cục điều hướng 5 vai trò (`LoginPage`, `AppLayout`, `ForbiddenPage`, `NotFoundPage`).
+  - **Requester:** `MyRequestsPage`, `NewRequestPage`, `EditRequestPage`, `RequestDetailPage` (hỗ trợ danh mục sản phẩm + `Other`, lịch sử kiểm toán).
+  - **Approver:** `NeedQueuePage` & `NeedReviewPage` (duyệt/trả/từ chối nhu cầu, giữ bộ lọc khi Back).
+  - **Procurement Officer:** `QuotationRequestsPage`, `QuotationEntryPage` (bố cục 2 cột lọc NCC theo danh mục), `CompareQuotationsPage`, `SuppliersPage`, `PurchaseOrdersPage`, `NewOrderPage` (dùng chung form, tự đọc đơn giá từ `export-xml`), `OrderDetailPage`.
+  - **Finance Officer:** `QuoteQueuePage`, `QuoteReviewPage` (hiển thị số dư ngân sách tháng thật), `ReceivingQueuePage`, `ReceivingPage` (nhận hàng nhiều đợt, xác nhận bàn giao), `DashboardPage` (4 KPI, 2 biểu đồ, bảng tổng hợp 7 danh mục).
+  - **Administrator:** `UsersPage` (CRUD, khóa/mở khóa, xóa mềm, khóa nút tự khóa/xóa), `MonthlyBudgetPage` (cấu hình ngân sách tháng).
+- *(15 ảnh chụp màn hình live trên Cloudflare Pages + ảnh DevTools Network Tab gọi API Railway trả `200 OK` đã nhúng đầy đủ trong `docs/SSI-03 Final Report.docx`.)*
 
 ---
 
@@ -108,56 +112,62 @@ Schema chuẩn **XSD 1.0** (`targetNamespace="urn:ssi03:quotation:v1"`) được
 - **Chặn XXE:** `XmlReaderSettings` luôn đặt `DtdProcessing = DtdProcessing.Prohibit`, `XmlResolver = null` và giới hạn payload tối đa 1 MB.
 - **2 tầng kiểm tra trước khi chạm DB:**
   - *Tầng 1 (XSD 1.0):* Kiểm tra cấu trúc, trường bắt buộc, kiểu dữ liệu, miền giá trị qua `XmlSchemaSet`.
-  - *Tầng 2 (Business Validation C#):* Kiểm tra `validUntil >= issuedDate`, công thức toán học từng dòng & tổng cộng (`grandTotal = subtotal + taxAmount + shippingFee`), khớp `requestId`, khớp mặt hàng và đúng số lượng đã duyệt.
-- **Nguyên vẹn giao dịch (Atomic):** Nếu có bất kỳ lỗi nào, API trả `400`/`409` (`ProblemDetails` kèm mảng `errors`) và **không lưu bất kỳ bản ghi nào vào DB**.
-- **Bộ mẫu nộp kèm (`xml-samples/`):** `quotation.xsd`, `quotation-valid.xml` (hợp lệ), `quotation-invalid-missing-fields.xml` (thiếu `currency`, `supplier`, `lines` rỗng) và `quotation-invalid-constraints.xml` (sai định dạng ngày, mã tiền tệ sai, `quantity=0`, `unitPrice<0`, `taxRate=120`).
-
-`[CHÈN ẢNH KẾT QUẢ CHẠY TEST XML HỢP LỆ VÀ 2 XML SAI]`
+  - *Tầng 2 (Business Validation C#):* Kiểm tra `validUntil >= issuedDate`, công thức toán học từng dòng & tổng cộng (`grandTotal = subtotal + taxAmount + shippingFee`), khớp `requestId`, nhà cung cấp cùng danh mục, khớp mặt hàng và đúng số lượng đã duyệt.
+- **Nguyên vẹn giao dịch (Atomic):** Mọi lỗi ở 2 tầng đều trả `400`/`409` (`ProblemDetails` kèm mảng `errors`) và **không lưu bất kỳ bản ghi nào vào DB**.
+- **Bộ mẫu nộp kèm (`xml-samples/`):** `quotation.xsd`, `quotation-valid.xml` (hợp lệ), `quotation-invalid-missing-fields.xml` và `quotation-invalid-constraints.xml`.
 
 ---
 
-## Chương 6. Tổng hợp dữ liệu, Dashboard & Báo cáo
+## Chương 6. Tổng hợp dữ liệu, Dashboard & Đối chiếu tay (`DB-04` & `FE-04`)
 
-`[CHỜ KIÊN (DB-04, DB-05) & TRANG (FE-04): ĐIỀN 6 CÔNG THỨC CHI TIẾT, QUY TẮC GIÁ TRỊ CHƯA CÓ BÁO GIÁ KHÔNG QUY VỀ 0, BẢNG ĐỐI CHIẾU TÍNH TAY VS API, VÀ ẢNH DASHBOARD (≥ 3 KPI, BẢNG, 2 BIỂU ĐỒ)]`
+- **3 API Dashboard cho Finance Officer (`FoDashboardEndpoints.cs`):**
+  - `GET /api/dashboard/fo/summary`: 4 nhóm KPI (`requestCount`, `unquotedRequestCount`, `rejectedOrReturnedCount`, `totalQuotedRequestAmount`, `subtotalOrderAmount`, `totalTaxAmount`, `totalShippingFee`, `totalOrderAmount`, `awaitingDeliveryCount`, `fullyReceivedCount`, `missingQuantity`), chuỗi `orderAmountByDate`, phân bố `requestsByStatus` và bảng `categorySummary` đủ 7 danh mục.
+  - `GET /api/dashboard/fo/details`: drill-down chi tiết từng dòng PO kèm thuế & phí giao phân bổ theo tỷ trọng `lineSubtotal / poSubtotal`.
+  - `GET /api/dashboard/fo/export`: xuất báo cáo UTF-8 CSV (có BOM mở chuẩn tiếng Việt trên Excel).
+- **Quy tắc dữ liệu chưa có báo giá (điều kiện K4):** Đề xuất chưa có báo giá vẫn tính vào `requestCount` và `unquotedRequestCount`, giá trị tiền giữ nguyên `null` (tuyệt đối không biến thành `0`).
+- **Đối chiếu tính tay với dữ liệu live trên Railway (Đơn E2E `887d899d-0bec-410f-a0c2-71de3d813466`, thuế 8%, phí giao 30.000 VND):**
+  - Dòng 1 (`Giấy A4 Double A 80gsm`): `10 × 75.000 = 750.000,00`; tỷ trọng `76,9231%`; thuế `60.000,00`; phí giao phân bổ `23.076,92`; tổng dòng `833.076,92 VND`.
+  - Dòng 2 (`Bút bi Thiên Long TL-027 xanh`): `50 × 4.500 = 225.000,00`; tỷ trọng `23,0769%`; thuế `18.000,00`; phí giao phân bổ `6.923,08`; tổng dòng `249.923,08 VND`.
+  - **Tổng đơn tính tay:** Tiền hàng `975.000,00` + Thuế `78.000,00` + Phí giao `30.000,00` = **`1.083.000,00 VND`**.
+  - **Số liệu live trên FO Dashboard Railway:** tăng từ `198.181,60 VND` lên **`1.281.181,60 VND`** (hiển thị làm tròn `₫1,281,182` trên giao diện Cloudflare Pages) — chênh lệch đúng **`+1.083.000,00 VND`**, khớp chính xác 100%.
 
 ---
 
 ## Chương 7. Bảo mật, Kiểm thử & Triển khai
 
-### 7.1. Kiểm thử tự động (`tests/PurchaseRequests.Tests`)
-Bộ kiểm thử xUnit chạy trên .NET 10 gồm **26 test cases** bao phủ:
-- `AuthApiTests`: đăng nhập 5 vai trò, `401` khi sai mật khẩu/thiếu token, `403` khi sai vai trò.
-- `RequestApiTests`: tạo/sửa/xóa `Draft`, gửi, trả lại, sửa & gửi lại, từ chối cuối, chặn tự duyệt, tìm kiếm/lọc/phân trang.
-- `QuotationApiTests`: kiểm tra bắt buộc 2–3 báo giá, kiểm tra ngân sách/hạn mức, trả lại & từ chối báo giá.
-- `OrderFlowTests`: tạo tối đa 1 PO, chặn nhận sai mặt hàng/giao thừa, nhận thiếu nhiều đợt, ký bàn giao, chuyển chứng từ và đóng quy trình.
-- `QuotationXsdValidationTests` & `QuotationXmlApiTests`: xác thực XSD 1.0, chống XXE, round-trip import/export XML hợp lệ và chứng minh rollback/0 ghi DB khi XML sai.
+### 7.1. Kiểm thử tự động (`tests/PurchaseRequests.Tests` — 48/48 Passed)
+Bộ kiểm thử xUnit chạy trên .NET 10 và GitHub Actions CI (`.github/workflows/backend-ci.yml`) gồm **11 lớp test / 48 ca kiểm thử** đều đạt **48/48 Passed (0 Failed)**: `AuthApiTests`, `CategoryApiTests`, `CategoryChangeTests`, `DuplicateLineMergeTests`, `RequestApiTests`, `UserManagementApiTests`, `QuotationApiTests`, `QuotationXsdValidationTests`, `QuotationXmlApiTests`, `OrderFlowTests`, và `FoDashboardApiTests`.
 
 ### 7.2. Lỗi đã phát hiện & xử lý (`tests/bug-log.md`)
-- **`BUG-001`:** Khi chạy integration test SQLite trên Windows, `RequestApiFactory.Dispose()` gặp `IOException` do connection pool chưa nhả khóa file `.db` tạm → khắc phục bằng `SqliteConnection.ClearAllPools()` giúp toàn bộ test suite chạy ổn định trên cả Windows và Linux.
+- **`BUG-001`:** Khóa file SQLite trên Windows ở `RequestApiFactory.Dispose()` → khắc phục bằng `SqliteConnection.ClearAllPools()` (PR #33).
+- **Lỗi PowerShell 5.1 `ContentType` & UTF-8 JSON:** Sửa gắn `ContentType` có điều kiện trong `tests/smoke-test-api.ps1` (PR #46) và mã hóa `UTF-8` tường minh qua `Invoke-JsonApi` trong `tests/e2e-verify-deployed.ps1` (PR #47).
 
-### 7.3. Kiểm thử triển khai thực tế (`QA-02`, `QA-04`)
-`[CHÈN KẾT QUẢ CHẠY smoke-test-api.ps1 TRÊN RAILWAY, ẢNH NETWORK TAB CLOUDFLARE PAGES → RAILWAY, VÀ BIÊN BẢN E2E]`
+### 7.3. Kiểm thử triển khai thực tế (`QA-02`, `QA-04` — 100% Passed ngày 15/12/2026)
+- **`tests/smoke-test-api.ps1` trên Railway & Cloudflare Pages:** **11/11 PASS** (`/health`, `/swagger`, `/openapi/v1.json` `200 OK`; CORS preflight `204`; deep-link `/finance/receipts` `200 OK`; đăng nhập đủ 5 vai trò; chặn `401`/`403`; đọc/ghi PostgreSQL thật).
+- **`tests/e2e-verify-deployed.ps1` trên Railway PostgreSQL:** **17/17 PASS** (đề xuất `887d899d-0bec-410f-a0c2-71de3d813466` đi đủ 12 bước qua nhập XML chuẩn XSD, nhận hàng 2 đợt, chặn giao thừa `409`, bàn giao, chuyển chứng từ, đóng `Closed` với 19 bản ghi `request_history`, đối chiếu khớp Dashboard `+1.083.000,00 VND`).
+- **Minh chứng Network Tab (điều kiện K1):** Trình duyệt tại `https://purchase-request-and-approval-management-system.pages.dev/finance/dashboard` gọi thật `GET https://purchase-request-and-approval-management-system-production.up.railway.app/api/dashboard/fo/summary` trả về `200 OK` kèm `Access-Control-Allow-Origin`.
 
 ---
 
 ## Chương 8. Công bố & Kiểm chứng sử dụng AI (`AI-Usage`)
 
-Nhóm thực hiện đầy đủ 7 thành phần công bố AI trong thư mục `AI-Usage/`:
-- Công cụ chính sử dụng: Antigravity (Gemini), ChatGPT/Codex (Nam Anh), Claude Code (Trang).
-- Nhật ký prompt tách riêng theo từng thành viên (`logs/namanh.md`, `trang.md`, `logs/kien.md`, `logs/manh.md`), tuyệt đối không lưu mật khẩu, khóa bí mật hoặc chuỗi kết nối thật.
-- **Các trường hợp tiêu biểu nhóm sửa hoặc bác bỏ gợi ý AI (`AI-Usage/03-ai-corrections.md`):**
-  1. **C1 (Mạnh):** Bác bỏ gợi ý dùng `<xs:assert>` (XSD 1.1) vì `.NET XmlSchemaSet` chỉ hỗ trợ XSD 1.0 → tách kiểm tra số học sang tầng C# ngay sau XSD.
-  2. **C2 (Trang):** Sửa lại bộ lọc trang `My Requests` khi AI đưa cả trạng thái báo giá vào màn hình của `Requester`.
-  3. **C3 (Trang):** Bổ sung nút `Submit` kèm hộp thoại xác nhận trực tiếp trên form tạo đề xuất (thay vì buộc lưu nháp rồi mới gửi ở trang khác).
-  4. **C4 (Trang):** Sửa màn hình `Approved Requests` & `Create Purchase Order` (ẩn form nhập báo giá sau khi duyệt, dùng chung form tạo PO và tự điền đơn giá từ API xuất XML).
+Nhóm thực hiện đầy đủ 7 thành phần công bố AI bằng tiếng Anh trong thư mục `AI-Usage/`:
+- Công cụ chính: Antigravity (Gemini), ChatGPT/Codex (Nam Anh), Claude Code (Trang).
+- Nhật ký prompt tách riêng theo thành viên (`logs/namanh.md`, `trang.md`, `logs/kien.md`, `logs/manh.md`), không chứa mật khẩu, khóa bí mật hay chuỗi kết nối thật.
+- **5 trường hợp tiêu biểu nhóm sửa hoặc bác bỏ gợi ý AI:**
+  1. **C1 (Mạnh):** Bác bỏ `<xs:assert>` (XSD 1.1) vì `.NET XmlSchemaSet` chỉ hỗ trợ XSD 1.0 → tách kiểm tra số học sang tầng C# (`eeea00f`, `c8bea38`).
+  2. **C2 (Trang):** Bỏ trạng thái báo giá khỏi bộ lọc `My Requests` của `Requester` (`08679b2`).
+  3. **C3 (Trang):** Thêm nút `Submit` kèm hộp thoại xác nhận trực tiếp trên form `New Request` (`7dc75a9`).
+  4. **C4 (Trang):** Ẩn form nhập/so sánh báo giá sau khi duyệt và dùng chung form tạo PO đọc đơn giá từ `export-xml` (`18875c5`).
+  5. **C5 (Nam Anh):** Sửa serialize enum số của trường `status` ở đơn hàng sang chuỗi `request.Status.ToString()`, phát hiện bởi `OrderFlowTests` (`8d1b0bb`).
 
 ---
 
 ## Chương 9. Kết luận & Hướng phát triển
 
 ### 9.1. Kết quả đạt được
-Hệ thống hoàn thiện quy trình khép kín một cấp phê duyệt mua sắm văn phòng phẩm từ lập đề xuất → duyệt nhu cầu → báo giá (JSON & XML/XSD) → kiểm tra ngân sách/hạn mức → PO → nhận nhiều đợt → bàn giao → đóng quy trình và tổng hợp báo cáo.
+Hệ thống đã hoàn thiện và triển khai công khai 100% quy trình khép kín một cấp phê duyệt mua sắm văn phòng phẩm từ lập đề xuất → duyệt nhu cầu → báo giá (JSON & XML/XSD) → kiểm tra & trừ ngân sách tháng nguyên tử → lập 1 PO → nhận hàng nhiều đợt → ký bàn giao → chuyển chứng từ → đóng quy trình và tổng hợp báo cáo Dashboard cho Finance Officer.
 
 ### 9.2. Giới hạn & Hướng phát triển
-- Phạm vi hiện giới hạn trong 1 phòng ban và tiền tệ `VND`.
-- Chưa bao gồm quy trình thanh toán sau chuyển chứng từ và quản lý tồn kho sau bàn giao; có thể mở rộng ở các giai đoạn tiếp theo.
+- Phạm vi hiện tại phục vụ 1 phòng ban với tiền tệ `VND`, lưu JWT trong `sessionStorage`, chưa có thông báo email/SMS hay xuất PDF phiếu bàn giao/PO.
+- Hướng mở rộng: bổ sung thực thể `Department` vào `RequestDbContext` cho đa phòng ban/ngân sách riêng, nâng cấp refresh token HttpOnly, bổ sung Playwright E2E CI và xuất PDF chứng từ.

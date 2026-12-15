@@ -1,5 +1,5 @@
-# Nhật ký AI-Usage — Kiên (Database & Báo cáo)
+# AI-Usage Log — Nguyễn Trung Kiên (Database & Reporting)
 
-| Ngày | Issue | Prompt tóm tắt (không chứa bí mật) | Gợi ý chính của AI | Đánh giá & Kiểm chứng của con người | Commit |
+| Date | Issue | Prompt Summary (No Secrets) | Key AI Suggestions | Human Evaluation & Verification | Commit |
 | --- | --- | --- | --- | --- | --- |
-| | | *(Kiên cập nhật hằng ngày khi làm `DB-01`..`DB-05`)* | | | |
+| | | *(To be updated daily by Kiên while implementing `DB-01`..`DB-05`)* | | | |

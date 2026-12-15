@@ -1,10 +1,10 @@
 # Bản thảo phần backend SSI-03 cho báo cáo và bảo vệ
 
-**Người phụ trách nội dung:** Nam Anh. **Ngày soạn:** 13/12/2026. **Trạng thái:** bản thảo dựa trên mã ở nhánh `feat/issue-6-api-docs` cùng các sửa đổi BE-05 trong workspace; Mạnh cần đối chiếu lại với commit cuối và môi trường triển khai trước khi đưa vào báo cáo. Không coi ảnh, URL hoặc kiểm thử trên Railway là đã hoàn thành.
+**Người phụ trách nội dung:** Nam Anh (Mạnh đồng bộ với hiện trạng `main` `490a20a` ngày 15/12/2026). **Trạng thái:** đã đối chiếu với mã nguồn trên `main` và kết quả kiểm chứng Railway + Cloudflare Pages trong `tests/deployment-verification.md`; phần ảnh chụp Swagger/Network tab sẽ ghép nốt khi quay video demo `QA-05`.
 
 ## 1. Kiến trúc backend và dữ liệu
 
-Backend là ASP.NET Core 10 Minimal API. `Program.cs` cấu hình JWT Bearer, chính sách vai trò, CORS, Problem Details, OpenAPI/Swagger và ánh xạ endpoint. Ba nhóm endpoint nghiệp vụ được tách thành `RequestEndpoints` (đề xuất, dòng hàng, duyệt nhu cầu, lịch sử), `QuotationEndpoints` (nhà cung cấp, báo giá, ngân sách/hạn mức tạm, duyệt báo giá) và `OrderEndpoints` (PO, nhận hàng, bàn giao, chuyển chứng từ, đóng). `RequestDbContext` dùng Entity Framework Core. Ba migration PostgreSQL hiện có là `InitialRequests`, `SupplierQuotations` và `OrdersAndReceiving`; SQLite chỉ phục vụ phát triển và test cục bộ.
+Backend là ASP.NET Core 10 Minimal API. `Program.cs` cấu hình JWT Bearer, chính sách vai trò, CORS, Problem Details, OpenAPI/Swagger và ánh xạ endpoint. Các nhóm endpoint nghiệp vụ được tách thành `RequestEndpoints` (đề xuất, dòng hàng, danh mục sản phẩm, duyệt nhu cầu, lịch sử), `QuotationEndpoints` & `QuotationXmlEndpoints` (nhà cung cấp, báo giá JSON/XML+XSD, kiểm tra và trừ ngân sách tháng), `OrderEndpoints` (PO, nhận hàng, bàn giao, chuyển chứng từ, đóng), `FoDashboardEndpoints` (KPI, chi tiết phân bổ, xuất CSV) và `UserManagementEndpoints` (quản lý và khóa tài khoản Admin). `RequestDbContext` dùng Entity Framework Core với 8 migration PostgreSQL: `InitialRequests`, `SupplierQuotations`, `OrdersAndReceiving`, `ProductCategories`, `AdminUsers`, `BudgetOnlyApproval`, `AccountLocking`, `MoreSampleSuppliers`; SQLite chỉ phục vụ phát triển và test cục bộ.
 
 ```mermaid
 flowchart LR
@@ -14,7 +14,7 @@ flowchart LR
     API -->|OpenAPI| SW[Swagger UI]
 ```
 
-Sơ đồ trên mô tả kiến trúc mục tiêu. Chưa có bằng chứng trong repo cho việc frontend Cloudflare Pages gọi API Railway và ghi dữ liệu vào PostgreSQL trên môi trường triển khai; xem `tests/deployment-verification.md`.
+Sơ đồ trên mô tả kiến trúc đã triển khai giữa Cloudflare Pages (`https://purchase-request-and-approval-management-system.pages.dev`) và Railway (`https://purchase-request-and-approval-management-system-production.up.railway.app`); xem kết quả kiểm chứng trong `tests/deployment-verification.md`.
 
 ## 2. Xác thực, phân quyền và kiểm soát lỗi
 
@@ -25,8 +25,8 @@ API xác thực bằng JWT Bearer. Khi đăng nhập, server kiểm tra mật kh
 | Requester | Lập đề xuất, sửa dòng/lý do khi `Draft` hoặc `Returned`, gửi đề xuất và xem dữ liệu của mình | Không tự duyệt, tạo báo giá/PO hoặc ghi nhận hàng |
 | Approver | Xem đề xuất đã gửi; duyệt/trả/từ chối nhu cầu | Không được duyệt đề xuất của mình; không duyệt báo giá |
 | Procurement Officer | Xem đề xuất từ `NeedApproved`; quản lý nhà cung cấp/báo giá, chủ động gửi hoặc gửi lại báo giá và lập một PO | Không xác nhận ngân sách, không duyệt báo giá, không ghi biên nhận |
-| Finance Officer | Xem đề xuất từ `QuotationSubmitted`; xác nhận ngân sách/hạn mức, duyệt/trả/từ chối báo giá; ghi biên nhận, ký bàn giao, chuyển chứng từ, đóng | Không lập PO hoặc duyệt nhu cầu |
-| Administrator | Cấu hình ngân sách tháng và hạn mức Approver; endpoint kiểm tra quyền admin | Không tham gia duyệt nghiệp vụ hoặc lập đề xuất |
+| Finance Officer | Xem đề xuất từ `QuotationSubmitted`; xác nhận ngân sách tháng và duyệt/trả/từ chối báo giá (trừ ngân sách nguyên tử); ghi biên nhận, ký bàn giao, chuyển chứng từ, đóng; xem Dashboard & xuất CSV | Không lập PO hoặc duyệt nhu cầu |
+| Administrator | Cấu hình ngân sách tháng, quản lý/khóa tài khoản (`/api/admin/users`) và kiểm tra quyền admin | Không tham gia duyệt nghiệp vụ hoặc lập đề xuất |
 
 Backend kiểm tra cả **vai trò** và **trạng thái/quyền sở hữu bản ghi**. Ví dụ, endpoint xem báo giá dùng cùng quy tắc hiển thị như xem đề xuất; đề xuất `Draft` của người khác bị ẩn bằng `404`. Khi Approver tự lập đề xuất, API chặn tự duyệt bằng `403`. Các thao tác sửa và chuyển trạng thái nhận `version`; nếu phiên bản cũ hoặc trạng thái không hợp lệ thì trả `409` để client tải lại trước khi thử tiếp.
 
@@ -67,21 +67,25 @@ Backend ánh xạ **36 endpoint** gồm health/auth/admin, đề xuất, nhà cu
 | Xác thực | `POST /api/auth/login`, `GET /api/auth/me` | Token Bearer và profile theo vai trò |
 | Đề xuất và duyệt nhu cầu | `GET/POST /api/requests`, `PATCH/DELETE /api/requests/{id}`, `/lines`, `/submit`, `/approve-need`, `/return`, `/reject`, `/history` | Chỉ sửa khi `Draft`/`Returned`; cần ít nhất một dòng khi gửi; chặn tự duyệt |
 | Nhà cung cấp và báo giá | `GET/POST /api/suppliers`, `/quotations`, `/quotations/compare`, `/financial-check`, `/approve` | Tối đa ba báo giá, tối thiểu hai bản hợp lệ khi duyệt; so sánh giá gồm tiền hàng, thuế và phí vận chuyển |
-| Cấu hình tạm | `PUT /api/config/budgets/{monthKey}`, `PUT /api/config/approval-limits/{approverId}` | Admin đặt ngân sách/hạn mức; Finance xác nhận trước khi duyệt báo giá |
+| Quản lý tài khoản & Ngân sách | `GET/POST/PUT/DELETE /api/admin/users`, `/lock`, `/unlock`, `PUT /api/config/budgets/{monthKey}` | Admin quản lý user (`AuthVersion` vô hiệu hóa token cũ, cấm tự khóa/xóa Admin cuối); đặt ngân sách tháng |
+| XML & Dashboard FO | `POST .../quotations/import-xml`, `GET .../export-xml`, `GET /api/dashboard/fo/{summary,details,export}` | Kiểm tra XSD 1.0 + chống XXE trước khi ghi DB; tổng hợp KPI, phân bổ thuế/phí và xuất CSV UTF-8 |
 | PO và nhận hàng | `GET/POST /api/requests/{id}/order`, `/receipts`, `/handover`, `/document-transfer`, `/close` | Một PO/đề xuất; nhận đúng dòng, không vượt số lượng đặt hoặc duyệt; chỉ đóng sau khi nhận đủ và hoàn tất hai chứng từ |
 
 Danh sách đề xuất hỗ trợ lọc trạng thái, tìm theo lý do/tên hàng, sắp xếp và phân trang `pageSize` tối đa 100. Backend lọc dữ liệu theo quyền trước khi tìm/đếm và dùng ID làm khóa sắp xếp phụ để các trang ổn định. Danh sách nhà cung cấp hỗ trợ tìm theo mã/tên. Báo giá theo một đề xuất chỉ có tối đa ba bản nên không phân trang.
 
 PO được tạo từ báo giá đã chọn và lưu bản chụp nhà cung cấp, tên hàng, số lượng, đơn giá, thuế/phí và tổng tiền. Mỗi đợt nhận hàng tham chiếu đúng PO line; API tính `receivedQuantity` và `remainingQuantity`. Khi tổng nhận chưa đủ, đề xuất ở `PartiallyReceived`; khi đủ chuyển `Received`. Finance chỉ được ký bàn giao khi nhận đủ, sau đó chuyển chứng từ rồi mới đóng thành `Closed`. Test hiện có kiểm tra PO thứ hai, sai dòng, vượt số lượng ở một hoặc nhiều đợt, phiên bản cũ và đóng sớm.
 
-**Giới hạn cần nói rõ:** `monthly_budgets` và `approval_limits` là mô hình tạm từ issue #4. Chưa chốt với Kiên khóa `User`/`Department`, cách giữ chỗ, trừ và hoàn ngân sách hoặc xử lý hai đề xuất tranh cùng hạn mức. API báo cáo/dashboard và phần XML import/export chưa thuộc backend hiện có trong nhánh này; không trình bày như đã chạy.
+**Phạm vi & Lưu ý đã cập nhật:** Bảng `ApprovalLimits` đã được loại bỏ ở PR `#42`; hệ thống hiện kiểm soát trực tiếp theo ngân sách tháng (`MonthlyBudgets`) với cập nhật điều kiện nguyên tử (`ExecuteUpdateAsync`) khi Finance duyệt báo giá để chống duyệt trùng làm âm ngân sách. Tính năng XML/XSD (`QuotationXml.cs`), quản lý user (`UserManagement.cs`) và API Dashboard FO (`FoDashboardEndpoints.cs`) đều đã được triển khai và kiểm chứng.
 
-## 5. Bằng chứng hiện có và tư liệu Mạnh cần bổ sung
+## 5. Bằng chứng hiện có và tư liệu bổ sung
 
-- Kiểm thử cục bộ: .NET 10 Release build **0 cảnh báo, 0 lỗi**; **26/26 xUnit test đạt** trên SQLite cục bộ. Test bao phủ JWT/năm vai trò, Swagger/OpenAPI, đề xuất, báo giá, ngân sách/hạn mức tạm, PO, nhận nhiều đợt và các ca âm tính. `tests/bug-log.md` ghi hai lỗi BE-05 cùng cách tái hiện và sửa.
-- Cần ảnh chụp Swagger ở đúng commit triển khai: trang `/swagger`, Bearer scheme, một request thành công, một Problem Details lỗi. Không dùng ảnh máy cục bộ để thay cho bằng chứng Railway nếu báo cáo nói môi trường triển khai.
-- Cần URL frontend/API, commit SHA hoặc deployment ID, bằng chứng ba migration trong PostgreSQL, ảnh Network tab frontend gọi API thật và dữ liệu giữ nguyên sau tải lại. `tests/deployment-verification.md` hiện đánh dấu các mục này **chưa kiểm chứng**.
-- Mạnh cần đối chiếu số liệu/chương DB với Kiên; bản thảo này không thay thế ERD hoặc báo cáo tổng hợp.
+- Kiểm thử cục bộ: .NET 10 build **0 cảnh báo, 0 lỗi**; **42/42 xUnit test đạt** trên SQLite cục bộ (bao phủ JWT/5 vai trò, quản lý/khóa user Admin, danh mục sản phẩm, đề xuất, báo giá JSON & XML/XSD, trừ ngân sách tháng, PO, nhận nhiều đợt, Dashboard FO và các ca âm tính).
+- Kiểm chứng trên môi trường triển khai (15/12/2026 — `tests/deployment-verification.md`):
+  - URL Backend Railway: `https://purchase-request-and-approval-management-system-production.up.railway.app` (`/health`, `/swagger/index.html`, `/openapi/v1.json` đều trả `200 OK`).
+  - URL Frontend Cloudflare Pages: `https://purchase-request-and-approval-management-system.pages.dev` (CORS preflight `204`, deep-link `200 OK`).
+  - `smoke-test-api.ps1`: **11/11 Passed** (5 vai trò, phân quyền `401`/`403`, đọc/ghi PostgreSQL).
+  - `e2e-verify-deployed.ps1`: **17/17 Passed** (Request `887d899d-0bec-410f-a0c2-71de3d813466` đi xuyên suốt từ `Draft` → XML/XSD → `QuoteApproved` → `Ordered` → `PartiallyReceived` → `Closed`, lưu 19 audit events và cập nhật Dashboard CSV).
+- Tư liệu cần chụp bổ sung khi quay video `QA-05`: ảnh chụp trang `/swagger` trên Railway, ảnh tab Network khi thao tác trên Cloudflare Pages, và bảng đối chiếu số liệu tính tay từ Kiên (`DB-05`).
 
 ## 6. Lời trình bày phần backend trong demo
 
@@ -90,7 +94,7 @@ PO được tạo từ báo giá đã chọn và lưu bản chụp nhà cung c�
 | 1. Đăng nhập | Năm vai trò | JWT chứa vai trò; backend kiểm tra quyền, không chỉ ẩn nút ở frontend | `/api/auth/me` đúng role; một thao tác trái quyền trả `403` |
 | 2. Tạo và gửi đề xuất | Requester | Dòng hàng chỉ có tên/số lượng; `version` chống ghi đè; gửi cần ít nhất một dòng | `Draft` → `Submitted`, history có actor và version |
 | 3. Duyệt nhu cầu | Approver | Không tự duyệt; có thể trả lại để sửa hoặc từ chối dứt điểm | `NeedApproved`, hoặc `Returned`/`Rejected` khi minh họa ca âm tính |
-| 4. Báo giá và tài chính | Procurement, Finance | Hai đến ba báo giá, so sánh tổng tiền; Finance xác nhận ngân sách/hạn mức rồi chọn và duyệt báo giá | `QuoteApproved`, `selectedQuotationId`; thiếu ngân sách chuyển `QuotationReturned` |
+| 4. Báo giá và tài chính | Procurement, Finance | Hai đến ba báo giá (JSON hoặc XML qua XSD), so sánh tổng tiền; Finance kiểm tra và trừ ngân sách tháng nguyên tử khi duyệt | `QuoteApproved`, `selectedQuotationId`; thiếu ngân sách chuyển `QuotationReturned` |
 | 5. PO | Procurement | Chỉ một PO, số lượng và đơn giá lấy từ báo giá đã duyệt | `Ordered`, PO line và `grandTotal`; PO thứ hai trả `409` |
 | 6. Nhận và đóng | Finance | Nhận nhiều đợt không vượt số lượng; cần nhận đủ, ký bàn giao, chuyển chứng từ | `PartiallyReceived` → `Received` → `Closed`; `remainingQuantity` về 0 |
 | 7. Kiểm chứng | Cả nhóm | Truy vết UI → API → PostgreSQL và history | Network tab, request ID, dữ liệu giữ nguyên sau tải lại, migration và báo cáo khớp |
@@ -102,6 +106,6 @@ PO được tạo từ báo giá đã chọn và lưu bản chụp nhà cung c�
 3. **Điều gì chặn nhận thừa hàng?** Mỗi receipt line phải thuộc PO; số lượng dương và tổng qua mọi đợt không vượt số lượng PO hoặc số lượng đề xuất đã duyệt.
 4. **Vì sao có hai trạng thái Returned?** `Returned` trả đề xuất cho Requester sửa nhu cầu; `QuotationReturned` trả khâu báo giá cho Procurement. Tách hai đường giúp không cho sửa nhu cầu sau khi đã duyệt.
 5. **Phân quyền ở đâu?** JWT role policy chặn nhóm thao tác; handler còn kiểm tra người lập, người duyệt ban đầu, trạng thái và quyền xem bản ghi. Test có các ca `403` và `404`.
-6. **Giới hạn hiện tại là gì?** Budget/limit và định danh User/Department đang chờ Kiên chốt; triển khai FE → API → PostgreSQL và ảnh minh chứng phải được kiểm tra trên URL thật trước khi tuyên bố hoàn thành.
+6. **Giới hạn hiện tại là gì?** Phạm vi hiện giới hạn trong một phòng ban và tiền tệ `VND`; phần thanh toán sau chuyển chứng từ và tồn kho sau bàn giao nằm ngoài phạm vi bài toán đã thống nhất.
 
 **Bản này là nội dung chuẩn bị trong repo cho Mạnh; chưa gửi trực tiếp hoặc tuyên bố đã được Mạnh duyệt.**
