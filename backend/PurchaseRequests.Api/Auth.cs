@@ -24,6 +24,7 @@ public static class Policies
     public const string ProcurementOfficer = "ProcurementOfficerOnly";
     public const string FinanceOfficer = "FinanceOfficerOnly";
     public const string Administrator = "AdministratorOnly";
+    public const string BudgetReader = "BudgetReader";
 }
 
 public sealed class AuthOptions

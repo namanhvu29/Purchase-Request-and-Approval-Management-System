@@ -123,6 +123,7 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.Approver, policy => policy.RequireRole(Roles.Approver))
     .AddPolicy(Policies.ProcurementOfficer, policy => policy.RequireRole(Roles.ProcurementOfficer))
     .AddPolicy(Policies.FinanceOfficer, policy => policy.RequireRole(Roles.FinanceOfficer))
+    .AddPolicy(Policies.BudgetReader, policy => policy.RequireRole(Roles.FinanceOfficer, Roles.Administrator))
     .AddPolicy(Policies.Administrator, policy => policy.RequireRole(Roles.Administrator));
 
 var app = builder.Build();
