@@ -54,7 +54,10 @@ internal static class ApiDocumentation
         ["POST /api/requests/{requestId}/order/receipts"] = (200, "Order detail with the new receipt and updated request status/version."),
         ["POST /api/requests/{requestId}/order/handover"] = (200, "Order detail with signed handover and updated request version."),
         ["POST /api/requests/{requestId}/order/document-transfer"] = (200, "Order detail with document transfer and updated request version."),
-        ["POST /api/requests/{requestId}/order/close"] = (200, "Order detail with Closed status and updated request version.")
+        ["POST /api/requests/{requestId}/order/close"] = (200, "Order detail with Closed status and updated request version."),
+        ["GET /api/dashboard/fo/summary"] = (200, "FO dashboard KPI summary, charts (orderAmountByDate, requestsByStatus), and categorySummary."),
+        ["GET /api/dashboard/fo/details"] = (200, "FO dashboard purchase order line details with allocated tax and shipping."),
+        ["GET /api/dashboard/fo/export"] = (200, "UTF-8 CSV export of FO dashboard purchase order line details.")
     };
 
     private static readonly HashSet<string> ArrayResults =
@@ -91,15 +94,21 @@ internal static class ApiDocumentation
         }
         if (operation.Responses is not { } responses) return;
         responses.Clear();
+        var mediaType = key switch
+        {
+            "GET /api/requests/{requestId}/quotations/{quoteId}/export-xml" => "application/xml",
+            "GET /api/dashboard/fo/export" => "text/csv",
+            _ => "application/json"
+        };
+        var isRawText = mediaType != "application/json";
         responses[success.Status.ToString()] = new OpenApiResponse
         {
             Description = success.Description,
             Content = success.Status == 204 ? null : new Dictionary<string, OpenApiMediaType>
             {
-                [key == "GET /api/requests/{requestId}/quotations/{quoteId}/export-xml"
-                    ? "application/xml" : "application/json"] = new()
+                [mediaType] = new()
                 {
-                    Schema = key == "GET /api/requests/{requestId}/quotations/{quoteId}/export-xml"
+                    Schema = isRawText
                         ? new OpenApiSchema { Type = JsonSchemaType.String }
                         : ArrayResults.Contains(key)
                         ? new OpenApiSchema { Type = JsonSchemaType.Array, Items = new OpenApiSchema { Type = JsonSchemaType.Object } }
@@ -117,7 +126,8 @@ internal static class ApiDocumentation
         AddProblem(operation, 401, "Missing, expired or invalid Bearer token.");
         AddProblem(operation, 403, "Authenticated user lacks the required role or ownership.");
         if (method is "POST" or "PUT" or "PATCH" or "DELETE" ||
-            path is "/api/requests" or "/api/suppliers")
+            path is "/api/requests" or "/api/suppliers" ||
+            path.StartsWith("/api/dashboard/fo", StringComparison.Ordinal))
             AddProblem(operation, 400, "Invalid JSON, path, query or business input.");
         if (path.Contains("/{id}") || path.Contains("/{requestId}") || path.Contains("/{username}"))
             AddProblem(operation, 404, "Resource is missing or inaccessible.");

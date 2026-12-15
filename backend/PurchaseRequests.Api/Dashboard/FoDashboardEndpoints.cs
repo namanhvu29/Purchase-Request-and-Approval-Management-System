@@ -1,15 +1,23 @@
 using System.Globalization;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
-using PurchaseRequests.Api.Data;
+using PurchaseRequests.Api.Requests;
 
 namespace PurchaseRequests.Api.Dashboard;
 
 public static class FoDashboardEndpoints
 {
-    private static readonly string[] AwaitingDeliveryStatuses = ["Ordered", "PartiallyReceived"];
-    private static readonly string[] FullyReceivedStatuses = ["Received", "Closed"];
-    private static readonly string[] RejectedOrReturnedTokens = ["Rejected", "Returned"];
+    private const string UncategorizedCode = "UNCATEGORIZED";
+    private const string UncategorizedName = "Uncategorized";
+
+    private static readonly RequestStatus[] AwaitingDeliveryStatuses =
+        [RequestStatus.Ordered, RequestStatus.PartiallyReceived];
+
+    private static readonly RequestStatus[] FullyReceivedStatuses =
+        [RequestStatus.Received, RequestStatus.Closed];
+
+    private static readonly RequestStatus[] RejectedOrReturnedStatuses =
+        [RequestStatus.Rejected, RequestStatus.Returned, RequestStatus.QuotationReturned];
 
     public static void MapFoDashboardEndpoints(this WebApplication app)
     {
@@ -21,246 +29,366 @@ public static class FoDashboardEndpoints
         group.MapGet("/export", ExportAsync);
     }
 
-    private static (DateOnly From, DateOnly To) ResolveDateRange(DateOnly? fromDate, DateOnly? toDate)
+    private sealed record ParsedFilters(
+        DateOnly FromDate,
+        DateOnly ToDate,
+        DateTime FromUtc,
+        DateTime ToExclusiveUtc,
+        string? CategoryFilterCode,
+        Guid? SupplierId,
+        string? Status);
+
+    private sealed record OrderWithRequest(
+        PurchaseOrder Order,
+        PurchaseRequest Request);
+
+    private sealed record AllocatedOrderLine(
+        Guid OrderId,
+        string PoNo,
+        string Status,
+        DateTime OrderedAtUtc,
+        Guid SupplierId,
+        string SupplierName,
+        bool IsAwaiting,
+        int CategoryId,
+        string CategoryCode,
+        string CategoryName,
+        string ItemName,
+        int OrderedQuantity,
+        int ReceivedQuantity,
+        int RemainingQuantity,
+        decimal UnitPrice,
+        decimal SubtotalAmount,
+        decimal TaxAmount,
+        decimal ShippingFee,
+        decimal LineAmount);
+
+    private static (ParsedFilters? Filters, IResult? Error) TryParseFilters(
+        DateOnly? fromDate,
+        DateOnly? toDate,
+        string? categoryId,
+        string? categoryCode,
+        string? supplierId,
+        string? status,
+        IReadOnlyList<ProductCategory> categories)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var to = toDate ?? today;
-        var from = fromDate ?? new DateOnly(to.Year, to.Month, 1);
-        return (from, to);
+        var effectiveTo = toDate ?? today;
+        var effectiveFrom = fromDate ?? new DateOnly(effectiveTo.Year, effectiveTo.Month, 1);
+        if (effectiveFrom > effectiveTo)
+        {
+            return (null, Results.Problem(
+                statusCode: 400,
+                title: "fromDate must be earlier than or equal to toDate."));
+        }
+
+        Guid? parsedSupplierId = null;
+        if (!string.IsNullOrWhiteSpace(supplierId))
+        {
+            if (!Guid.TryParse(supplierId.Trim(), out var guid))
+            {
+                return (null, Results.Problem(
+                    statusCode: 400,
+                    title: "Invalid supplierId format."));
+            }
+            parsedSupplierId = guid;
+        }
+
+        var rawCategory = !string.IsNullOrWhiteSpace(categoryId)
+            ? categoryId.Trim()
+            : (!string.IsNullOrWhiteSpace(categoryCode) ? categoryCode.Trim() : null);
+
+        string? resolvedCategoryCode = null;
+        if (rawCategory is not null)
+        {
+            if (string.Equals(rawCategory, UncategorizedCode, StringComparison.OrdinalIgnoreCase) || rawCategory == "0")
+            {
+                resolvedCategoryCode = UncategorizedCode;
+            }
+            else
+            {
+                var matched = categories.FirstOrDefault(c =>
+                    string.Equals(c.Code, rawCategory, StringComparison.OrdinalIgnoreCase) ||
+                    (int.TryParse(rawCategory, CultureInfo.InvariantCulture, out var sortOrder) && c.SortOrder == sortOrder));
+                resolvedCategoryCode = matched?.Code ?? rawCategory.ToUpperInvariant();
+            }
+        }
+
+        var fromUtc = DateTime.SpecifyKind(effectiveFrom.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+        var toExclusiveUtc = DateTime.SpecifyKind(effectiveTo.AddDays(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+        var normalizedStatus = string.IsNullOrWhiteSpace(status) ? null : status.Trim();
+
+        return (new ParsedFilters(
+            effectiveFrom,
+            effectiveTo,
+            fromUtc,
+            toExclusiveUtc,
+            resolvedCategoryCode,
+            parsedSupplierId,
+            normalizedStatus), null);
+    }
+
+    private static bool MatchesCategory(string? requestCategoryCode, string? categoryFilterCode)
+    {
+        if (categoryFilterCode is null) return true;
+        if (string.Equals(categoryFilterCode, UncategorizedCode, StringComparison.OrdinalIgnoreCase))
+            return string.IsNullOrWhiteSpace(requestCategoryCode);
+        return string.Equals(requestCategoryCode, categoryFilterCode, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static (int CategoryId, string CategoryCode, string CategoryName) ResolveCategoryMeta(
+        string? requestCategoryCode,
+        IReadOnlyDictionary<string, ProductCategory> categoryMap)
+    {
+        if (!string.IsNullOrWhiteSpace(requestCategoryCode) &&
+            categoryMap.TryGetValue(requestCategoryCode, out var cat))
+        {
+            return (cat.SortOrder, cat.Code, cat.Name);
+        }
+
+        return (0, UncategorizedCode, UncategorizedName);
+    }
+
+    private static string FormatPoNo(Guid orderId) =>
+        $"PO-{orderId.ToString("N")[..8].ToUpperInvariant()}";
+
+    private static decimal ComputeQuotationGrandTotal(Quotation quote, IReadOnlyDictionary<Guid, int> lineQtyById)
+    {
+        var subtotal = quote.Lines.Sum(l => l.UnitPrice * lineQtyById.GetValueOrDefault(l.RequestLineId));
+        var tax = decimal.Round(subtotal * quote.TaxRate / 100m, 2, MidpointRounding.AwayFromZero);
+        return subtotal + tax + quote.ShippingFee;
+    }
+
+    private static async Task<List<OrderWithRequest>> LoadFilteredOrdersAsync(
+        RequestDbContext db,
+        ParsedFilters filters,
+        CancellationToken ct)
+    {
+        var ordersQuery = db.PurchaseOrders
+            .AsNoTracking()
+            .Include(po => po.Lines)
+            .Include(po => po.Receipts)
+                .ThenInclude(r => r.Lines)
+            .Where(po => po.CreatedAtUtc >= filters.FromUtc && po.CreatedAtUtc < filters.ToExclusiveUtc);
+
+        if (filters.SupplierId.HasValue)
+            ordersQuery = ordersQuery.Where(po => po.SupplierId == filters.SupplierId.Value);
+
+        var orders = await ordersQuery
+            .OrderByDescending(po => po.CreatedAtUtc)
+            .ToListAsync(ct);
+
+        if (orders.Count == 0) return [];
+
+        var requestIds = orders.Select(po => po.RequestId).Distinct().ToList();
+        var requestMap = await db.Requests
+            .AsNoTracking()
+            .Where(r => !r.IsDeleted && requestIds.Contains(r.Id))
+            .ToDictionaryAsync(r => r.Id, ct);
+
+        return orders
+            .Where(po => requestMap.ContainsKey(po.RequestId))
+            .Select(po => new OrderWithRequest(po, requestMap[po.RequestId]))
+            .Where(x => filters.Status is null ||
+                        string.Equals(x.Request.Status.ToString(), filters.Status, StringComparison.OrdinalIgnoreCase))
+            .Where(x => MatchesCategory(x.Request.CategoryCode, filters.CategoryFilterCode))
+            .ToList();
+    }
+
+    private static List<AllocatedOrderLine> AllocateLines(
+        IEnumerable<OrderWithRequest> orders,
+        IReadOnlyDictionary<string, ProductCategory> categoryMap)
+    {
+        return orders.SelectMany(item =>
+        {
+            var po = item.Order;
+            var req = item.Request;
+            var poStatus = req.Status.ToString();
+            var isAwaiting = AwaitingDeliveryStatuses.Contains(req.Status);
+            var (catId, catCode, catName) = ResolveCategoryMeta(req.CategoryCode, categoryMap);
+
+            var poSubtotal = po.Lines.Sum(l => l.Quantity * l.UnitPrice);
+            var receivedByLineId = po.Receipts
+                .SelectMany(r => r.Lines)
+                .GroupBy(rl => rl.PurchaseOrderLineId)
+                .ToDictionary(g => g.Key, g => g.Sum(rl => rl.Quantity));
+
+            return po.Lines.Select(l =>
+            {
+                var receivedQty = receivedByLineId.GetValueOrDefault(l.Id);
+                var remainingQty = Math.Max(0, l.Quantity - receivedQty);
+                var lineSubtotal = l.Quantity * l.UnitPrice;
+                var lineTax = poSubtotal > 0m
+                    ? po.TaxAmount * (lineSubtotal / poSubtotal)
+                    : (po.Lines.Count > 0 ? po.TaxAmount / po.Lines.Count : 0m);
+                var allocatedShipping = poSubtotal > 0m
+                    ? po.ShippingFee * (lineSubtotal / poSubtotal)
+                    : (po.Lines.Count > 0 ? po.ShippingFee / po.Lines.Count : 0m);
+
+                return new AllocatedOrderLine(
+                    OrderId: po.Id,
+                    PoNo: FormatPoNo(po.Id),
+                    Status: poStatus,
+                    OrderedAtUtc: po.CreatedAtUtc,
+                    SupplierId: po.SupplierId,
+                    SupplierName: po.SupplierName,
+                    IsAwaiting: isAwaiting,
+                    CategoryId: catId,
+                    CategoryCode: catCode,
+                    CategoryName: catName,
+                    ItemName: l.ProductName,
+                    OrderedQuantity: l.Quantity,
+                    ReceivedQuantity: receivedQty,
+                    RemainingQuantity: remainingQty,
+                    UnitPrice: l.UnitPrice,
+                    SubtotalAmount: lineSubtotal,
+                    TaxAmount: lineTax,
+                    ShippingFee: allocatedShipping,
+                    LineAmount: lineSubtotal + lineTax + allocatedShipping);
+            });
+        }).ToList();
     }
 
     private static async Task<IResult> GetSummaryAsync(
         DateOnly? fromDate,
         DateOnly? toDate,
-        long? categoryId,
-        long? supplierId,
+        string? categoryId,
+        string? categoryCode,
+        string? supplierId,
         string? status,
-        AppDbContext db,
+        RequestDbContext db,
         CancellationToken ct)
     {
-        var (effectiveFrom, effectiveTo) = ResolveDateRange(fromDate, toDate);
-        if (effectiveFrom > effectiveTo)
-        {
-            return Results.Problem(
-                statusCode: 400,
-                title: "fromDate must be earlier than or equal to toDate.");
-        }
-
-        var fromUtc = DateTime.SpecifyKind(effectiveFrom.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
-        var toExclusiveUtc = DateTime.SpecifyKind(effectiveTo.AddDays(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
-
-        // 1. Đề xuất: đề xuất chưa có báo giá vẫn tính số lượng, giá trị tiền trả null
-        var requestRows = await db.Requests
+        var allCategories = await db.ProductCategories
             .AsNoTracking()
-            .Include(r => r.Revisions)
-                .ThenInclude(rev => rev.Lines)
-                    .ThenInclude(l => l.Category)
-            .Include(r => r.Revisions)
-                .ThenInclude(rev => rev.Quotations)
-            .Include(r => r.Revisions)
-                .ThenInclude(rev => rev.ApprovalSteps)
-            .Where(r => r.Revisions.Any(rev =>
-                rev.SubmittedAt.HasValue &&
-                rev.SubmittedAt.Value >= fromUtc &&
-                rev.SubmittedAt.Value < toExclusiveUtc))
+            .OrderBy(c => c.SortOrder)
             .ToListAsync(ct);
 
-        if (!string.IsNullOrWhiteSpace(status))
-        {
-            requestRows = requestRows
-                .Where(r => string.Equals(r.CurrentStatus, status.Trim(), StringComparison.OrdinalIgnoreCase))
-                .ToList();
-        }
+        var (filters, error) = TryParseFilters(fromDate, toDate, categoryId, categoryCode, supplierId, status, allCategories);
+        if (error is not null || filters is null) return error!;
 
-        if (categoryId.HasValue)
-        {
-            requestRows = requestRows
-                .Where(r => r.Revisions.Any(rev => rev.Lines.Any(l => l.CategoryId == categoryId.Value)))
-                .ToList();
-        }
+        var categoryMap = allCategories.ToDictionary(c => c.Code, StringComparer.OrdinalIgnoreCase);
 
-        if (supplierId.HasValue)
-        {
-            requestRows = requestRows
-                .Where(r => r.Revisions.Any(rev => rev.Quotations.Any(q => q.SupplierId == supplierId.Value)))
-                .ToList();
-        }
+        // 1. Đề xuất: đề xuất chưa có báo giá vẫn tính số lượng, giá trị tiền trả null
+        var allRequests = await db.Requests
+            .AsNoTracking()
+            .Where(r => !r.IsDeleted)
+            .Include(r => r.Lines)
+            .Include(r => r.History)
+            .Include(r => r.Quotations)
+                .ThenInclude(q => q.Lines)
+            .ToListAsync(ct);
+
+        var includeDraft = string.Equals(filters.Status, nameof(RequestStatus.Draft), StringComparison.OrdinalIgnoreCase);
+
+        var requestRows = allRequests
+            .Where(r => includeDraft || r.Status != RequestStatus.Draft)
+            .Where(r =>
+            {
+                var submittedAt = r.History
+                    .Where(h => h.ToStatus == RequestStatus.Submitted)
+                    .Select(h => (DateTime?)h.AtUtc)
+                    .Max() ?? r.CreatedAtUtc;
+                return submittedAt >= filters.FromUtc && submittedAt < filters.ToExclusiveUtc;
+            })
+            .Where(r => filters.Status is null ||
+                        string.Equals(r.Status.ToString(), filters.Status, StringComparison.OrdinalIgnoreCase))
+            .Where(r => MatchesCategory(r.CategoryCode, filters.CategoryFilterCode))
+            .Where(r => !filters.SupplierId.HasValue || r.Quotations.Any(q => q.SupplierId == filters.SupplierId.Value))
+            .ToList();
+
+        var lineQtyByRequestId = requestRows.ToDictionary(
+            r => r.Id,
+            r => (IReadOnlyDictionary<Guid, int>)r.Lines.ToDictionary(l => l.Id, l => l.Quantity));
 
         var requestCount = requestRows.Count;
-        var unquotedRequestCount = requestRows.Count(r => !r.Revisions.Any(rev => rev.Quotations.Count > 0));
-
+        var unquotedRequestCount = requestRows.Count(r => r.Quotations.Count == 0);
         var rejectedOrReturnedCount = requestRows.Count(r =>
-            (!string.IsNullOrWhiteSpace(r.CurrentStatus) &&
-             RejectedOrReturnedTokens.Any(tok => r.CurrentStatus.Contains(tok, StringComparison.OrdinalIgnoreCase))) ||
-            r.Revisions.SelectMany(rev => rev.ApprovalSteps).Any(s =>
-                !string.IsNullOrWhiteSpace(s.Decision) &&
-                RejectedOrReturnedTokens.Any(tok => s.Decision.Contains(tok, StringComparison.OrdinalIgnoreCase))));
+            RejectedOrReturnedStatuses.Contains(r.Status) ||
+            r.History.Any(h => RejectedOrReturnedStatuses.Contains(h.ToStatus)));
 
-        var hasAnyQuotationInRequests = requestRows
-            .SelectMany(r => r.Revisions)
-            .SelectMany(rev => rev.Quotations)
-            .Any(q => !supplierId.HasValue || q.SupplierId == supplierId.Value);
+        var quotedValues = requestRows
+            .SelectMany(r => r.Quotations
+                .Where(q => !filters.SupplierId.HasValue || q.SupplierId == filters.SupplierId.Value)
+                .Select(q => ComputeQuotationGrandTotal(q, lineQtyByRequestId[r.Id])))
+            .ToList();
 
-        decimal? totalQuotedRequestAmount = hasAnyQuotationInRequests
-            ? requestRows
-                .SelectMany(r => r.Revisions)
-                .SelectMany(rev => rev.Quotations)
-                .Where(q => !supplierId.HasValue || q.SupplierId == supplierId.Value)
-                .Sum(q => q.TotalAmount)
-            : null;
+        decimal? totalQuotedRequestAmount = quotedValues.Count > 0 ? quotedValues.Sum() : null;
 
         var requestsByStatus = requestRows
-            .GroupBy(r => string.IsNullOrWhiteSpace(r.CurrentStatus) ? "Unknown" : r.CurrentStatus)
+            .GroupBy(r => r.Status.ToString())
             .Select(g =>
             {
-                var statusQuotations = g.SelectMany(r => r.Revisions)
-                    .SelectMany(rev => rev.Quotations)
-                    .Where(q => !supplierId.HasValue || q.SupplierId == supplierId.Value)
+                var statusAmounts = g.SelectMany(r => r.Quotations
+                    .Where(q => !filters.SupplierId.HasValue || q.SupplierId == filters.SupplierId.Value)
+                    .Select(q => ComputeQuotationGrandTotal(q, lineQtyByRequestId[r.Id])))
                     .ToList();
 
                 return new
                 {
                     status = g.Key,
                     count = g.Count(),
-                    unquotedCount = g.Count(r => !r.Revisions.Any(rev => rev.Quotations.Count > 0)),
-                    amount = statusQuotations.Count > 0 ? (decimal?)statusQuotations.Sum(q => q.TotalAmount) : null
+                    unquotedCount = g.Count(r => r.Quotations.Count == 0),
+                    amount = statusAmounts.Count > 0 ? (decimal?)statusAmounts.Sum() : null
                 };
             })
             .OrderByDescending(x => x.count)
             .ToList();
 
         // 2. Đơn mua hàng (PO), trạng thái giao hàng, thuế & phí vận chuyển
-        var ordersQuery = db.PurchaseOrders
-            .AsNoTracking()
-            .Include(po => po.Quotation)
-            .Include(po => po.Lines)
-                .ThenInclude(l => l.ReceiptLines)
-            .Include(po => po.Lines)
-                .ThenInclude(l => l.QuotationLine)
-                    .ThenInclude(ql => ql.RequestLine)
-                        .ThenInclude(rl => rl.Category)
-            .Where(po => po.OrderedAt >= fromUtc && po.OrderedAt < toExclusiveUtc);
-
-        if (supplierId.HasValue)
-            ordersQuery = ordersQuery.Where(po => po.SupplierId == supplierId.Value);
-
-        if (!string.IsNullOrWhiteSpace(status))
-            ordersQuery = ordersQuery.Where(po => po.Status == status.Trim());
-
-        var ordersInRange = await ordersQuery.ToListAsync(ct);
-
-        if (categoryId.HasValue)
-        {
-            ordersInRange = ordersInRange
-                .Where(po => po.Lines.Any(l => l.QuotationLine.RequestLine.CategoryId == categoryId.Value))
-                .ToList();
-        }
-
+        var ordersInRange = await LoadFilteredOrdersAsync(db, filters, ct);
+        var allocatedLines = AllocateLines(ordersInRange, categoryMap);
         var hasOrders = ordersInRange.Count > 0;
-        var allLines = ordersInRange.SelectMany(po => po.Lines).ToList();
 
-        decimal? subtotalOrderAmount = hasOrders
-            ? allLines.Sum(l => l.Quantity * l.UnitPrice)
-            : null;
+        decimal? subtotalOrderAmount = hasOrders ? ordersInRange.Sum(x => x.Order.Subtotal) : null;
+        decimal? totalTaxAmount = hasOrders ? ordersInRange.Sum(x => x.Order.TaxAmount) : null;
+        decimal? totalShippingFee = hasOrders ? ordersInRange.Sum(x => x.Order.ShippingFee) : null;
+        decimal? totalOrderAmount = hasOrders ? ordersInRange.Sum(x => x.Order.GrandTotal) : null;
 
-        decimal? totalTaxAmount = hasOrders
-            ? allLines.Sum(l => l.QuotationLine.TaxAmount * l.Quantity)
-            : null;
-
-        decimal? totalShippingFee = hasOrders
-            ? ordersInRange.Sum(po => po.Quotation?.ShippingFee ?? 0m)
-            : null;
-
-        decimal? totalOrderAmount = hasOrders
-            ? (subtotalOrderAmount ?? 0m) + (totalTaxAmount ?? 0m) + (totalShippingFee ?? 0m)
-            : null;
-
-        var awaitingDeliveryCount = ordersInRange.Count(po =>
-            !string.IsNullOrWhiteSpace(po.Status) &&
-            AwaitingDeliveryStatuses.Contains(po.Status, StringComparer.OrdinalIgnoreCase));
-
-        var fullyReceivedCount = ordersInRange.Count(po =>
-            !string.IsNullOrWhiteSpace(po.Status) &&
-            FullyReceivedStatuses.Contains(po.Status, StringComparer.OrdinalIgnoreCase));
-
-        var missingQuantity = hasOrders
-            ? allLines.Sum(l => Math.Max(0, l.Quantity - l.ReceiptLines.Sum(rl => rl.AcceptedQty)))
-            : 0;
+        var awaitingDeliveryCount = ordersInRange.Count(x => AwaitingDeliveryStatuses.Contains(x.Request.Status));
+        var fullyReceivedCount = ordersInRange.Count(x => FullyReceivedStatuses.Contains(x.Request.Status));
+        var missingQuantity = hasOrders ? allocatedLines.Sum(x => x.RemainingQuantity) : 0;
 
         var orderAmountByDate = ordersInRange
-            .GroupBy(po => DateOnly.FromDateTime(DateTime.SpecifyKind(po.OrderedAt, DateTimeKind.Utc)))
-            .Select(g =>
+            .GroupBy(x => DateOnly.FromDateTime(DateTime.SpecifyKind(x.Order.CreatedAtUtc, DateTimeKind.Utc)))
+            .Select(g => new
             {
-                var daySubtotal = g.Sum(po => po.Lines.Sum(l => l.Quantity * l.UnitPrice));
-                var dayTax = g.Sum(po => po.Lines.Sum(l => l.QuotationLine.TaxAmount * l.Quantity));
-                var dayShipping = g.Sum(po => po.Quotation?.ShippingFee ?? 0m);
-                return new
-                {
-                    date = g.Key.ToString("yyyy-MM-dd"),
-                    subtotalAmount = daySubtotal,
-                    taxAmount = dayTax,
-                    shippingFee = dayShipping,
-                    amount = (decimal?)(daySubtotal + dayTax + dayShipping),
-                    orderCount = g.Count()
-                };
+                date = g.Key.ToString("yyyy-MM-dd"),
+                subtotalAmount = g.Sum(x => x.Order.Subtotal),
+                taxAmount = g.Sum(x => x.Order.TaxAmount),
+                shippingFee = g.Sum(x => x.Order.ShippingFee),
+                amount = (decimal?)g.Sum(x => x.Order.GrandTotal),
+                orderCount = g.Count()
             })
             .OrderBy(x => x.date)
             .ToList();
 
         // 3. Bảng tổng hợp theo danh mục: trả đủ mọi danh mục (kể cả chưa có đơn -> giá trị 0)
-        var allCategories = await db.Categories
-            .AsNoTracking()
-            .Where(c => !categoryId.HasValue || c.Id == categoryId.Value)
-            .OrderBy(c => c.Id)
-            .ToListAsync(ct);
-
-        var allocatedLines = ordersInRange.SelectMany(po =>
-        {
-            var poSubtotal = po.Lines.Sum(l => l.Quantity * l.UnitPrice);
-            var poShipping = po.Quotation?.ShippingFee ?? 0m;
-            var isAwaiting = !string.IsNullOrWhiteSpace(po.Status) &&
-                             AwaitingDeliveryStatuses.Contains(po.Status, StringComparer.OrdinalIgnoreCase);
-
-            return po.Lines.Select(l =>
-            {
-                var lineSubtotal = l.Quantity * l.UnitPrice;
-                var lineTax = l.QuotationLine.TaxAmount * l.Quantity;
-                var allocatedShipping = poSubtotal > 0m
-                    ? poShipping * (lineSubtotal / poSubtotal)
-                    : (po.Lines.Count > 0 ? poShipping / po.Lines.Count : 0m);
-
-                return new
-                {
-                    OrderId = po.Id,
-                    IsAwaiting = isAwaiting,
-                    CategoryId = l.QuotationLine.RequestLine.CategoryId,
-                    CategoryCode = ResolveCategoryCode(l.QuotationLine.RequestLine.Category),
-                    CategoryName = l.QuotationLine.RequestLine.Category?.Name ?? "Uncategorized",
-                    Quantity = l.Quantity,
-                    MissingQty = Math.Max(0, l.Quantity - l.ReceiptLines.Sum(rl => rl.AcceptedQty)),
-                    Subtotal = lineSubtotal,
-                    Tax = lineTax,
-                    Shipping = allocatedShipping,
-                    GrossAmount = lineSubtotal + lineTax + allocatedShipping
-                };
-            });
-        }).ToList();
-
-        var requestLinesInRange = requestRows
-            .SelectMany(r => r.Revisions
-                .OrderByDescending(rev => rev.RevisionNo)
-                .Take(1)
-                .SelectMany(rev => rev.Lines.Select(l => new { RequestId = r.Id, l.CategoryId })))
+        var summaryCategories = allCategories
+            .Where(c => filters.CategoryFilterCode is null ||
+                        string.Equals(c.Code, filters.CategoryFilterCode, StringComparison.OrdinalIgnoreCase))
+            .Select(c => (Id: c.SortOrder, Code: c.Code, Name: c.Name))
             .ToList();
 
-        var categorySummary = allCategories.Select(cat =>
+        var hasUncategorized =
+            string.Equals(filters.CategoryFilterCode, UncategorizedCode, StringComparison.OrdinalIgnoreCase) ||
+            requestRows.Any(r => string.IsNullOrWhiteSpace(r.CategoryCode)) ||
+            ordersInRange.Any(x => string.IsNullOrWhiteSpace(x.Request.CategoryCode));
+
+        if (hasUncategorized)
+            summaryCategories.Add((Id: 0, Code: UncategorizedCode, Name: UncategorizedName));
+
+        var categorySummary = summaryCategories.Select(cat =>
         {
-            var catLines = allocatedLines.Where(x => x.CategoryId == cat.Id).ToList();
-            var reqCountForCat = requestLinesInRange
-                .Where(x => x.CategoryId == cat.Id)
-                .Select(x => x.RequestId)
-                .Distinct()
-                .Count();
+            var catLines = allocatedLines
+                .Where(x => string.Equals(x.CategoryCode, cat.Code, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            var reqCountForCat = requestRows.Count(r =>
+                string.Equals(
+                    string.IsNullOrWhiteSpace(r.CategoryCode) ? UncategorizedCode : r.CategoryCode,
+                    cat.Code,
+                    StringComparison.OrdinalIgnoreCase));
 
             var awaitingOrdersForCat = catLines
                 .Where(x => x.IsAwaiting)
@@ -276,17 +404,17 @@ public static class FoDashboardEndpoints
             return new
             {
                 categoryId = cat.Id,
-                categoryCode = ResolveCategoryCode(cat),
-                categoryName = string.IsNullOrWhiteSpace(cat.Name) ? "Uncategorized" : cat.Name,
+                categoryCode = cat.Code,
+                categoryName = cat.Name,
                 requestCount = reqCountForCat,
                 awaitingDeliveryOrderCount = awaitingOrdersForCat,
                 orderCount = orderCountForCat,
-                quantity = catLines.Sum(x => x.Quantity),
-                missingQuantity = catLines.Sum(x => x.MissingQty),
-                subtotalAmount = catLines.Sum(x => x.Subtotal),
-                taxAmount = catLines.Sum(x => x.Tax),
-                shippingFee = catLines.Sum(x => x.Shipping),
-                amount = catLines.Sum(x => x.GrossAmount)
+                quantity = catLines.Sum(x => x.OrderedQuantity),
+                missingQuantity = catLines.Sum(x => x.RemainingQuantity),
+                subtotalAmount = catLines.Sum(x => x.SubtotalAmount),
+                taxAmount = catLines.Sum(x => x.TaxAmount),
+                shippingFee = catLines.Sum(x => x.ShippingFee),
+                amount = catLines.Sum(x => x.LineAmount)
             };
         }).ToList();
 
@@ -294,11 +422,11 @@ public static class FoDashboardEndpoints
         {
             filter = new
             {
-                fromDate = effectiveFrom.ToString("yyyy-MM-dd"),
-                toDate = effectiveTo.ToString("yyyy-MM-dd"),
-                categoryId,
-                supplierId,
-                status
+                fromDate = filters.FromDate.ToString("yyyy-MM-dd"),
+                toDate = filters.ToDate.ToString("yyyy-MM-dd"),
+                categoryId = filters.CategoryFilterCode,
+                supplierId = filters.SupplierId,
+                status = filters.Status
             },
             kpis = new
             {
@@ -326,100 +454,52 @@ public static class FoDashboardEndpoints
     private static async Task<IResult> GetDetailsAsync(
         DateOnly? fromDate,
         DateOnly? toDate,
-        long? categoryId,
-        long? supplierId,
+        string? categoryId,
+        string? categoryCode,
+        string? supplierId,
         string? status,
-        AppDbContext db,
+        RequestDbContext db,
         CancellationToken ct)
     {
-        var (effectiveFrom, effectiveTo) = ResolveDateRange(fromDate, toDate);
-        if (effectiveFrom > effectiveTo)
+        var allCategories = await db.ProductCategories.AsNoTracking().ToListAsync(ct);
+        var (filters, error) = TryParseFilters(fromDate, toDate, categoryId, categoryCode, supplierId, status, allCategories);
+        if (error is not null || filters is null) return error!;
+
+        var categoryMap = allCategories.ToDictionary(c => c.Code, StringComparer.OrdinalIgnoreCase);
+        var orders = await LoadFilteredOrdersAsync(db, filters, ct);
+        var allocated = AllocateLines(orders, categoryMap);
+
+        var rows = allocated.Select(l => new
         {
-            return Results.Problem(
-                statusCode: 400,
-                title: "fromDate must be earlier than or equal to toDate.");
-        }
-
-        var fromUtc = DateTime.SpecifyKind(effectiveFrom.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
-        var toExclusiveUtc = DateTime.SpecifyKind(effectiveTo.AddDays(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
-
-        var query = db.PurchaseOrders
-            .AsNoTracking()
-            .Include(po => po.Supplier)
-            .Include(po => po.Quotation)
-            .Include(po => po.Lines)
-                .ThenInclude(l => l.ReceiptLines)
-            .Include(po => po.Lines)
-                .ThenInclude(l => l.QuotationLine)
-                    .ThenInclude(ql => ql.RequestLine)
-                        .ThenInclude(rl => rl.Category)
-            .Where(po => po.OrderedAt >= fromUtc && po.OrderedAt < toExclusiveUtc);
-
-        if (supplierId.HasValue)
-            query = query.Where(po => po.SupplierId == supplierId.Value);
-
-        if (!string.IsNullOrWhiteSpace(status))
-            query = query.Where(po => po.Status == status.Trim());
-
-        var orders = await query.OrderByDescending(po => po.OrderedAt).ToListAsync(ct);
-
-        if (categoryId.HasValue)
-        {
-            orders = orders
-                .Where(po => po.Lines.Any(l => l.QuotationLine.RequestLine.CategoryId == categoryId.Value))
-                .ToList();
-        }
-
-        var rows = orders.SelectMany(po =>
-        {
-            var poSubtotal = po.Lines.Sum(l => l.Quantity * l.UnitPrice);
-            var poShipping = po.Quotation?.ShippingFee ?? 0m;
-
-            return po.Lines
-                .Where(l => !categoryId.HasValue || l.QuotationLine.RequestLine.CategoryId == categoryId.Value)
-                .Select(l =>
-                {
-                    var receivedQty = l.ReceiptLines.Sum(rl => rl.AcceptedQty);
-                    var remainingQty = Math.Max(0, l.Quantity - receivedQty);
-                    var lineSubtotal = l.Quantity * l.UnitPrice;
-                    var lineTax = l.QuotationLine.TaxAmount * l.Quantity;
-                    var allocatedShipping = poSubtotal > 0m
-                        ? poShipping * (lineSubtotal / poSubtotal)
-                        : (po.Lines.Count > 0 ? poShipping / po.Lines.Count : 0m);
-
-                    return new
-                    {
-                        purchaseOrderId = po.Id,
-                        po.PoNo,
-                        po.Status,
-                        orderedAt = po.OrderedAt,
-                        supplierId = po.SupplierId,
-                        supplierName = po.Supplier.Name,
-                        categoryId = l.QuotationLine.RequestLine.CategoryId,
-                        categoryCode = ResolveCategoryCode(l.QuotationLine.RequestLine.Category),
-                        categoryName = l.QuotationLine.RequestLine.Category?.Name ?? "Uncategorized",
-                        itemName = l.QuotationLine.RequestLine.ItemName,
-                        orderedQuantity = l.Quantity,
-                        receivedQuantity = receivedQty,
-                        remainingQuantity = remainingQty,
-                        unitPrice = l.UnitPrice,
-                        subtotalAmount = lineSubtotal,
-                        taxAmount = lineTax,
-                        shippingFee = allocatedShipping,
-                        lineAmount = lineSubtotal + lineTax + allocatedShipping
-                    };
-                });
+            purchaseOrderId = l.OrderId,
+            poNo = l.PoNo,
+            status = l.Status,
+            orderedAt = l.OrderedAtUtc,
+            supplierId = l.SupplierId,
+            supplierName = l.SupplierName,
+            categoryId = l.CategoryId,
+            categoryCode = l.CategoryCode,
+            categoryName = l.CategoryName,
+            itemName = l.ItemName,
+            orderedQuantity = l.OrderedQuantity,
+            receivedQuantity = l.ReceivedQuantity,
+            remainingQuantity = l.RemainingQuantity,
+            unitPrice = l.UnitPrice,
+            subtotalAmount = l.SubtotalAmount,
+            taxAmount = l.TaxAmount,
+            shippingFee = l.ShippingFee,
+            lineAmount = l.LineAmount
         }).ToList();
 
         return Results.Ok(new
         {
             filter = new
             {
-                fromDate = effectiveFrom.ToString("yyyy-MM-dd"),
-                toDate = effectiveTo.ToString("yyyy-MM-dd"),
-                categoryId,
-                supplierId,
-                status
+                fromDate = filters.FromDate.ToString("yyyy-MM-dd"),
+                toDate = filters.ToDate.ToString("yyyy-MM-dd"),
+                categoryId = filters.CategoryFilterCode,
+                supplierId = filters.SupplierId,
+                status = filters.Status
             },
             totalRows = rows.Count,
             items = rows
@@ -429,89 +509,48 @@ public static class FoDashboardEndpoints
     private static async Task<IResult> ExportAsync(
         DateOnly? fromDate,
         DateOnly? toDate,
-        long? categoryId,
-        long? supplierId,
+        string? categoryId,
+        string? categoryCode,
+        string? supplierId,
         string? status,
-        AppDbContext db,
+        RequestDbContext db,
         CancellationToken ct)
     {
-        var (effectiveFrom, effectiveTo) = ResolveDateRange(fromDate, toDate);
-        if (effectiveFrom > effectiveTo)
-        {
-            return Results.Problem(
-                statusCode: 400,
-                title: "fromDate must be earlier than or equal to toDate.");
-        }
+        var allCategories = await db.ProductCategories.AsNoTracking().ToListAsync(ct);
+        var (filters, error) = TryParseFilters(fromDate, toDate, categoryId, categoryCode, supplierId, status, allCategories);
+        if (error is not null || filters is null) return error!;
 
-        var fromUtc = DateTime.SpecifyKind(effectiveFrom.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
-        var toExclusiveUtc = DateTime.SpecifyKind(effectiveTo.AddDays(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
-
-        var orders = await db.PurchaseOrders
-            .AsNoTracking()
-            .Include(po => po.Supplier)
-            .Include(po => po.Quotation)
-            .Include(po => po.Lines)
-                .ThenInclude(l => l.ReceiptLines)
-            .Include(po => po.Lines)
-                .ThenInclude(l => l.QuotationLine)
-                    .ThenInclude(ql => ql.RequestLine)
-                        .ThenInclude(rl => rl.Category)
-            .Where(po => po.OrderedAt >= fromUtc && po.OrderedAt < toExclusiveUtc
-                && (!supplierId.HasValue || po.SupplierId == supplierId.Value)
-                && (string.IsNullOrWhiteSpace(status) || po.Status == status.Trim()))
-            .OrderByDescending(po => po.OrderedAt)
-            .ToListAsync(ct);
+        var categoryMap = allCategories.ToDictionary(c => c.Code, StringComparer.OrdinalIgnoreCase);
+        var orders = await LoadFilteredOrdersAsync(db, filters, ct);
+        var allocated = AllocateLines(orders, categoryMap);
 
         var sb = new StringBuilder();
         sb.AppendLine("PoNo,Status,OrderedAtUtc,SupplierName,CategoryCode,CategoryName,ItemName,OrderedQty,ReceivedQty,RemainingQty,UnitPrice,SubtotalAmount,TaxAmount,ShippingFee,LineAmount");
 
-        foreach (var po in orders)
+        foreach (var l in allocated)
         {
-            var poSubtotal = po.Lines.Sum(l => l.Quantity * l.UnitPrice);
-            var poShipping = po.Quotation?.ShippingFee ?? 0m;
-
-            foreach (var l in po.Lines.Where(l => !categoryId.HasValue || l.QuotationLine.RequestLine.CategoryId == categoryId.Value))
-            {
-                var receivedQty = l.ReceiptLines.Sum(rl => rl.AcceptedQty);
-                var remainingQty = Math.Max(0, l.Quantity - receivedQty);
-                var lineSubtotal = l.Quantity * l.UnitPrice;
-                var lineTax = l.QuotationLine.TaxAmount * l.Quantity;
-                var allocatedShipping = poSubtotal > 0m
-                    ? poShipping * (lineSubtotal / poSubtotal)
-                    : (po.Lines.Count > 0 ? poShipping / po.Lines.Count : 0m);
-                var lineAmount = lineSubtotal + lineTax + allocatedShipping;
-                var catCode = ResolveCategoryCode(l.QuotationLine.RequestLine.Category);
-                var catName = l.QuotationLine.RequestLine.Category?.Name ?? "Uncategorized";
-                var itemName = l.QuotationLine.RequestLine.ItemName;
-
-                sb.AppendLine(string.Join(",",
-                    EscapeCsv(po.PoNo),
-                    EscapeCsv(po.Status),
-                    EscapeCsv(po.OrderedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-                    EscapeCsv(po.Supplier.Name),
-                    EscapeCsv(catCode),
-                    EscapeCsv(catName),
-                    EscapeCsv(itemName),
-                    l.Quantity.ToString(CultureInfo.InvariantCulture),
-                    receivedQty.ToString(CultureInfo.InvariantCulture),
-                    remainingQty.ToString(CultureInfo.InvariantCulture),
-                    l.UnitPrice.ToString(CultureInfo.InvariantCulture),
-                    lineSubtotal.ToString(CultureInfo.InvariantCulture),
-                    lineTax.ToString(CultureInfo.InvariantCulture),
-                    allocatedShipping.ToString(CultureInfo.InvariantCulture),
-                    lineAmount.ToString(CultureInfo.InvariantCulture)));
-            }
+            sb.AppendLine(string.Join(",",
+                EscapeCsv(l.PoNo),
+                EscapeCsv(l.Status),
+                EscapeCsv(l.OrderedAtUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                EscapeCsv(l.SupplierName),
+                EscapeCsv(l.CategoryCode),
+                EscapeCsv(l.CategoryName),
+                EscapeCsv(l.ItemName),
+                l.OrderedQuantity.ToString(CultureInfo.InvariantCulture),
+                l.ReceivedQuantity.ToString(CultureInfo.InvariantCulture),
+                l.RemainingQuantity.ToString(CultureInfo.InvariantCulture),
+                l.UnitPrice.ToString(CultureInfo.InvariantCulture),
+                l.SubtotalAmount.ToString(CultureInfo.InvariantCulture),
+                l.TaxAmount.ToString(CultureInfo.InvariantCulture),
+                l.ShippingFee.ToString(CultureInfo.InvariantCulture),
+                l.LineAmount.ToString(CultureInfo.InvariantCulture)));
         }
 
         var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
-        var fileName = $"fo-dashboard-{effectiveFrom:yyyyMMdd}-{effectiveTo:yyyyMMdd}.csv";
+        var fileName = $"fo-dashboard-{filters.FromDate:yyyyMMdd}-{filters.ToDate:yyyyMMdd}.csv";
         return Results.File(bytes, "text/csv; charset=utf-8", fileName);
     }
-
-    private static string ResolveCategoryCode(Entities.Category? category) =>
-        category is null || string.IsNullOrWhiteSpace(category.Name)
-            ? "UNCATEGORIZED"
-            : $"CAT-{category.Id}";
 
     private static string EscapeCsv(string? value)
     {
