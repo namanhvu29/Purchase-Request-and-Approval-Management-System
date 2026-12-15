@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using PurchaseRequests.Api.Data;
+
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -19,9 +22,21 @@ if (args is ["hash-password"])
 }
 
 var builder = WebApplication.CreateBuilder(args);
+<<<<<<< HEAD
 // Railway supplies PORT; bind every interface when launched without the Docker entrypoint.
 if (int.TryParse(builder.Configuration["PORT"], out var port) && port is > 0 and <= 65535)
     builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+=======
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection");
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(connectionString)
+           .UseSnakeCaseNamingConvention());
+
+
+>>>>>>> origin/feat/issue-12-db-01
 var auth = builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions();
 var demoPassword = builder.Configuration["Auth:DemoPassword"];
 if (builder.Environment.IsDevelopment() && auth.Users.Count == 0 && !string.IsNullOrEmpty(demoPassword))
@@ -137,6 +152,7 @@ builder.Services.AddAuthorizationBuilder()
 
 var app = builder.Build();
 
+<<<<<<< HEAD
 if (sqliteDevelopment)
 {
     using var scope = app.Services.CreateScope();
@@ -158,6 +174,20 @@ using (var scope = app.Services.CreateScope())
         db.SaveChanges();
     }
 }
+=======
+//Gọi DbSeeder.SeedAsync để seed dữ liệu mẫu khi khởi động ứng dụng
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+
+    await dbContext.Database.MigrateAsync();
+    await DbSeeder.SeedAsync(dbContext, config["Auth:DemoPassword"]);
+}
+////////////////////////////////
+
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
+>>>>>>> origin/feat/issue-12-db-01
 
 if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("ApiDocs:Enabled"))
 {
