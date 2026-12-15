@@ -389,6 +389,18 @@ Mẫu cho mỗi mục:
 - **Kiểm chứng:** _(điền)_
 - **Commit/PR:** `7aac571`
 
+### P-34 — 15/12/2026 — Nối dữ liệu thật vào Dashboard của Finance Officer
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Kiên đã sửa api rồi, kiểm tra và kết nối lại
+
+  > kiên sửa rồi đó
+- **Ngữ cảnh đưa cho AI:** Khung Dashboard ở P-28. Trước đó Trang đã nhờ AI kiểm tra API của Kiên ba lần (nhánh `feat/issue-14-db-03`, `feat/issue-15-db-04`); các lần đó API chưa map hoặc làm hỏng API đang dùng. Commit mới `8a74f32` của Kiên map `GET /api/dashboard/fo/summary`, bật lại API đơn hàng và giới hạn quyền Finance.
+- **Tóm tắt đầu ra:** AI nối Dashboard với `/api/dashboard/fo/summary` theo khoảng ngày của bộ lọc: 4 thẻ KPI (số đề xuất kèm số chưa có báo giá, giá trị đặt hàng gồm thuế và phí, đơn còn chờ giao kèm số hàng thiếu, đơn đã nhận đủ), biểu đồ cột giá trị đặt hàng theo ngày (gộp theo tháng khi khoảng dài hơn 62 ngày), biểu đồ thanh số đề xuất theo trạng thái, bảng theo danh mục với dòng tổng khớp KPI. Khoảng ngày sai không gọi API; đổi khoảng liên tục thì hủy phản hồi cũ. AI báo backend của Kiên giờ bắt buộc có PostgreSQL nên không chạy được trên máy (33/38 test lỗi) và Dashboard đọc database riêng, không phải dữ liệu app đang ghi; AI kiểm tra giao diện bằng server giả trả JSON đúng cấu trúc mẫu. Lần kiểm tra sau (commit `50bdd20`): Dashboard của Kiên đã đọc `RequestDbContext`, nhánh đã gồm `main`, 42/42 test qua; AI chạy backend của Kiên với SQLite, tạo đề xuất, báo giá, đơn và phiếu nhận qua API của app, lùi một đơn sang tháng 11, rồi đối chiếu Dashboard với các khoảng This month, Last 30 days, tháng 11, tháng 10 (trống) và This year.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** PR #39 (nhánh `feat/issue-10-receiving-dashboard`)
+
 ## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
 
 <!-- Đề yêu cầu báo cáo có ít nhất 3 trường hợp cho cả nhóm. Ghi chi tiết để Mạnh lấy vào báo cáo. -->
@@ -431,6 +443,7 @@ Mẫu cho mỗi mục:
 | 15/12 | Confirm Handover trên màn nhận hàng của Finance | P-27 |
 | 15/12 | Khung trang Dashboard của Finance (chưa có API tổng hợp) | P-28 |
 | 15/12 | Chuẩn bị cấu hình deploy Cloudflare Pages (chưa publish) | P-29 |
+| 15/12 | Dashboard Finance dùng dữ liệu từ API tổng hợp (DB-04) | P-34 |
 
 ## 5. Phần đóng góp: tự làm và AI hỗ trợ
 
