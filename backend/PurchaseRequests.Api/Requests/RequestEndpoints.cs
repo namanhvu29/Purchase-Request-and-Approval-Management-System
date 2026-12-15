@@ -48,6 +48,7 @@ public static class RequestEndpoints
     private static IResult Conflict(string title) => Results.Problem(statusCode: 409, title: title);
     private static IResult Forbidden() => Results.Problem(statusCode: 403, title: "Not authorized for this request.");
     private static IResult Missing() => Results.Problem(statusCode: 404, title: "Resource not found.");
+    private static IResult TooLarge() => Bad("The combined quantity of the same item is too large.");
 
     private static async Task<IResult> List(RequestDbContext db, ClaimsPrincipal user,
         int page = 1, int pageSize = 20, string? status = null, string? search = null,
@@ -172,6 +173,7 @@ public static class RequestEndpoints
         var line = new RequestLine { RequestId = id, ProductName = name!, CatalogItemId = body.CatalogItemId, Quantity = body.Quantity };
         item!.Lines.Add(line);
         db.RequestLines.Add(line);
+        if (!MergeDuplicateLines(db, item, line)) return TooLarge();
         return await Save(db, item, "LineAdded", Actor(user), item.Status, created: true);
     }
 
@@ -188,6 +190,7 @@ public static class RequestEndpoints
         line.ProductName = name!;
         line.CatalogItemId = body.CatalogItemId;
         line.Quantity = body.Quantity;
+        if (!MergeDuplicateLines(db, item, line)) return TooLarge();
         return await Save(db, item, "LineEdited", Actor(user), item.Status);
     }
 
@@ -277,7 +280,7 @@ public static class RequestEndpoints
     private static async Task<(string? Name, IResult? Error)> ResolveProduct(RequestDbContext db,
         string? categoryCode, string? productName, int? catalogItemId)
     {
-        if (catalogItemId is null) return (productName!.Trim(), null);
+        if (catalogItemId is null) return (CollapseSpaces(productName!), null);
         var catalogItem = await db.CatalogItems.AsNoTracking().FirstOrDefaultAsync(x => x.Id == catalogItemId);
         if (catalogItem is null || catalogItem.CategoryCode != categoryCode)
             return (null, Bad("The item does not belong to the request's category."));
@@ -313,15 +316,53 @@ public static class RequestEndpoints
         item.Lines.Clear();
         item.Lines.AddRange(lines);
         db.RequestLines.AddRange(lines);
+        if (!MergeDuplicateLines(db, item, null)) return TooLarge();
         item.CategoryCode = body.CategoryCode;
+        if (before == body.CategoryCode)
+            return await Save(db, item, "LinesReplaced", Actor(user), item.Status);
         return await Save(db, item, "CategoryChanged", Actor(user), item.Status,
             before is null ? null : $"{ProductCatalog.CategoryName(before)} → {ProductCatalog.CategoryName(body.CategoryCode)}");
+    }
+
+    /// <summary>Tên hàng Other: bỏ khoảng trắng đầu/cuối và gộp nhiều khoảng trắng liền nhau thành một.</summary>
+    internal static string CollapseSpaces(string value) =>
+        string.Join(' ', value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>
+    /// Khóa để nhận ra cùng một mặt hàng: mặt hàng có sẵn so theo mã (CatalogItemId); hàng Other chỉ so
+    /// với hàng Other, theo tên đã bỏ khoảng trắng thừa và không phân biệt hoa/thường.
+    /// </summary>
+    internal static string LineKey(RequestLine line) => line.CatalogItemId is int itemId
+        ? $"item:{itemId}"
+        : $"other:{CollapseSpaces(line.ProductName).ToLowerInvariant()}";
+
+    /// <summary>
+    /// Gộp các dòng cùng mặt hàng thành một dòng và cộng số lượng, để màn báo giá chỉ cần một đơn giá
+    /// cho mỗi mặt hàng. Dòng được giữ là dòng đã có sẵn: dòng vừa thêm/vừa sửa (<paramref name="touched"/>)
+    /// được cộng vào dòng kia rồi bỏ đi. Trả về false nếu tổng số lượng vượt giới hạn kiểu int.
+    /// </summary>
+    private static bool MergeDuplicateLines(RequestDbContext db, PurchaseRequest item, RequestLine? touched)
+    {
+        foreach (var group in item.Lines.GroupBy(LineKey).Where(g => g.Count() > 1).ToList())
+        {
+            var ordered = group.OrderBy(x => ReferenceEquals(x, touched) ? 1 : 0).ToList();
+            var total = ordered.Sum(x => (long)x.Quantity);
+            if (total > int.MaxValue) return false;
+            var kept = ordered[0];
+            kept.Quantity = (int)total;
+            foreach (var extra in ordered.Skip(1))
+            {
+                item.Lines.Remove(extra);
+                db.RequestLines.Remove(extra);
+            }
+        }
+        return true;
     }
 
     private static async Task<IResult> Save(RequestDbContext db, PurchaseRequest item, string action,
         string actor, RequestStatus? fromStatus, string? reason = null, bool created = false, bool noContent = false)
     {
-        if (item.Status == RequestStatus.Returned && action is "ReasonEdited" or "CategoryChanged" or "LineAdded" or "LineEdited" or "LineDeleted")
+        if (item.Status == RequestStatus.Returned && action is "ReasonEdited" or "CategoryChanged" or "LinesReplaced" or "LineAdded" or "LineEdited" or "LineDeleted")
         {
             var check = await db.QuoteFinancialChecks.FirstOrDefaultAsync(x => x.RequestId == item.Id);
             if (check is not null) db.QuoteFinancialChecks.Remove(check);

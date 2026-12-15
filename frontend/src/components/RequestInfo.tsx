@@ -21,6 +21,7 @@ const ACTION_LABELS: Record<string, string> = {
   Created: 'Created draft',
   ReasonEdited: 'Edited reason',
   CategoryChanged: 'Changed category',
+  LinesReplaced: 'Updated items',
   LineAdded: 'Added item',
   LineEdited: 'Edited item',
   LineDeleted: 'Removed item',

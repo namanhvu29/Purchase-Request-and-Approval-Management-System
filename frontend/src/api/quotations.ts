@@ -174,7 +174,15 @@ export interface QuoteProgress {
 }
 
 // Các thay đổi làm xác nhận ngân sách mất hiệu lực (backend xóa bản xác nhận khi có các thay đổi này).
-const INVALIDATES_CHECK = new Set(['QuotationDeleted', 'ReasonEdited', 'LineAdded', 'LineEdited', 'LineDeleted'])
+const INVALIDATES_CHECK = new Set([
+  'QuotationDeleted',
+  'ReasonEdited',
+  'CategoryChanged',
+  'LinesReplaced',
+  'LineAdded',
+  'LineEdited',
+  'LineDeleted',
+])
 
 export function quoteProgress(history: HistoryEvent[]): QuoteProgress {
   let quotationCount = 0

@@ -89,6 +89,9 @@ const isCatalogChoice = (item: ItemChoice): item is `${number}` => item !== '' &
 const isFreeText = (line: LineInput, category: ProductCategory | undefined) =>
   category?.isOther === true || line.item === OTHER_ITEM
 
+/** Bỏ khoảng trắng đầu/cuối và gộp nhiều khoảng trắng liền nhau, giống backend. */
+const collapseSpaces = (value: string) => value.trim().replace(/\s+/g, ' ')
+
 function toPayload(line: LineInput, category: ProductCategory | undefined): LineInputPayload {
   const quantity = Number(line.quantity)
   if (!isFreeText(line, category) && isCatalogChoice(line.item)) {
@@ -96,7 +99,70 @@ function toPayload(line: LineInput, category: ProductCategory | undefined): Line
     const name = category?.items.find((i) => i.id === catalogItemId)?.name ?? ''
     return { productName: name, catalogItemId, quantity }
   }
-  return { productName: line.productName.trim(), catalogItemId: null, quantity }
+  return { productName: collapseSpaces(line.productName), catalogItemId: null, quantity }
+}
+
+/**
+ * Khóa nhận ra cùng một mặt hàng, giống `LineKey` ở backend: mặt hàng có sẵn so theo mã; hàng Other chỉ so
+ * với hàng Other, theo tên đã bỏ khoảng trắng thừa, không phân biệt hoa/thường.
+ */
+function payloadKey(payload: Pick<LineInputPayload, 'productName' | 'catalogItemId'>): string {
+  return payload.catalogItemId !== null
+    ? `item:${payload.catalogItemId}`
+    : `other:${collapseSpaces(payload.productName).toLowerCase()}`
+}
+
+/** Khóa của một dòng trên form; null nếu dòng chưa chọn mặt hàng hoặc chưa nhập tên. */
+function lineKey(line: LineInput, category: ProductCategory | undefined): string | null {
+  if (!category) return null
+  if (isFreeText(line, category)) return line.productName.trim() ? payloadKey(toPayload(line, category)) : null
+  return isCatalogChoice(line.item) ? `item:${line.item}` : null
+}
+
+/** Với mỗi dòng trùng mặt hàng với một dòng phía trên: số thứ tự (từ 1) của dòng đầu tiên. */
+function duplicateOf(lines: LineInput[], category: ProductCategory | undefined): Map<number, number> {
+  const first = new Map<string, number>()
+  const result = new Map<number, number>()
+  lines.forEach((line, index) => {
+    const key = lineKey(line, category)
+    if (key === null) return
+    const seen = first.get(key)
+    if (seen === undefined) first.set(key, index)
+    else result.set(line.key, seen + 1)
+  })
+  return result
+}
+
+/**
+ * Gộp các dòng cùng mặt hàng thành một dòng ở vị trí của dòng đầu tiên, cộng số lượng. Ưu tiên giữ dòng đã
+ * lưu trên server (có id) để chỉ phải sửa số lượng; các dòng còn lại bị bỏ (dòng đã lưu sẽ bị xóa khi lưu).
+ */
+function mergeLines(lines: LineInput[], category: ProductCategory | undefined): LineInput[] {
+  const groups = new Map<string, LineInput[]>()
+  for (const line of lines) {
+    const key = lineKey(line, category)
+    if (key !== null) groups.set(key, [...(groups.get(key) ?? []), line])
+  }
+  const result: LineInput[] = []
+  const done = new Set<string>()
+  for (const line of lines) {
+    const key = lineKey(line, category)
+    if (key === null) {
+      result.push({ ...line })
+      continue
+    }
+    if (done.has(key)) continue
+    done.add(key)
+    const group = groups.get(key)!
+    if (group.length === 1) {
+      result.push({ ...line })
+      continue
+    }
+    const kept = group.find((l) => l.id) ?? group[0]
+    const total = group.reduce((sum, l) => sum + Number(l.quantity), 0)
+    result.push({ ...kept, item: line.item, productName: line.productName, quantity: String(total) })
+  }
+  return result
 }
 
 function validate(
@@ -145,6 +211,23 @@ function validate(
     }
   }
 
+  // Các dòng cùng mặt hàng được gộp khi lưu: tổng số lượng cũng phải nằm trong giới hạn.
+  const totals = new Map<string, { first: number; total: number }>()
+  for (const line of lines) {
+    const key = lineKey(line, category)
+    const quantity = Number(line.quantity)
+    if (key === null || !Number.isInteger(quantity)) continue
+    const entry = totals.get(key)
+    if (entry) entry.total += quantity
+    else totals.set(key, { first: line.key, total: quantity })
+  }
+  for (const { first, total } of totals.values()) {
+    if (total > QUANTITY_MAX && !errors.lines[first]?.quantity) {
+      errors.lines[first] = { ...errors.lines[first], quantity: 'The combined quantity of this item is too large.' }
+      hasError = true
+    }
+  }
+
   return hasError ? errors : null
 }
 
@@ -155,6 +238,7 @@ interface RequestFormProps {
 
 /**
  * Form đề xuất của Requester, dùng cho cả tạo mới và sửa (Draft/Returned).
+ * Các dòng cùng mặt hàng được gộp thành một dòng và cộng số lượng khi lưu (backend cũng gộp như vậy).
  * Khi lưu, form so sánh với dữ liệu đã lưu trên server và chỉ gửi phần thay đổi: tạo đề xuất
  * (nếu chưa có), sửa lý do, xóa/sửa/thêm dòng hàng, rồi gửi duyệt nếu chọn Submit. API chưa có
  * endpoint lưu một lần, nên nếu lỗi giữa chừng, phần đã lưu được ghi nhận và lần bấm sau chỉ làm
@@ -181,6 +265,7 @@ export function RequestForm({ initial }: RequestFormProps) {
   const busyRef = useRef(false)
 
   const busy = saving !== null
+  const duplicates = duplicateOf(lines, category)
   const cancelTo = initial ? `/requester/requests/${initial.id}` : '/requester/requests'
   const submitLabel = isReturned ? 'Resubmit' : 'Submit'
 
@@ -239,8 +324,8 @@ export function RequestForm({ initial }: RequestFormProps) {
     setSaving(mode)
     setSubmitError(null)
 
-    // Làm trên bản sao để gán id cho dòng mới ngay khi lưu xong từng dòng.
-    const work = lines.map((l) => ({ ...l }))
+    // Làm trên bản sao (đã gộp các dòng cùng mặt hàng) để gán id cho dòng mới ngay khi lưu xong từng dòng.
+    const work = mergeLines(lines, category)
     const syncLines = () => setLines(work.map((l) => ({ ...l })))
     let changed = false
 
@@ -254,7 +339,17 @@ export function RequestForm({ initial }: RequestFormProps) {
         changed = true
       }
 
-      if (base.categoryCode !== categoryCode) {
+      // Sửa một dòng thành mặt hàng mà dòng đã lưu khác đang giữ (ví dụ đổi chéo hai dòng): sửa từng dòng sẽ
+      // làm backend gộp giữa chừng, nên lưu toàn bộ mặt hàng một lần như khi đổi danh mục.
+      const savedKeys = new Map([...base.lines].map(([lineId, payload]) => [lineId, payloadKey(payload)]))
+      const crossEdit = work.some((line) => {
+        if (!line.id) return false
+        const key = payloadKey(toPayload(line, category))
+        if (key === savedKeys.get(line.id)) return false
+        return work.some((other) => other.id && other.id !== line.id && savedKeys.get(other.id) === key)
+      })
+
+      if (base.categoryCode !== categoryCode || crossEdit) {
         // Đổi danh mục: lưu danh mục và toàn bộ mặt hàng trong một lần gọi (một giao dịch ở backend).
         // Nếu lỗi, đề xuất trên server giữ nguyên danh mục và mặt hàng cũ, form giữ những gì đang nhập
         // để bấm lưu lại.
@@ -487,6 +582,12 @@ export function RequestForm({ initial }: RequestFormProps) {
                   })()}
                   {lineErrors.item && <span className="error">{lineErrors.item}</span>}
                   {lineErrors.productName && <span className="error">{lineErrors.productName}</span>}
+                  {duplicates.has(line.key) && !lineErrors.item && !lineErrors.productName && (
+                    <span className="field-hint line-merge-hint">
+                      Same item as line {duplicates.get(line.key)}. Quantities will be combined into one line when you
+                      save.
+                    </span>
+                  )}
                 </div>
                 <div>
                   <input
