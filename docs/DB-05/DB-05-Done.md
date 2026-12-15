@@ -1,8 +1,8 @@
-# Tài liệu bàn giao DB-05 — Module Báo cáo & FO Dashboard
+# DB-05 Handover Document — Reporting Module & FO Dashboard
 
-## 1. Sơ đồ ERD (Entity-Relationship Diagram)
+## 1. Entity-Relationship Diagram (ERD)
 
-Sơ đồ dưới đây mô tả 17 thực thể nghiệp vụ chính trong `RequestDbContext` (ánh xạ tới schema `public` trên PostgreSQL cùng bảng `__EFMigrationsHistory` ghi nhận 8 migrations đã áp dụng):
+The diagram below describes the 17 core business entities in `RequestDbContext` (mapped to the `public` schema in PostgreSQL alongside `__EFMigrationsHistory` recording 8 applied migrations):
 
 ```mermaid
 erDiagram
@@ -165,95 +165,95 @@ erDiagram
 
 ---
 
-## 2. Giải thích 6 công thức báo cáo & 5 quy ước nghiệp vụ
+## 2. Explanation of the 6 Reporting Formulas & 5 Business Rules
 
-### A. 6 công thức báo cáo
+### A. 6 Reporting Formulas
 
-1. **Giá trị yêu cầu:**
-
-   $$
-   \text{Giá trị yêu cầu} = \sum \left(\text{Quantity}_{\text{RequestLine}} \times \text{UnitPrice}_{\text{QuotationLine}}\right)
-   $$
-
-   * Chỉ phát sinh khi đề xuất đã có báo giá (không áp dụng cho đề xuất chưa có báo giá).
-   * Trong `FoDashboardEndpoints.cs`, `totalQuotedRequestAmount` cộng tổng giá trị (`Subtotal + Tax + ShippingFee`, với $\text{Tax} = \text{RoundHalfAwayFromZero}(\text{Subtotal} \times \text{TaxRate} / 100, 2)$) của mọi báo giá hợp lệ thuộc các đề xuất thỏa bộ lọc (nếu có `supplierId` thì lọc theo báo giá của nhà cung cấp đó), chưa giới hạn riêng `SelectedQuotationId`.
-
-2. **Giá trị được duyệt:**
+1. **Requested Value (Quoted Amount):**
 
    $$
-   \text{Giá trị được duyệt} = \sum \left(\text{Quantity}_{\text{Approved}} \times \text{UnitPrice}_{\text{Reference}}\right)
+   \text{Requested Value} = \sum \left(\text{Quantity}_{\text{RequestLine}} \times \text{UnitPrice}_{\text{QuotationLine}}\right)
    $$
 
-   * Tính theo khối lượng/đề xuất đã được duyệt ứng với đơn giá tham chiếu của báo giá được chọn hoặc đơn hàng (`PurchaseOrder`) tương ứng.
-   * `FoDashboardEndpoints.cs` hiện chưa tách riêng trường `approvedAmount` (chỉ có thống kê `requestsByStatus` và bản ghi kiểm tra tài chính `QuoteFinancialCheck`).
+   * Only applies once a request has quotations (not applicable to unquoted requests).
+   * In `FoDashboardEndpoints.cs`, `totalQuotedRequestAmount` sums the total value (`Subtotal + Tax + ShippingFee`, where $\text{Tax} = \text{RoundHalfAwayFromZero}(\text{Subtotal} \times \text{TaxRate} / 100, 2)$) of all valid quotations belonging to requests matching the filters (filtered by supplier if `supplierId` is provided), without restricting solely to `SelectedQuotationId`.
 
-3. **Giá trị đã đặt:**
+2. **Approved Value:**
+
+   $$
+   \text{Approved Value} = \sum \left(\text{Quantity}_{\text{Approved}} \times \text{UnitPrice}_{\text{Reference}}\right)
+   $$
+
+   * Calculated from approved quantities/requests using the reference unit price of the selected quotation or corresponding purchase order (`PurchaseOrder`).
+   * `FoDashboardEndpoints.cs` does not currently expose a separate `approvedAmount` field (providing `requestsByStatus` breakdowns and `QuoteFinancialCheck` records instead).
+
+3. **Ordered Value:**
 
    $$
    \text{Subtotal}_{\text{Line}} = \text{Quantity}_{\text{PO\_Line}} \times \text{UnitPrice}_{\text{PO\_Line}}, \quad \text{GrandTotal}_{\text{PO}} = \text{Subtotal}_{\text{PO}} + \text{TaxAmount}_{\text{PO}} + \text{ShippingFee}_{\text{PO}}
    $$
 
-   * Tính trực tiếp từ các dòng đơn mua hàng (`purchase_order_lines`) và tổng hợp ở cấp đơn (`purchase_orders` -> `subtotalOrderAmount`, `totalTaxAmount`, `totalShippingFee`, `totalOrderAmount`).
+   * Calculated directly from purchase order lines (`purchase_order_lines`) and aggregated at the order level (`purchase_orders` -> `subtotalOrderAmount`, `totalTaxAmount`, `totalShippingFee`, `totalOrderAmount`).
 
-4. **Giá trị đã nhận:**
-
-   $$
-   \text{ReceivedQuantity}_{\text{Line}} = \sum \text{Quantity}_{\text{Receipt\_Line}}, \quad \text{Giá trị đã nhận} = \sum \left(\text{ReceivedQuantity}_{\text{Line}} \times \text{UnitPrice}_{\text{PO\_Line}}\right)
-   $$
-
-   * Cộng dồn số lượng đã nhận qua các đợt giao hàng (`goods_receipt_lines`) của từng dòng PO nhân với đơn giá PO. Trong `FoDashboardEndpoints.cs`, `details` và `export` trả `receivedQuantity` và `unitPrice` cho từng dòng.
-
-5. **Chậm trễ:**
+4. **Received Value:**
 
    $$
-   \text{Chậm trễ (ngày)} = \max\left(0,\; \text{Ngày giao thực tế} - \text{Ngày cam kết giao}\right)
+   \text{ReceivedQuantity}_{\text{Line}} = \sum \text{Quantity}_{\text{Receipt\_Line}}, \quad \text{Received Value} = \sum \left(\text{ReceivedQuantity}_{\text{Line}} \times \text{UnitPrice}_{\text{PO\_Line}}\right)
    $$
 
-   * Nếu giao đúng hạn hoặc sớm hơn ngày cam kết thì số ngày chậm trễ bằng `0`.
-   * Trong `FoDashboardEndpoints.cs` hiện chưa có logic tính tự động số ngày trễ hạn theo ngày cam kết; phần giao thiếu được đo bằng `RemainingQuantity = Math.Max(0, OrderedQuantity - ReceivedQuantity)` và `missingQuantity`.
+   * Accumulates received quantities across deliveries (`goods_receipt_lines`) for each PO line multiplied by the PO line unit price. In `FoDashboardEndpoints.cs`, `details` and `export` return `receivedQuantity` and `unitPrice` per line.
 
-6. **Chênh lệch báo giá:**
+5. **Delivery Delay:**
 
    $$
-   \text{Chênh lệch báo giá} = \text{GrandTotal}_{\max} - \text{GrandTotal}_{\min}
+   \text{Delay (days)} = \max\left(0,\; \text{Actual Delivery Date} - \text{Committed Delivery Date}\right)
    $$
 
-   * Tính trên các báo giá hợp lệ của cùng một đề xuất mua hàng (bằng `0` nếu đề xuất có 0 hoặc 1 báo giá).
+   * If delivered on time or earlier than the committed date, delay days equal `0`.
+   * `FoDashboardEndpoints.cs` does not currently have automated delay-day calculation from a committed date; undelivered quantities are tracked via `RemainingQuantity = Math.Max(0, OrderedQuantity - ReceivedQuantity)` and `missingQuantity`.
 
-### B. 5 quy ước nghiệp vụ
+6. **Quotation Price Spread:**
 
-1. **Phân bổ thuế và phí giao hàng:** Trên `PurchaseOrder`, `TaxAmount` và `ShippingFee` được lưu ở cấp đơn hàng và phân bổ theo tỷ trọng tiền hàng của từng dòng ($\text{LineSubtotal} / \text{PoSubtotal}$ khi $\text{PoSubtotal} > 0$, hoặc chia đều theo số dòng nếu $\text{PoSubtotal} = 0$ và có dòng hàng).
-2. **Mốc ngày lọc theo tháng / khoảng thời gian:** Mặc định `toDate` là ngày UTC hiện tại và `fromDate` là ngày mùng 1 của tháng đó, lọc theo nửa khoảng $[\text{FromUtc}, \text{ToExclusiveUtc})$. Với `PurchaseRequest`, ưu tiên mốc `AtUtc` gần nhất có `ToStatus == RequestStatus.Submitted` trong `RequestHistory` (fallback về `CreatedAtUtc`); với `PurchaseOrder` và biểu đồ `orderAmountByDate`, dùng `CreatedAtUtc`.
-3. **Xử lý đơn bị trả lại hoặc từ chối:** Nhóm trạng thái gồm `Rejected`, `Returned`, `QuotationReturned`. Đếm `rejectedOrReturnedCount` trên các đề xuất không xóa mềm (`!IsDeleted`) có trạng thái hiện tại hoặc lịch sử chuyển trạng thái (`RequestHistory.ToStatus`) thuộc nhóm này. Đề xuất `Draft` bị loại trừ mặc định trừ khi lọc đúng `status = Draft`.
-4. **Tính toán khi giao thiếu hàng:** Tính `RemainingQuantity = Math.Max(0, OrderedQuantity - ReceivedQuantity)` theo từng dòng PO từ tổng các `GoodsReceiptLine`; đơn ở trạng thái `Ordered` hoặc `PartiallyReceived` thuộc nhóm đang chờ giao (`awaitingDeliveryCount`), còn `Received` hoặc `Closed` thuộc nhóm đã nhận đủ (`fullyReceivedCount`).
-5. **Đề xuất chưa có báo giá:** Vẫn được tính vào số lượng đề xuất (`requestCount` và `unquotedRequestCount`), nhưng **không quy giá trị tiền về `0`** (trả `null` khi không có báo giá hợp lệ trong tập lọc).
+   $$
+   \text{Quotation Spread} = \text{GrandTotal}_{\max} - \text{GrandTotal}_{\min}
+   $$
+
+   * Calculated across valid quotations for the same purchase request (equals `0` if a request has 0 or 1 quotation).
+
+### B. 5 Business Rules
+
+1. **Tax and Shipping Allocation:** On a `PurchaseOrder`, `TaxAmount` and `ShippingFee` are stored at the order level and allocated proportionally to each line's subtotal share ($\text{LineSubtotal} / \text{PoSubtotal}$ when $\text{PoSubtotal} > 0$, or divided equally across lines if $\text{PoSubtotal} = 0$ and lines exist).
+2. **Date Filtering by Month / Date Range:** By default, `toDate` is the current UTC date and `fromDate` is the 1st day of that month, filtered on the half-open interval $[\text{FromUtc}, \text{ToExclusiveUtc})$. For `PurchaseRequest`, it prioritizes the latest `AtUtc` timestamp with `ToStatus == RequestStatus.Submitted` in `RequestHistory` (falling back to `CreatedAtUtc`); for `PurchaseOrder` and the `orderAmountByDate` chart, it uses `CreatedAtUtc`.
+3. **Handling Returned or Rejected Requests:** The status set includes `Rejected`, `Returned`, and `QuotationReturned`. `rejectedOrReturnedCount` counts non-soft-deleted requests (`!IsDeleted`) whose current status or status history (`RequestHistory.ToStatus`) falls into this group. `Draft` requests are excluded by default unless `status = Draft` is explicitly filtered.
+4. **Calculation for Short / Partial Deliveries:** Computes `RemainingQuantity = Math.Max(0, OrderedQuantity - ReceivedQuantity)` per PO line from the sum of `GoodsReceiptLine` quantities; orders in `Ordered` or `PartiallyReceived` belong to the awaiting-delivery group (`awaitingDeliveryCount`), while `Received` or `Closed` belong to the fully-received group (`fullyReceivedCount`).
+5. **Unquoted Requests:** Still included in request counts (`requestCount` and `unquotedRequestCount`), but **are not coerced to `0` monetary value** (returning `null` when no valid quotations exist in the filtered set).
 
 ---
 
-## 3. Bảng đối chiếu số liệu tính tay vs dữ liệu thực tế trên database
+## 3. Manual Calculation vs. Actual Database Data Verification Table
 
-Dữ liệu đối chiếu lấy từ các bảng thực tế trên PostgreSQL (`public` schema, ngày `2026-12-15`, bộ lọc bao trùm tháng `2026-12`):
+Verification data is taken from actual PostgreSQL tables (`public` schema, date `2026-12-15`, filter covering month `2026-12`):
 
-| Chỉ tiêu | Giá trị tính tay (từ dữ liệu DB thực tế) | Cơ sở tính / Ghi chú đối chiếu |
+| Indicator | Manual Value (from Actual DB Data) | Calculation Basis / Verification Notes |
 | :--- | :---: | :--- |
-| Tổng số đề xuất hợp lệ (`requestCount`) | **9** | 9 đề xuất `!IsDeleted` và `Status != Draft` (loại 2 bản ghi `IsDeleted = true` và 1 bản ghi `Draft`), đều có mốc `Submitted` trong `2026-12-15` |
-| Đề xuất chưa có báo giá (`unquotedRequestCount`) | **5** | 5 đề xuất có 0 báo giá; chỉ đếm số lượng, không quy giá trị về `0` |
-| Đề xuất trả lại / từ chối (`rejectedOrReturnedCount`) | **3** | Gồm `fa4165ef` (`Rejected`), `887d899d` (`Closed` nhưng lịch sử từng `Returned`), `0884d46f` (`NeedApproved` nhưng lịch sử từng `Returned`) |
-| Tổng giá trị tất cả báo giá (`totalQuotedRequestAmount`) | **3,161,443.20** | Cộng `GrandTotal` cả 8 báo giá trên 4 đề xuất có báo giá (riêng 4 báo giá được chọn `SelectedQuotationId` có tổng `1,515,681.60`) |
-| Tổng chênh lệch báo giá (`Max - Min` theo đề xuất) | **130,080.00** | Req `14738556`: `45,200.00` + Req `b2e615da`: `26,280.00` + Req `887d899d`: `58,600.00` + Req `20da5fd7`: `0.00` |
-| Giá trị đã đặt — Tiền hàng (`subtotalOrderAmount`) | **1,143,060.00** | Khớp tổng `Subtotal` của 3 PO (`60.00 + 168,000.00 + 975,000.00`) và 6 dòng `purchase_order_lines` |
-| Thuế trên PO (`totalTaxAmount`) | **93,120.60** | Tổng `TaxAmount` của 3 PO (`0.60 + 15,120.00 + 78,000.00`) |
-| Phí giao hàng trên PO (`totalShippingFee`) | **45,001.00** | Tổng `ShippingFee` của 3 PO (`1.00 + 15,000.00 + 30,000.00`) |
-| Tổng thanh toán trên PO (`totalOrderAmount`) | **1,281,181.60** | `1,143,060.00 + 93,120.60 + 45,001.00` |
-| SL đặt / SL đã nhận / SL thiếu (`missingQuantity`) | **156 / 156 / 0** | 100% số lượng đặt trên 3 PO đã được nhận đủ qua 6 biên nhận (`goods_receipts` / `goods_receipt_lines`) |
-| Giá trị hàng đã nhận (`ReceivedQty * UnitPrice`) | **1,143,060.00** | Khớp 100% tổng `Subtotal` của 3 PO (chưa tính thuế/phí giao) |
-| Đang chờ giao / Đã nhận đủ (`awaitingDeliveryCount` / `fullyReceivedCount`) | **0 / 3** | 3 PO đều ở trạng thái `Received` hoặc `Closed`; không có PO nào ở `Ordered` hoặc `PartiallyReceived` |
+| Total valid requests (`requestCount`) | **9** | 9 requests with `!IsDeleted` and `Status != Draft` (excluding 2 `IsDeleted = true` records and 1 `Draft` record), all with `Submitted` timestamp on `2026-12-15` |
+| Unquoted requests (`unquotedRequestCount`) | **5** | 5 requests with 0 quotations; counted by quantity only, not coerced to `0` |
+| Rejected / returned requests (`rejectedOrReturnedCount`) | **3** | Includes `fa4165ef` (`Rejected`), `887d899d` (`Closed` with historical `Returned`), and `0884d46f` (`NeedApproved` with historical `Returned`) |
+| Total value of all quotations (`totalQuotedRequestAmount`) | **3,161,443.20** | Sum of `GrandTotal` across all 8 quotations on the 4 quoted requests (the 4 selected quotations via `SelectedQuotationId` total `1,515,681.60`) |
+| Total quotation spread (`Max - Min` per request) | **130,080.00** | Req `14738556`: `45,200.00` + Req `b2e615da`: `26,280.00` + Req `887d899d`: `58,600.00` + Req `20da5fd7`: `0.00` |
+| Ordered value — Goods subtotal (`subtotalOrderAmount`) | **1,143,060.00** | Matches total `Subtotal` of the 3 POs (`60.00 + 168,000.00 + 975,000.00`) and 6 `purchase_order_lines` |
+| Tax on POs (`totalTaxAmount`) | **93,120.60** | Total `TaxAmount` across the 3 POs (`0.60 + 15,120.00 + 78,000.00`) |
+| Shipping fee on POs (`totalShippingFee`) | **45,001.00** | Total `ShippingFee` across the 3 POs (`1.00 + 15,000.00 + 30,000.00`) |
+| Total payable on POs (`totalOrderAmount`) | **1,281,181.60** | `1,143,060.00 + 93,120.60 + 45,001.00` |
+| Ordered / Received / Missing qty (`missingQuantity`) | **156 / 156 / 0** | 100% of ordered quantity across the 3 POs was received across 6 receipts (`goods_receipts` / `goods_receipt_lines`) |
+| Received goods value (`ReceivedQty * UnitPrice`) | **1,143,060.00** | Matches 100% of total `Subtotal` across the 3 POs (excluding tax/shipping) |
+| Awaiting delivery / Fully received (`awaitingDeliveryCount` / `fullyReceivedCount`) | **0 / 3** | All 3 POs are in `Received` or `Closed` status; none are in `Ordered` or `PartiallyReceived` |
 
-### Chi tiết từng đơn mua hàng (PO) đối chiếu
+### Breakdown by Purchase Order (PO)
 
-| PO (8 ký tự đầu) | Trạng thái Request | SL đặt / nhận / thiếu | Tiền hàng (`Subtotal`) | Thuế (`TaxAmount`) | Phí ship (`ShippingFee`) | Tổng (`GrandTotal`) |
+| PO (First 8 Chars) | Request Status | Ordered / Received / Missing Qty | Goods (`Subtotal`) | Tax (`TaxAmount`) | Shipping (`ShippingFee`) | Total (`GrandTotal`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | `06dff16b` | `Received` | `60 / 60 / 0` | `60.00` | `0.60` | `1.00` | `61.60` |
 | `334e92a8` | `Received` | `36 / 36 / 0` | `168,000.00` | `15,120.00` | `15,000.00` | `198,120.00` |
 | `31a0c1a6` | `Closed` | `60 / 60 / 0` | `975,000.00` | `78,000.00` | `30,000.00` | `1,083,000.00` |
-| **Tổng cộng** | — | **156 / 156 / 0** | **1,143,060.00** | **93,120.60** | **45,001.00** | **1,281,181.60** |
+| **Total** | — | **156 / 156 / 0** | **1,143,060.00** | **93,120.60** | **45,001.00** | **1,281,181.60** |
