@@ -1530,3 +1530,302 @@ button.warning-outline:hover:not(:disabled) {
 .button-link.secondary:hover {
   background: #eff6ff;
 }
+
+/* Receiving & Reconciliation (Finance): nhận hàng theo đợt và lịch sử đợt giao. */
+.stage-partial {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.receiving-card {
+  margin-bottom: 1.25rem;
+}
+
+.missing-qty {
+  color: #92400e;
+}
+
+.receive-cell input {
+  width: 6rem;
+  text-align: right;
+}
+
+.receive-error {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  white-space: normal;
+}
+
+.receive-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1.1rem;
+  border-top: 1px solid var(--border);
+}
+
+.receive-buttons {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.delivery-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.delivery-list > li {
+  padding: 0.85rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.delivery-list > li:last-child {
+  border-bottom: 0;
+}
+
+.delivery-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.4rem;
+}
+
+.delivery-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.delivery-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 28rem;
+}
+
+.confirm-lines {
+  margin-bottom: 0.75rem;
+}
+
+/* Bàn giao trên màn nhận hàng. */
+.handover-pending {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.handover-pending p {
+  margin: 0;
+}
+
+.handover-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+}
+
+.handover-facts dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.handover-facts dd {
+  margin: 0.15rem 0 0;
+  font-weight: 500;
+}
+
+.handover-facts .handover-note {
+  grid-column: 1 / -1;
+}
+
+.handover-facts .handover-note dd {
+  font-weight: 400;
+  white-space: pre-wrap;
+}
+
+.handover-field {
+  margin: 0.75rem 0;
+}
+
+/* Dashboard của Finance: bố cục KPI, hai biểu đồ và bảng tổng hợp. */
+.toolbar-filters {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.dashboard-filters {
+  margin-top: 1rem;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.kpi-label {
+  font-weight: 500;
+}
+
+.kpi-value {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.kpi-hint {
+  font-size: 0.85rem;
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.chart-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 14rem;
+  margin: 1rem 1.1rem;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  text-align: center;
+  padding: 1rem;
+}
+
+.data-table tfoot th,
+.data-table tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 900px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Dashboard: số liệu thật */
+.dashboard-notice {
+  margin-bottom: 1rem;
+}
+
+.dashboard-body.is-loading {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+
+.bar-chart {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 180px auto;
+  gap: 0.35rem 0.5rem;
+  padding: 1rem 1.1rem;
+}
+
+.bar-chart-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+.bar-chart-bars {
+  display: grid;
+  align-items: end;
+  gap: 2px;
+  height: 100%;
+  border-bottom: 1px solid var(--border);
+}
+
+.bar {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.bar-fill {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  border-radius: 3px 3px 0 0;
+  background: var(--primary);
+}
+
+.bar:hover .bar-fill {
+  opacity: 0.8;
+}
+
+.bar-chart-axis {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+}
+
+.status-bars {
+  list-style: none;
+  margin: 0;
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.status-bars li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 10rem) 1fr 2.5rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.status-bar-track {
+  height: 0.65rem;
+  border-radius: 999px;
+  background: #eef2f7;
+  overflow: hidden;
+}
+
+.status-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.status-bar-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
