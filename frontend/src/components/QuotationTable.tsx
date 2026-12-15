@@ -75,8 +75,8 @@ export function QuotationTable({ quotations, confirmedQuoteId, actions, selectio
                       {!q.isSelected && q.id === confirmedQuoteId && (
                         <span className="status-badge stage-ready">Finance confirmed</span>
                       )}
-                      {q.grandTotal === lowest && <span className="status-badge stage-waiting">Lowest total</span>}
-                      {q.leadTimeDays === fastest && <span className="status-badge stage-waiting">Fastest delivery</span>}
+                      {q.grandTotal === lowest && <span className="status-badge badge-best">Lowest total</span>}
+                      {q.leadTimeDays === fastest && <span className="status-badge badge-best">Fastest delivery</span>}
                       {overBudget && <span className="status-badge status-rejected">Over budget</span>}
                     </span>
                   </div>
@@ -85,13 +85,13 @@ export function QuotationTable({ quotations, confirmedQuoteId, actions, selectio
                   {formatDate(q.validUntil)}
                   {expired && ' (expired)'}
                 </td>
-                <td className="num">
+                <td className={q.leadTimeDays === fastest ? 'num best-value' : 'num'}>
                   {q.leadTimeDays} day{q.leadTimeDays === 1 ? '' : 's'}
                 </td>
                 <td className="num">{formatMoney(q.subtotal)}</td>
                 <td className="num">{formatMoney(q.taxAmount)}</td>
                 <td className="num">{formatMoney(q.shippingFee)}</td>
-                <td className="num">
+                <td className={q.grandTotal === lowest ? 'num best-value' : 'num'}>
                   <strong>{formatMoney(q.grandTotal)}</strong>
                 </td>
                 {actions && <td className="num">{actions(q)}</td>}
