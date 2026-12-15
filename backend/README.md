@@ -45,6 +45,10 @@ dotnet ef database update --project backend/PurchaseRequests.Api --context Reque
 
 Giữ connection string trong biến môi trường hoặc secret manager, không commit vào Git. API hiện dùng tên đăng nhập trong JWT làm `RequesterId`/`ActorId`; Kiên cần đối chiếu điểm này với thiết kế bảng `User` trước khi tích hợp migration chung. Cách hoàn ngân sách khi hủy duyệt vẫn chưa chốt với Kiên. SQLite cục bộ dùng `EnsureCreated`, còn migration ở trên dành cho PostgreSQL.
 
+### PostgreSQL riêng cho API trên Railway
+
+Database do nhóm khác tạo có bảng `app_users` và migration riêng, không tương thích với entity và migration của API này. Để triển khai API độc lập mà không sửa dữ liệu đó, tạo một PostgreSQL service **mới, trống** trên Railway và trỏ `ConnectionStrings__PurchaseRequests` của service API tới PostgreSQL mới. Đặt `Database__MigrateOnStartup=true` cho service API. Khi khởi động, API chỉ chạy migration nếu database trống hoặc lịch sử migration thuộc chính API; nó từ chối database có bảng/migration khác. Sau migration, API nạp các tài khoản từ `Auth__Users__N__*` nếu bảng tài khoản trống. Không dùng biến này với database PostgreSQL hiện có của nhóm. Sau lần triển khai thành công có thể bỏ `Database__MigrateOnStartup` để migration tiếp theo được thực hiện có chủ đích.
+
 Để chạy kiểm thử:
 
 ```bash

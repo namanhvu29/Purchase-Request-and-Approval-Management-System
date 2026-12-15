@@ -137,6 +137,34 @@ builder.Services.AddAuthorizationBuilder()
 
 var app = builder.Build();
 
+// Only enable this for a dedicated, empty PostgreSQL database. Never migrate the
+// separate team database whose tables and migration history use a different model.
+if (!sqliteDevelopment && builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<RequestDbContext>();
+    var knownMigrations = db.Database.GetMigrations().ToHashSet(StringComparer.Ordinal);
+    var appliedMigrations = db.Database.GetAppliedMigrations().ToArray();
+    if (appliedMigrations.Any(migration => !knownMigrations.Contains(migration)))
+        throw new InvalidOperationException("Database contains migrations from another application. Use a dedicated database.");
+    if (appliedMigrations.Length == 0)
+    {
+        db.Database.OpenConnection();
+        try
+        {
+            using var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'";
+            if (Convert.ToInt32(command.ExecuteScalar()) != 0)
+                throw new InvalidOperationException("Database is not empty. Use a dedicated empty database for the API migrations.");
+        }
+        finally
+        {
+            db.Database.CloseConnection();
+        }
+    }
+    db.Database.Migrate();
+}
+
 if (sqliteDevelopment)
 {
     using var scope = app.Services.CreateScope();
