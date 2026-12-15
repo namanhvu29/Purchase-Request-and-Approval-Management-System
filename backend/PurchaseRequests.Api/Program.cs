@@ -20,24 +20,10 @@ if (args is ["hash-password"])
 }
 
 var builder = WebApplication.CreateBuilder(args);
-<<<<<<< HEAD
-<<<<<<< HEAD
 // Railway supplies PORT; bind every interface when launched without the Docker entrypoint.
 if (int.TryParse(builder.Configuration["PORT"], out var port) && port is > 0 and <= 65535)
     builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
-=======
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection");
-
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(connectionString)
-           .UseSnakeCaseNamingConvention());
-
-
->>>>>>> origin/feat/issue-12-db-01
-=======
->>>>>>> origin/feat/issue-15-db-04
 var auth = builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions();
 var demoPassword = builder.Configuration["Auth:DemoPassword"];
 if (builder.Environment.IsDevelopment() && auth.Users.Count == 0 && !string.IsNullOrEmpty(demoPassword))
@@ -153,10 +139,34 @@ builder.Services.AddAuthorizationBuilder()
 
 var app = builder.Build();
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> origin/feat/issue-15-db-04
+// Only enable this for a dedicated, empty PostgreSQL database. Never migrate the
+// separate team database whose tables and migration history use a different model.
+if (!sqliteDevelopment && builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<RequestDbContext>();
+    var knownMigrations = db.Database.GetMigrations().ToHashSet(StringComparer.Ordinal);
+    var appliedMigrations = db.Database.GetAppliedMigrations().ToArray();
+    if (appliedMigrations.Any(migration => !knownMigrations.Contains(migration)))
+        throw new InvalidOperationException("Database contains migrations from another application. Use a dedicated database.");
+    if (appliedMigrations.Length == 0)
+    {
+        db.Database.OpenConnection();
+        try
+        {
+            using var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'";
+            if (Convert.ToInt32(command.ExecuteScalar()) != 0)
+                throw new InvalidOperationException("Database is not empty. Use a dedicated empty database for the API migrations.");
+        }
+        finally
+        {
+            db.Database.CloseConnection();
+        }
+    }
+    db.Database.Migrate();
+}
+
 if (sqliteDevelopment)
 {
     using var scope = app.Services.CreateScope();
@@ -178,23 +188,6 @@ using (var scope = app.Services.CreateScope())
         db.SaveChanges();
     }
 }
-<<<<<<< HEAD
-=======
-//Gọi DbSeeder.SeedAsync để seed dữ liệu mẫu khi khởi động ứng dụng
-using (var scope = app.Services.CreateScope())
-{
-    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
-
-    await dbContext.Database.MigrateAsync();
-    await DbSeeder.SeedAsync(dbContext, config["Auth:DemoPassword"]);
-}
-////////////////////////////////
-
-if (app.Environment.IsDevelopment()) app.MapOpenApi();
->>>>>>> origin/feat/issue-12-db-01
-=======
->>>>>>> origin/feat/issue-15-db-04
 
 if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("ApiDocs:Enabled"))
 {
