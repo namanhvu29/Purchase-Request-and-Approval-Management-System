@@ -68,7 +68,7 @@ public sealed class UserStore(RequestDbContext db)
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password)) return null;
         var normalized = username.Trim().ToLowerInvariant();
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(candidate =>
-            candidate.Username == normalized && !candidate.IsDeleted);
+            candidate.Username == normalized && !candidate.IsDeleted && !candidate.IsLocked);
         return user is not null && PasswordHashes.Verify(password, user.PasswordHash) ? user : null;
     }
 }

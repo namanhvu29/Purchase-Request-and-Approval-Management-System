@@ -60,9 +60,11 @@ All endpoints below require an Administrator Bearer token. Usernames are normali
 | `GET /api/admin/users/{username}` | Username in path | `200`: one active user. |
 | `POST /api/admin/users` | `{ "username": "new.user", "displayName": "New User", "role": "Requester", "password": "..." }` | `201`: user and `Location` header. |
 | `PUT /api/admin/users/{username}` | `{ "displayName": "New Name", "role": "Approver", "password": null, "version": 1 }` | `200`: updated user. Omit or set `password` to `null` to keep it. |
+| `PUT /api/admin/users/{username}/lock` | `{ "version": 1 }` | `200`: account with `isLocked: true` and incremented `version`. |
+| `PUT /api/admin/users/{username}/unlock` | `{ "version": 2 }` | `200`: account with `isLocked: false` and incremented `version`. |
 | `DELETE /api/admin/users/{username}?version=1` | Current version | `204`: account disabled and removed from lists. |
 
-User response fields: `username`, `displayName`, `role`, `version`, `createdAtUtc`, `updatedAtUtc`. Passwords must have 8–128 characters and are PBKDF2-hashed before storage. A username cannot be reused after deletion, preserving identity in request history. Update/delete return `409` for a stale version. The current Admin cannot delete itself; the last active Administrator cannot be demoted or deleted. Any update or deletion invalidates existing tokens for that account. Common errors: `400` invalid fields, `401` missing/invalid token, `403` non-Admin, `404` unknown/deleted user, `409` duplicate username or state conflict.
+User response fields: `username`, `displayName`, `role`, `isLocked`, `version`, `createdAtUtc`, `updatedAtUtc`. Locked accounts remain visible in list/detail responses but cannot log in or use existing tokens. Unlocking requires a new login; old tokens remain revoked. Passwords must have 8–128 characters and are PBKDF2-hashed before storage. A username cannot be reused after deletion, preserving identity in request history. Update/delete/lock/unlock return `409` for a stale version. The current Admin cannot delete or lock itself; the last unlocked, active Administrator cannot be demoted, deleted or locked. Any update, deletion, lock or unlock increments the account version and invalidates existing tokens. Common errors: `400` invalid fields, `401` missing/invalid token, `403` non-Admin, `404` unknown/deleted user, `409` duplicate username or state conflict.
 
 ### `GET /health`
 
