@@ -349,6 +349,16 @@ Mẫu cho mỗi mục:
 - **Kiểm chứng:** Tôi nhờ Codex rà mã và chạy lại bộ test. Cả 34 test backend đều qua và frontend build thành công. Ca kiểm tra giả lập lỗi giữa lúc ghi xác nhận danh mục, mặt hàng, phiên bản và lịch sử vẫn giữ nguyên. Thử lưu lại cùng dữ liệu thì thành công.
 - **Commit/PR:** `8a6a3c1`
 
+### P-25 — 15/12/2026 — Màn hình Suppliers theo danh mục
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > làm cho tôi màn hình supplliers gồm các nhà cung cấp theo danh mục, trước tiên chỉ để xem. Làm cho tôi mỗi danh mục tầm 5 nhà cung cấp
+- **Ngữ cảnh đưa cho AI:** Ảnh chụp màn Suppliers của Procurement Officer đang là trang chờ ("This screen has not been built yet."); dữ liệu mẫu từ P-22 có 3–5 nhà cung cấp mỗi danh mục.
+- **Tóm tắt đầu ra:** AI làm màn Suppliers chỉ xem: mỗi danh mục một bảng (Code, Name, Contact email) theo thứ tự danh mục, có bộ lọc danh mục và ô tìm theo tên, mã hoặc email (lưu trên URL). AI thêm 12 nhà cung cấp mẫu (tên giả, email đuôi `.example`) qua migration `MoreSampleSuppliers` để mỗi danh mục có đúng 5 nhà, và sửa test cho khớp.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `d86131c`
+
 ## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
 
 <!-- Đề yêu cầu báo cáo có ít nhất 3 trường hợp cho cả nhóm. Ghi chi tiết để Mạnh lấy vào báo cáo. -->
@@ -372,6 +382,7 @@ Mẫu cho mỗi mục:
 | 15 | P-23 | Chọn Other ở ô Item thì ô nhập tên hiện thành một dòng riêng bên dưới ô chọn | Tốn chỗ, mỗi mặt hàng Other chiếm hai dòng | Yêu cầu AI để một dòng gồm "Other:" và ô nhập tên; kiểm tra lại trên trình duyệt | `9c5f00f` |
 | 16 | P-23 | Nút Back ở màn duyệt của Approver (và màn Review Quotations của Finance) luôn về hàng chờ mặc định "Waiting for approval" | Đang lọc trạng thái khác (ví dụ All statuses) thì quay lại bị mất bộ lọc | Yêu cầu AI giữ nguyên bộ lọc khi quay lại, làm cho cả Approver và Finance; kiểm tra màn Approver trên trình duyệt | `388fc66` |
 | 17 | P-22, P-24 | Form lưu đổi danh mục thành nhiều lệnh riêng: xóa dòng cũ, đổi danh mục, rồi thêm dòng mới | Nếu lỗi giữa chừng, đề xuất mất mặt hàng cũ hoặc bị đổi danh mục mà chưa có mặt hàng mới | Yêu cầu AI lưu danh mục và mặt hàng trong cùng một giao dịch ở backend, lỗi thì giữ nguyên dữ liệu cũ để thử lại; AI thêm API đổi danh mục một lần và test giả lập lỗi giữa chừng | `8a6a3c1` |
+| 18 | P-22, P-25 | Dữ liệu mẫu chỉ có 3–5 nhà cung cấp mỗi danh mục (có danh mục chỉ 3 nhà) | Ít lựa chọn khi so sánh báo giá và khi xem màn Suppliers | Yêu cầu AI bổ sung để mỗi danh mục có khoảng 5 nhà cung cấp; AI thêm 12 nhà cung cấp mẫu qua migration mới, mỗi danh mục đúng 5 nhà | `d86131c` |
 
 ## 4. Dòng thời gian
 
@@ -386,6 +397,7 @@ Mẫu cho mỗi mục:
 | 14/12 | Danh mục sản phẩm cho đề xuất, nhà cung cấp theo danh mục cho PO | P-22 |
 | 14/12 | Dòng Other một hàng; giữ bộ lọc hàng chờ Approver và Finance khi quay lại | P-23 |
 | 15/12 | Đổi danh mục lưu cùng mặt hàng trong một giao dịch | P-24 |
+| 15/12 | Màn hình Suppliers theo danh mục, 5 nhà cung cấp mẫu mỗi danh mục | P-25 |
 
 ## 5. Phần đóng góp: tự làm và AI hỗ trợ
 
