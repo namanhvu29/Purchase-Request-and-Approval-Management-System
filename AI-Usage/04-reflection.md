@@ -14,6 +14,6 @@
 
 ## 4. Phản ánh của Trang về frontend và tích hợp API
 
-- Claude hỗ trợ dựng màn hình React, nối API và chỉnh giao diện. Trang xác định luồng theo vai trò và tự thử trên trình duyệt. Ví dụ, Trang yêu cầu giữ bộ lọc khi bấm Back và kiểm tra lại ở cả hàng chờ Approver và Finance (P-23).
-- Khi rà mã, Codex phát hiện luồng đổi danh mục có thể mất dòng hàng cũ nếu lưu lỗi giữa chừng. Trang yêu cầu lưu danh mục và mặt hàng cùng một giao dịch. Ca kiểm tra lỗi giữa chừng xác nhận bản nháp vẫn giữ nguyên (P-24).
-- Trang tự đổi khoảng ngày trên Dashboard và chụp Network để xác nhận frontend trên Cloudflare Pages gọi API Railway thành công (`200 OK`). Với các lượt sau, Trang sẽ ghi tiêu chí kiểm tra ngay trong prompt và kiểm tra bản công khai sau khi deploy (P-34). [Nhật ký chi tiết của Trang](trang.md#6-phản-ánh)
+Claude giúp tôi dựng giao diện và nối API nhanh hơn. Tôi thấy dễ góp ý nhất khi làm từng màn, tự mở lên dùng thử rồi gửi ảnh chỗ cần sửa. Ví dụ, khi bấm Back từ trang chi tiết, tôi thấy hàng chờ mất bộ lọc. Sau khi Claude sửa, tôi tự thử lại ở cả Approver và Finance (P-23).
+
+Với lỗi đổi danh mục, tôi nhờ Claude sửa để bản nháp giữ nguyên mặt hàng nếu lưu thất bại, rồi nhờ Codex chạy lại test (P-24). Còn khi kiểm tra Dashboard trên web thật, tôi tự đổi khoảng ngày và chụp Network để ghi lại lần gọi Railway trả về `200 OK` (P-34). [Nhật ký chi tiết của Trang](trang.md#6-phản-ánh)

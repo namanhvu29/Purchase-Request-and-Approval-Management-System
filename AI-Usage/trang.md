@@ -578,10 +578,8 @@ Mẫu cho mỗi mục:
 
 ## 6. Phản ánh
 
-Claude giúp tôi dựng các màn frontend, nối API và chỉnh giao diện qua từng lượt. Tôi xác định luồng theo vai trò, góp ý cách hiển thị và tự thử những thao tác chính. Codex giúp tôi đối chiếu hành vi với mã và chạy lại các ca kiểm tra kỹ thuật.
+Trong lúc làm frontend, Claude giúp tôi lên màn hình và nối API nhanh hơn. Lúc đầu tôi hay nhờ làm cả một luồng trong một lượt, nên có lúc Claude làm tiếp sang màn sau khi tôi còn muốn xem lại màn trước. Về sau tôi chia nhỏ từng màn, mở lên dùng thử rồi gửi ảnh và nói rõ chỗ muốn chỉnh.
 
-Tôi từng thấy nút Back làm mất bộ lọc ở hàng chờ duyệt. Tôi yêu cầu giữ bộ lọc khi quay lại và tự thử lại với cả Approver lẫn Finance (P-23). Một lỗi khác chỉ lộ ra khi đọc thứ tự lưu: đổi danh mục có thể xóa mặt hàng cũ trước khi lưu xong danh mục và mặt hàng mới. Tôi yêu cầu lưu chúng cùng một giao dịch. Codex chạy lại bộ test và xác nhận ca giả lập lỗi vẫn giữ nguyên bản nháp (P-24).
+Có những chỗ nhìn qua thì ổn, đến lúc dùng mới thấy vướng. Ví dụ, tôi chọn bộ lọc ở hàng chờ duyệt, mở một đề xuất rồi bấm Back thì bộ lọc bị mất. Tôi nhờ Claude sửa và tự thử lại ở cả hai vai trò Approver và Finance (P-23). Với lỗi đổi danh mục, Codex chỉ ra bản nháp có thể mất mặt hàng nếu lưu lỗi giữa chừng. Tôi nhờ Claude sửa cách lưu, rồi nhờ Codex chạy lại test để kiểm tra dữ liệu cũ còn nguyên khi gặp lỗi (P-24).
 
-Khi kiểm tra Dashboard, tôi đăng nhập trên Cloudflare Pages, đổi khoảng ngày để xem số liệu cập nhật và chụp tab Network. Ảnh ghi nhận frontend gọi API tổng hợp trên Railway và nhận `200 OK` (P-34). Việc này cho tôi một cách kiểm tra cụ thể sau khi đưa giao diện lên bản công khai.
-
-Với các lượt sau, tôi sẽ tiếp tục giao từng màn hoặc từng luồng nhỏ, ghi kết quả mong đợi ngay trong prompt và tự kiểm tra trên trình duyệt. Khi kiểm tra bản công khai, tôi sẽ dùng Network để xác nhận frontend gọi đúng API Railway và ghi lại mã phản hồi.
+Đến lúc đưa Dashboard lên web, tôi tự đăng nhập, đổi khoảng ngày và mở Network. Thấy trang trên Cloudflare Pages gọi API Railway và trả về `200 OK` thì tôi mới có ảnh để làm minh chứng (P-34). Lần sau tôi vẫn sẽ nhờ AI làm từng phần nhỏ và tự thử lại những thao tác người dùng hay làm trước khi chốt.
