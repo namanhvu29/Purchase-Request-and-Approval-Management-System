@@ -20,6 +20,13 @@ export const APPROVER_LABELS: Partial<Record<RequestStatus, string>> = {
   Closed: 'Approved',
 }
 
+// Mọi trạng thái hiện "Approved" dùng chung màu xanh của NeedApproved.
+export const APPROVER_STYLE_AS: Partial<Record<RequestStatus, RequestStatus>> = Object.fromEntries(
+  Object.entries(APPROVER_LABELS)
+    .filter(([, label]) => label === 'Approved')
+    .map(([status]) => [status, 'NeedApproved']),
+)
+
 export function isApproverStatus(value: string): value is ApproverStatus {
   return (APPROVER_STATUSES as readonly string[]).includes(value)
 }
