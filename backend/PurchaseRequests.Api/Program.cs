@@ -16,6 +16,7 @@ using PurchaseRequests.Api.Orders;
 using PurchaseRequests.Api.Budgets;
 using PurchaseRequests.Api.PurchaseOrders;
 using PurchaseRequests.Api.Receipts;
+using PurchaseRequests.Api.Dashboard;
 
 if (args is ["hash-password"])
 {
@@ -34,7 +35,6 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString)
            .UseSnakeCaseNamingConvention());
 
-
 var auth = builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions();
 var demoPassword = builder.Configuration["Auth:DemoPassword"];
 if (builder.Environment.IsDevelopment() && auth.Users.Count == 0 && !string.IsNullOrEmpty(demoPassword))
@@ -51,16 +51,19 @@ auth.Validate();
 
 builder.Services.AddSingleton(auth);
 builder.Services.AddScoped<UserStore>();
+
 var databaseConnection = builder.Configuration.GetConnectionString("PurchaseRequests");
 var sqliteDevelopment = builder.Environment.IsDevelopment() &&
     string.Equals(builder.Configuration["Database:Provider"], "Sqlite", StringComparison.OrdinalIgnoreCase);
 if (!builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(databaseConnection))
     throw new InvalidOperationException("ConnectionStrings:PurchaseRequests is required outside Development.");
-//builder.Services.AddDbContext<RequestDbContext>(options =>
-//{
-    //if (sqliteDevelopment) options.UseSqlite(databaseConnection ?? "Data Source=ssi03-dev.db");
-    //else options.UseNpgsql(databaseConnection ?? "Host=127.0.0.1;Database=ssi03");
-//});
+
+builder.Services.AddDbContext<RequestDbContext>(options =>
+{
+    if (sqliteDevelopment) options.UseSqlite(databaseConnection ?? "Data Source=ssi03-dev.db");
+    else options.UseNpgsql(databaseConnection ?? "Host=127.0.0.1;Database=ssi03");
+});
+
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
 {
     document.Info.Title = "Purchase Request and Approval API";
@@ -90,10 +93,12 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     }
     return Task.CompletedTask;
 }));
+
 builder.Services.AddProblemDetails();
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -134,6 +139,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             NameClaimType = ClaimTypes.NameIdentifier
         };
     });
+
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.Requester, policy => policy.RequireRole(Roles.Requester))
     .AddPolicy(Policies.Approver, policy => policy.RequireRole(Roles.Approver))
@@ -144,10 +150,7 @@ builder.Services.AddAuthorizationBuilder()
 
 var app = builder.Build();
 
-// HEAD
-//Gọi DbSeeder.SeedAsync để seed dữ liệu mẫu khi khởi động ứng dụng
-//using (var scope = app.Services.CreateScope())
-/* 
+using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
@@ -155,7 +158,6 @@ var app = builder.Build();
     await dbContext.Database.MigrateAsync();
     await DbSeeder.SeedAsync(dbContext, config["Auth:DemoPassword"]);
 }
-*/
 
 //if (app.Environment.IsDevelopment()) app.MapOpenApi();
 
@@ -171,14 +173,7 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<RequestDbContext>();
     if (!db.Users.Any())
     {
-        db.Users.AddRange(auth.Users.Select(x => new AppUser
-        {
-            Username = x.Username.Trim().ToLowerInvariant(),
-            DisplayName = x.DisplayName,
-            Role = x.Role,
-            PasswordHash = x.PasswordHash
-        }));
-        db.SaveChanges();
+        scope.ServiceProvider.GetRequiredService<RequestDbContext>().Database.EnsureCreated();
     }
 }
 */
@@ -195,13 +190,13 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
         ? bad.StatusCode
         : StatusCodes.Status500InternalServerError
 });
+
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
-//app.MapBudgetEndpoints();
+// app.MapBudgetEndpoints();
 app.MapQuotationApprovalGuardEndpoints();
-
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }))
     .AllowAnonymous();
@@ -252,12 +247,13 @@ app.MapUserManagementEndpoints();
 app.MapCatalogEndpoints();
 app.MapRequestEndpoints();
 app.MapQuotationEndpoints();
-//app.MapOrderEndpoints();
+app.MapOrderEndpoints();
 
 app.MapPurchaseOrderEndpoints();
 app.MapReceiptEndpoints();
 
+app.MapFoDashboardEndpoints();
+
 app.Run();
 
 public partial class Program;
-
