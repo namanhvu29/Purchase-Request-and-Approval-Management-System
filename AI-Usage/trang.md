@@ -471,7 +471,7 @@ Mẫu cho mỗi mục:
 - **Tóm tắt đầu ra:** Backend gộp dòng cùng mặt hàng khi thêm, sửa dòng và khi thay toàn bộ dòng (giữ dòng đã có, cộng số lượng; tổng vượt giới hạn `int` trả `400`); tên Other được bỏ khoảng trắng thừa; thay dòng mà không đổi danh mục ghi lịch sử `LinesReplaced`. Form báo dưới dòng trùng "Same item as line N…", gộp trước khi lưu, kiểm tra tổng số lượng; khi đổi chéo hai dòng thì lưu toàn bộ dòng một lần để backend không gộp giữa chừng. Thêm 6 test backend (48/48 qua). Thử trên trình duyệt: lưu nháp Ink × 5 + Ink × 3 và hai dòng Other khác hoa/thường, mở lại còn 2 dòng (Ink × 8); thêm Ink × 2 khi sửa thành Ink × 10; đổi chéo hai dòng; gửi, duyệt, màn báo giá hiện một dòng mỗi mặt hàng. Dữ liệu cũ chưa sửa, chờ Trang quyết định.
 - **Đánh giá:** _(điền)_
 - **Kiểm chứng:** _(điền)_
-- **Commit/PR:** _(chưa commit)_
+- **Commit/PR:** `428b6e0` — PR #48
 
 ### P-37 — 15/12/2026 — Tô xanh báo giá rẻ nhất và giao nhanh nhất
 - **Công cụ:** Claude Code (Claude Opus 5.5)
@@ -479,6 +479,28 @@ Mẫu cho mỗi mục:
   > tôi muốn sửa thêm, phần tag Lowest total và Fastest delivery cho thành màu xanh lá. Và bên nào nhanh hơn (ví dụ như nova) thì ở lead time của nova sẽ màu xanh. Còn bên nào total ít hơn thì số tiền đó cũng là màu xanh
 - **Ngữ cảnh đưa cho AI:** Ảnh chụp bảng Quotations trên màn so sánh báo giá của Procurement; bảng dùng chung `components/QuotationTable.tsx` (cũng có trên màn duyệt báo giá của Finance).
 - **Tóm tắt đầu ra:** AI đổi nhãn Lowest total và Fastest delivery sang nền xanh lá (`badge-best`), tô xanh lá và đậm ô Lead time của báo giá giao nhanh nhất và ô Total của báo giá rẻ nhất (`best-value`). Chỉ tô khi có từ 2 báo giá, giống cách gắn nhãn. Kiểm tra trên màn Compare Quotations với 2 báo giá thử.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `5c155f4` — PR #48
+
+### P-38 — 15/12/2026 — Gộp dòng trùng ngay khi rời khỏi dòng
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > sao tôi chạy trên trình duyệt thật vẫn chưa gộp các item trùng nhau vào
+  >
+  > tôi ấn Save rồi xem lại request vẫn chưa gộp
+- **Ngữ cảnh đưa cho AI:** Bản công khai sau PR #48; form `RequestForm.tsx` chỉ gộp dòng trùng lúc bấm lưu.
+- **Tóm tắt đầu ra:** AI kiểm tra bản công khai đã có code mới và database local không có dòng trùng, nghi tab mở từ trước khi deploy vẫn chạy code cũ. AI thêm gộp ngay trên form: nhập xong số lượng của dòng trùng và rời khỏi dòng thì dòng đó được cộng vào dòng đầu, kèm thông báo "Combined … into line N: quantity is now …". Thử trên trình duyệt: Ink × 5 + Ink × 3 thành Ink × 8 ngay khi rời dòng.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** _(chưa commit)_
+
+### P-39 — 15/12/2026 — Nhãn Approved cùng màu xanh ở màn Approver
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > tại sao cùng là approved mà cái có màu xanh, cái màu xám
+- **Ngữ cảnh đưa cho AI:** Ảnh chụp Need Approval Queue trên bản công khai; `StatusBadge.tsx`, `approverStatus.ts`.
+- **Tóm tắt đầu ra:** AI giải thích màn Approver gọi chung "Approved" cho mọi trạng thái sau duyệt nhu cầu nhưng màu lấy theo trạng thái thật (chỉ NeedApproved, QuoteApproved có màu xanh). AI thêm `styleAs` cho `StatusBadge` để mọi nhãn "Approved" ở màn Approver dùng màu xanh. Thử trên trình duyệt với một đề xuất vừa duyệt và một đề xuất đã gửi báo giá cho Finance: cả hai đều xanh.
 - **Đánh giá:** _(điền)_
 - **Kiểm chứng:** _(điền)_
 - **Commit/PR:** _(chưa commit)_
@@ -537,6 +559,8 @@ Mẫu cho mỗi mục:
 | 15/12 | Bỏ màn trống Budget Confirmation (Finance) và Dashboard (Approver), chuyển link cũ | P-35 |
 | 15/12 | Gộp dòng trùng mặt hàng trong đề xuất (form và backend) | P-36 |
 | 15/12 | Tô xanh nhãn và số của báo giá rẻ nhất, giao nhanh nhất | P-37 |
+| 15/12 | Gộp dòng trùng ngay khi rời khỏi dòng trên form | P-38 |
+| 15/12 | Nhãn Approved cùng màu xanh ở màn Approver | P-39 |
 
 ## 5. Phần đóng góp: tự làm và AI hỗ trợ
 
