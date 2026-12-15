@@ -8,8 +8,8 @@ Tài liệu đối chiếu toàn bộ yêu cầu **[Đề]** và **[Nhóm]** t�
 
 | # | Điều kiện bắt buộc | Nguồn | Phụ trách | Minh chứng cần có | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| K1 | Frontend & Backend đều triển khai công khai (không demo localhost), FE gọi API thật | `[Đề]` | Trang, Nam Anh, Mạnh | URL Cloudflare Pages + Railway API + video/ảnh Network tab gọi thật | Chưa xong |
-| K2 | Đủ cả 2 tầng (Frontend + Backend + PostgreSQL) hoạt động thông suốt | `[Đề]` | Cả nhóm | Test E2E tạo dữ liệu từ UI → lưu PostgreSQL → tải lại giữ nguyên | Chưa xong |
+| K1 | Frontend & Backend đều triển khai công khai (không demo localhost), FE gọi API thật | `[Đề]` | Trang, Nam Anh, Mạnh | URL Cloudflare Pages + Railway API + video/ảnh Network tab gọi thật | Đã có URL thật & CORS thông (`QA-02` xong; chờ test E2E `QA-04`) |
+| K2 | Đủ cả 2 tầng (Frontend + Backend + PostgreSQL) hoạt động thông suốt | `[Đề]` | Cả nhóm | Test E2E tạo dữ liệu từ UI → lưu PostgreSQL → tải lại giữ nguyên | Đã thông API → PostgreSQL (`QA-02` xong; chờ E2E UI `QA-04`) |
 | K3 | XML nhập phải kiểm tra bằng XSD **trước khi ghi DB**; tệp sai trả lỗi cụ thể, không lưu dở dang | `[Đề]`/`[Nhóm]` | Mạnh, Nam Anh | `quotation.xsd`, 1 XML hợp lệ, 2 XML sai, API test chứng minh rollback/không ghi | Xong (`QA-01` + `QA-03` đã merge) |
 | K4 | Báo cáo tổng hợp có số liệu từ dữ liệu mẫu (không biến giá trị chưa có báo giá thành `0`) | `[Đề]`/`[Nhóm]` | Kiên, Trang | Dashboard >= 3 KPI, 1 bảng, 2 biểu đồ, lọc, drill-down, xuất báo cáo + file đối chiếu tay | Chưa xong |
 | K5 | Hồ sơ `AI-Usage` đầy đủ 7 thành phần và ≥ 3 ca nhóm sửa/bác bỏ gợi ý AI | `[Đề]` | Cả nhóm (Mạnh tổng hợp) | Thư mục `AI-Usage/` đủ log 4 thành viên + bảng `03-ai-corrections.md` | Đã đủ ≥ 4 ca (`C1..C4`), còn chờ log của Kiên & phần cuối `FE-04` |
@@ -25,7 +25,7 @@ Tài liệu đối chiếu toàn bộ yêu cầu **[Đề]** và **[Nhóm]** t�
 | Thực thể nghiệp vụ | ≥ 6 thực thể liên quan | 12 thực thể (bắt buộc có `Department` dù chỉ 1 phòng ban) | `DB-01` | Chưa xong |
 | Màn hình nghiệp vụ | ≥ 5 màn hình | Đề xuất 8 màn hình + Login | `FE-01..04` | Chưa xong |
 | REST API | ≥ 12 endpoint có ý nghĩa | Auth + Requests/Lines + Approvals + Suppliers/Quotes + XML + Budget + PO + Receipts | `BE-01..05`, `DB-04` | `BE-01..05` & `QA-03` xong (còn API báo cáo `DB-04`) |
-| Vai trò & Demo | Đủ 5 vai trò + tài khoản demo | `Requester`, `Approver`, `ProcurementOfficer`, `FinanceOfficer`, `Administrator` | `BE-01`, `DB-01` | `BE-01` xong bản env (chưa cấu hình Production trên Railway) |
+| Vai trò & Demo | Đủ 5 vai trò + tài khoản demo | `Requester`, `Approver`, `ProcurementOfficer`, `FinanceOfficer`, `Administrator` | `BE-01`, `DB-01` | Đã cấu hình & kiểm chứng 5/5 tài khoản trên Railway (`QA-02`) |
 | OpenAPI / Swagger | Có tài liệu API tương tác | `/swagger` & `/openapi/v1.json` (có Bearer scheme) | `BE-01`, `BE-05` | Xong (`BE-05`, PR #29 đã merge) |
 
 ---
