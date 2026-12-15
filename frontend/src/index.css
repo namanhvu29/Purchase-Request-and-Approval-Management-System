@@ -550,9 +550,26 @@ textarea:focus-visible {
   min-width: 0;
 }
 
-.line-row input {
+.line-row input,
+.line-row select {
   width: 100%;
   box-sizing: border-box;
+}
+
+.line-row .item-other {
+  display: flex;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.line-row .item-other-select {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.line-row .item-other input {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .line-row .error {

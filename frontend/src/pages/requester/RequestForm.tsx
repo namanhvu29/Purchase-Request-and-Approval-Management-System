@@ -2,33 +2,43 @@ import { Plus, Save, Send, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useCategories, type ProductCategory } from '../../api/catalog'
 import { ApiError } from '../../api/client'
 import {
   addRequestLine,
+  changeCategory,
   createRequest,
   deleteDraft,
   deleteRequestLine,
+  editRequest,
   editRequestLine,
-  editRequestReason,
   PRODUCT_NAME_MAX_LENGTH,
   QUANTITY_MAX,
   REASON_MAX_LENGTH,
   submitRequest,
+  type LineInputPayload,
   type RequestDetail,
 } from '../../api/requests'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+
+/** Giá trị ô Item: chưa chọn, hàng Other (tự nhập tên) hoặc id mặt hàng có sẵn. */
+type ItemChoice = '' | typeof OTHER_ITEM | `${number}`
+const OTHER_ITEM = 'other'
 
 interface LineInput {
   key: number
   /** Id dòng hàng trên server; chưa có nghĩa là dòng mới chưa lưu. */
   id?: string
+  item: ItemChoice
+  /** Tên tự nhập, chỉ dùng khi là hàng Other. */
   productName: string
   quantity: string
 }
 
 interface FieldErrors {
+  category?: string
   reason?: string
-  lines: Record<number, { productName?: string; quantity?: string }>
+  lines: Record<number, { item?: string; productName?: string; quantity?: string }>
 }
 
 /** Trạng thái đã lưu trên server, dùng để so sánh và chỉ gửi phần thay đổi. */
@@ -36,27 +46,71 @@ interface Baseline {
   id: string
   version: number
   reason: string
-  lines: Map<string, { productName: string; quantity: number }>
+  categoryCode: string | null
+  lines: Map<string, LineInputPayload>
 }
 
 type SaveMode = 'draft' | 'submit'
-type Confirm = 'submit' | 'delete' | null
+type Confirm = 'submit' | 'delete' | { kind: 'category'; code: string } | null
 
 let nextKey = 1
-const emptyLine = (): LineInput => ({ key: nextKey++, productName: '', quantity: '' })
+const emptyLine = (): LineInput => ({ key: nextKey++, item: '', productName: '', quantity: '' })
 
 function toBaseline(request: RequestDetail): Baseline {
   return {
     id: request.id,
     version: request.version,
     reason: request.reason,
-    lines: new Map(request.lines.map((l) => [l.id, { productName: l.productName, quantity: l.quantity }])),
+    categoryCode: request.categoryCode,
+    lines: new Map(
+      request.lines.map((l) => [
+        l.id,
+        { productName: l.productName, catalogItemId: l.catalogItemId, quantity: l.quantity },
+      ]),
+    ),
   }
 }
 
-function validate(reason: string, lines: LineInput[]): FieldErrors | null {
+/** Dòng hàng trên form từ dữ liệu đã lưu. */
+function toLineInputs(request: RequestDetail): LineInput[] {
+  return request.lines.map((l) => ({
+    key: nextKey++,
+    id: l.id,
+    item: l.catalogItemId !== null ? (String(l.catalogItemId) as ItemChoice) : OTHER_ITEM,
+    productName: l.catalogItemId !== null ? '' : l.productName,
+    quantity: String(l.quantity),
+  }))
+}
+
+/** Dòng đang chọn mặt hàng có sẵn (không phải Other hay chưa chọn). */
+const isCatalogChoice = (item: ItemChoice): item is `${number}` => item !== '' && item !== OTHER_ITEM
+
+/** Dòng nhập tên tự do: chọn Other ở ô Item, hoặc cả đề xuất thuộc danh mục Other. */
+const isFreeText = (line: LineInput, category: ProductCategory | undefined) =>
+  category?.isOther === true || line.item === OTHER_ITEM
+
+function toPayload(line: LineInput, category: ProductCategory | undefined): LineInputPayload {
+  const quantity = Number(line.quantity)
+  if (!isFreeText(line, category) && isCatalogChoice(line.item)) {
+    const catalogItemId = Number(line.item)
+    const name = category?.items.find((i) => i.id === catalogItemId)?.name ?? ''
+    return { productName: name, catalogItemId, quantity }
+  }
+  return { productName: line.productName.trim(), catalogItemId: null, quantity }
+}
+
+function validate(
+  categoryCode: string,
+  category: ProductCategory | undefined,
+  reason: string,
+  lines: LineInput[],
+): FieldErrors | null {
   const errors: FieldErrors = { lines: {} }
   let hasError = false
+  if (!categoryCode) {
+    errors.category = 'Choose a category.'
+    hasError = true
+  }
 
   const trimmedReason = reason.trim()
   if (!trimmedReason) {
@@ -68,18 +122,24 @@ function validate(reason: string, lines: LineInput[]): FieldErrors | null {
   }
 
   for (const line of lines) {
-    const lineErrors: { productName?: string; quantity?: string } = {}
-    const name = line.productName.trim()
-    if (!name) lineErrors.productName = 'Enter the item name.'
-    else if (name.length > PRODUCT_NAME_MAX_LENGTH)
-      lineErrors.productName = `Item name must be at most ${PRODUCT_NAME_MAX_LENGTH} characters.`
+    const lineErrors: { item?: string; productName?: string; quantity?: string } = {}
+    if (!categoryCode) {
+      lineErrors.item = 'Choose a category first.'
+    } else if (isFreeText(line, category)) {
+      const name = line.productName.trim()
+      if (!name) lineErrors.productName = 'Enter the item name.'
+      else if (name.length > PRODUCT_NAME_MAX_LENGTH)
+        lineErrors.productName = `Item name must be at most ${PRODUCT_NAME_MAX_LENGTH} characters.`
+    } else if (!isCatalogChoice(line.item)) {
+      lineErrors.item = 'Choose an item, or Other to type a name.'
+    }
 
     const quantity = Number(line.quantity)
     if (!line.quantity.trim()) lineErrors.quantity = 'Enter a quantity.'
     else if (!Number.isInteger(quantity) || quantity < 1 || quantity > QUANTITY_MAX)
       lineErrors.quantity = 'Quantity must be a whole number greater than 0.'
 
-    if (lineErrors.productName || lineErrors.quantity) {
+    if (lineErrors.item || lineErrors.productName || lineErrors.quantity) {
       errors.lines[line.key] = lineErrors
       hasError = true
     }
@@ -105,16 +165,13 @@ export function RequestForm({ initial }: RequestFormProps) {
   const isReturned = initial?.status === 'Returned'
   const isDraft = initial?.status === 'Draft'
 
+  const [categoriesState, reloadCategories] = useCategories()
+  const categories = categoriesState.kind === 'ready' ? categoriesState.categories : []
+  const [categoryCode, setCategoryCode] = useState(initial?.categoryCode ?? '')
+  const category = categories.find((c) => c.code === categoryCode)
   const [reason, setReason] = useState(initial?.reason ?? '')
   const [lines, setLines] = useState<LineInput[]>(() =>
-    initial && initial.lines.length > 0
-      ? initial.lines.map((l) => ({
-          key: nextKey++,
-          id: l.id,
-          productName: l.productName,
-          quantity: String(l.quantity),
-        }))
-      : [emptyLine()],
+    initial && initial.lines.length > 0 ? toLineInputs(initial) : [emptyLine()],
   )
   const [errors, setErrors] = useState<FieldErrors>({ lines: {} })
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -127,8 +184,30 @@ export function RequestForm({ initial }: RequestFormProps) {
   const cancelTo = initial ? `/requester/requests/${initial.id}` : '/requester/requests'
   const submitLabel = isReturned ? 'Resubmit' : 'Submit'
 
-  function updateLine(key: number, field: 'productName' | 'quantity', value: string) {
-    setLines((current) => current.map((l) => (l.key === key ? { ...l, [field]: value } : l)))
+  function updateLine(key: number, changes: Partial<Pick<LineInput, 'item' | 'productName' | 'quantity'>>) {
+    setLines((current) => current.map((l) => (l.key === key ? { ...l, ...changes } : l)))
+  }
+
+  /** Đổi danh mục; nếu đã chọn mặt hàng có sẵn thì hỏi trước vì các lựa chọn đó sẽ bị xóa. */
+  function handleCategoryChange(code: string) {
+    if (code === categoryCode) return
+    if (lines.some((l) => isCatalogChoice(l.item))) setConfirm({ kind: 'category', code })
+    else applyCategory(code)
+  }
+
+  function applyCategory(code: string) {
+    setCategoryCode(code)
+    setErrors((current) => ({ ...current, category: undefined, lines: {} }))
+    // Mặt hàng có sẵn của danh mục cũ không còn hợp lệ: bỏ lựa chọn để Requester chọn lại. Khi lưu,
+    // danh mục và toàn bộ mặt hàng được gửi một lần (xem `save`).
+    // Tên đã tự nhập (dưới danh mục Other) được giữ thành dòng Other của danh mục mới.
+    setLines((current) =>
+      current.map((l) => {
+        if (isCatalogChoice(l.item)) return { ...l, id: undefined, key: nextKey++, item: '' }
+        if (l.item === '' && l.productName.trim()) return { ...l, item: OTHER_ITEM }
+        return l
+      }),
+    )
   }
 
   function removeLine(key: number) {
@@ -137,7 +216,7 @@ export function RequestForm({ initial }: RequestFormProps) {
 
   /** Kiểm tra form; trả về true nếu hợp lệ. */
   function checkForm(): boolean {
-    const found = validate(reason, lines)
+    const found = validate(categoryCode, category, reason, lines)
     setErrors(found ?? { lines: {} })
     setSubmitError(found ? 'Please fix the highlighted fields.' : null)
     return !found
@@ -170,13 +249,23 @@ export function RequestForm({ initial }: RequestFormProps) {
       const trimmedReason = reason.trim()
 
       if (!base) {
-        base = toBaseline(await createRequest(trimmedReason))
+        base = toBaseline(await createRequest(trimmedReason, categoryCode))
         baselineRef.current = base
         changed = true
-      } else if (base.reason !== trimmedReason) {
-        const updated = await editRequestReason(base.id, trimmedReason, base.version)
-        base.version = updated.version
-        base.reason = updated.reason
+      }
+
+      if (base.categoryCode !== categoryCode) {
+        // Đổi danh mục: lưu danh mục và toàn bộ mặt hàng trong một lần gọi (một giao dịch ở backend).
+        // Nếu lỗi, đề xuất trên server giữ nguyên danh mục và mặt hàng cũ, form giữ những gì đang nhập
+        // để bấm lưu lại.
+        const updated = await changeCategory(
+          base.id,
+          { categoryCode, lines: work.map((l) => toPayload(l, category)) },
+          base.version,
+        )
+        base = toBaseline(updated)
+        baselineRef.current = base
+        work.splice(0, work.length, ...toLineInputs(updated))
         changed = true
       }
 
@@ -189,11 +278,25 @@ export function RequestForm({ initial }: RequestFormProps) {
         changed = true
       }
 
+      if (base.reason !== trimmedReason || base.categoryCode !== categoryCode) {
+        const updated = await editRequest(base.id, { reason: trimmedReason, categoryCode }, base.version)
+        base.version = updated.version
+        base.reason = updated.reason
+        base.categoryCode = updated.categoryCode
+        changed = true
+      }
+
       for (const line of work) {
-        const payload = { productName: line.productName.trim(), quantity: Number(line.quantity) }
+        const payload = toPayload(line, category)
         if (line.id) {
           const saved = base.lines.get(line.id)
-          if (saved && saved.productName === payload.productName && saved.quantity === payload.quantity) continue
+          if (
+            saved &&
+            saved.productName === payload.productName &&
+            saved.catalogItemId === payload.catalogItemId &&
+            saved.quantity === payload.quantity
+          )
+            continue
           const updated = await editRequestLine(base.id, line.id, payload, base.version)
           base.version = updated.version
           base.lines.set(line.id, payload)
@@ -262,6 +365,44 @@ export function RequestForm({ initial }: RequestFormProps) {
     <>
       <form className="request-form" onSubmit={handleSaveDraft} noValidate>
         <div className="field">
+          <label htmlFor="category">
+            Category <span className="required">*</span>
+          </label>
+          <select
+            id="category"
+            value={categoryCode}
+            onChange={(e) => handleCategoryChange(e.target.value)}
+            disabled={busy || categoriesState.kind !== 'ready'}
+            aria-invalid={errors.category ? true : undefined}
+            aria-describedby="category-hint"
+          >
+            <option value="">{categoriesState.kind === 'loading' ? 'Loading…' : 'Select category'}</option>
+            {categories.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <div className="field-meta" id="category-hint">
+            {errors.category ? (
+              <span className="error">{errors.category}</span>
+            ) : category?.isOther ? (
+              <span className="muted">Type the name of each item below.</span>
+            ) : (
+              <span className="muted">One category per request. Items you cannot find can be added as Other.</span>
+            )}
+          </div>
+          {categoriesState.kind === 'error' && (
+            <div className="notice error" role="alert">
+              <span>Could not load categories.</span>
+              <button type="button" className="secondary" onClick={reloadCategories}>
+                Try again
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="field">
           <label htmlFor="reason">
             Reason for purchase <span className="required">*</span>
           </label>
@@ -289,7 +430,7 @@ export function RequestForm({ initial }: RequestFormProps) {
             Items <span className="required">*</span>
           </legend>
           <div className="line-header" aria-hidden="true">
-            <span>Item name</span>
+            <span>Item</span>
             <span>Quantity</span>
             <span />
           </div>
@@ -298,15 +439,53 @@ export function RequestForm({ initial }: RequestFormProps) {
             return (
               <div className="line-row" key={line.key}>
                 <div>
-                  <input
-                    aria-label={`Item ${index + 1} name`}
-                    value={line.productName}
-                    onChange={(e) => updateLine(line.key, 'productName', e.target.value)}
-                    maxLength={PRODUCT_NAME_MAX_LENGTH}
-                    disabled={busy}
-                    aria-invalid={lineErrors.productName ? true : undefined}
-                    placeholder="e.g. A4 paper"
-                  />
+                  {(() => {
+                    const nameInput = category && isFreeText(line, category) && (
+                      <input
+                        aria-label={`Item ${index + 1} name`}
+                        value={line.productName}
+                        onChange={(e) => updateLine(line.key, { productName: e.target.value })}
+                        maxLength={PRODUCT_NAME_MAX_LENGTH}
+                        disabled={busy}
+                        aria-invalid={lineErrors.productName ? true : undefined}
+                        placeholder={category.isOther ? 'e.g. Plant pot' : 'Type the item name'}
+                      />
+                    )
+                    // Danh mục Other: chỉ có ô nhập tên.
+                    if (category?.isOther) return nameInput
+                    const isOther = line.item === OTHER_ITEM
+                    const select = (
+                      <select
+                        aria-label={`Item ${index + 1}`}
+                        className={isOther ? 'item-other-select' : undefined}
+                        value={category ? line.item : ''}
+                        onChange={(e) => {
+                          updateLine(line.key, { item: e.target.value as ItemChoice })
+                          setErrors((current) => ({ ...current, lines: { ...current.lines, [line.key]: {} } }))
+                        }}
+                        disabled={busy || !category}
+                        aria-invalid={lineErrors.item ? true : undefined}
+                      >
+                        <option value="">{category ? 'Select item' : 'Choose a category first'}</option>
+                        {category?.items.map((i) => (
+                          <option key={i.id} value={i.id}>
+                            {i.name}
+                          </option>
+                        ))}
+                        {category && <option value={OTHER_ITEM}>{isOther ? 'Other:' : 'Other (type a name)'}</option>}
+                      </select>
+                    )
+                    // Chọn Other ở ô Item: "Other:" và ô nhập tên nằm cùng một dòng.
+                    return isOther ? (
+                      <div className="item-other">
+                        {select}
+                        {nameInput}
+                      </div>
+                    ) : (
+                      select
+                    )
+                  })()}
+                  {lineErrors.item && <span className="error">{lineErrors.item}</span>}
                   {lineErrors.productName && <span className="error">{lineErrors.productName}</span>}
                 </div>
                 <div>
@@ -317,7 +496,7 @@ export function RequestForm({ initial }: RequestFormProps) {
                     min={1}
                     step={1}
                     value={line.quantity}
-                    onChange={(e) => updateLine(line.key, 'quantity', e.target.value)}
+                    onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
                     disabled={busy}
                     aria-invalid={lineErrors.quantity ? true : undefined}
                   />
@@ -393,6 +572,20 @@ export function RequestForm({ initial }: RequestFormProps) {
         <p className="muted">
           After submitting, you cannot edit it unless the approver returns it to you.
         </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={typeof confirm === 'object' && confirm !== null}
+        title="Change the category?"
+        confirmLabel="Yes, change category"
+        onConfirm={() => {
+          if (typeof confirm === 'object' && confirm !== null) applyCategory(confirm.code)
+          setConfirm(null)
+        }}
+        onCancel={() => setConfirm(null)}
+      >
+        <p>Items picked from {category?.name ?? 'the current category'} will be cleared.</p>
+        <p className="muted">Quantities and items typed as Other are kept. Choose the items again from the new category.</p>
       </ConfirmDialog>
 
       <ConfirmDialog

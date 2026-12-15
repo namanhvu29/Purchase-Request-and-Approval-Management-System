@@ -40,11 +40,14 @@ export interface Supplier {
   code: string
   name: string
   contactEmail: string | null
+  /** Mỗi nhà cung cấp thuộc đúng một danh mục sản phẩm. */
+  categoryCode: string
 }
 
 /** GET /api/suppliers — danh sách nhà cung cấp, theo tên A–Z. */
-export function listSuppliers(signal?: AbortSignal): Promise<Supplier[]> {
-  return apiFetch('/api/suppliers', { signal })
+export function listSuppliers(categoryCode?: string | null, signal?: AbortSignal): Promise<Supplier[]> {
+  const query = categoryCode ? `?category=${encodeURIComponent(categoryCode)}` : ''
+  return apiFetch(`/api/suppliers${query}`, { signal })
 }
 
 export interface NewQuotation {
@@ -118,6 +121,23 @@ export function approveQuotation(requestId: string, quoteId: string, version: nu
   return apiFetch(`/api/requests/${requestId}/quotations/${quoteId}/approve`, {
     method: 'POST',
     body: JSON.stringify({ version }),
+  })
+}
+
+/**
+ * POST /api/requests/{id}/quotations/return | reject — Finance trả cả bộ báo giá về cho PO
+ * (QuotationSubmitted → QuotationReturned, PO sửa và gửi lại được) hoặc từ chối đề xuất
+ * (QuotationSubmitted → Rejected, kết thúc). Cả hai bắt buộc có lý do, tối đa 1000 ký tự.
+ */
+export function decideQuotations(
+  requestId: string,
+  decision: 'return' | 'reject',
+  reason: string,
+  version: number,
+): Promise<unknown> {
+  return apiFetch(`/api/requests/${requestId}/quotations/${decision}`, {
+    method: 'POST',
+    body: JSON.stringify({ reason, version }),
   })
 }
 

@@ -239,8 +239,8 @@ Mẫu cho mỗi mục:
   > Làm giúp t màn Create Purchase Order cho Procurement Officer. Chỉ cho vào màn này sau khi FO duyệt báo giá. Hiện sẵn nhà cung cấp, mặt hàng, số lượng và tổng tiền từ báo giá đã duyệt, rồi cho bấm Create Purchase Order để lưu qua API. Nếu API chưa có thì dựng giao diện trước và để nút chưa bấm được.
 - **Ngữ cảnh đưa cho AI:** API đơn hàng của Nam Anh (`POST`/`GET /api/requests/{id}/order`); báo giá đã được Finance duyệt.
 - **Tóm tắt đầu ra:** Màn Create Purchase Order tại `/procurement/quotations/:id/order`, mở từ nút "Create Purchase Order" trong khung "Quotation approved". Trước khi Finance duyệt, màn chỉ báo "Waiting for finance approval", không có nút. Sau khi duyệt, màn hiện sẵn mặt hàng, số lượng, nhà cung cấp, thời gian giao, người duyệt và tổng tiền (tiền hàng, thuế, phí giao); nút Create Purchase Order có hỏi xác nhận và lưu qua API thật. Sau khi tạo, màn hiện đơn đã lưu kèm đơn giá từng dòng; danh sách Approved Requests có thêm bộ lọc và nhãn "Order created". API báo giá không trả đơn giá từng dòng nên bản xem trước chỉ có số lượng và tổng tiền.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+- **Đánh giá:** Tôi muốn tạo đơn từ báo giá đã được Finance duyệt để Procurement Officer có sẵn nhà cung cấp, mặt hàng, số lượng và tổng tiền.
+- **Kiểm chứng:** Tôi mở đề xuất đã được duyệt giá và thấy báo giá được chọn cùng nút Create Purchase Order.
 - **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
 
 ### P-18 — 13/12/2026 — Issue #9: Purchase Orders và form tạo đơn dùng chung
@@ -254,8 +254,8 @@ Mẫu cho mỗi mục:
   > Cả hai chỗ dùng chung form và API tạo đơn. Tạo thành công thì mở chi tiết đơn vừa tạo. Dù tạo từ trang báo giá hay từ menu Purchase Orders, đơn đều phải xuất hiện trong cùng danh sách và vẫn thấy sau khi tải lại trang. Đề xuất đã có đơn thì bỏ khỏi danh sách chọn để tránh đặt trùng.
 - **Ngữ cảnh đưa cho AI:** Màn Create Purchase Order (P-17); API đơn hàng (`POST`/`GET /api/requests/{id}/order`) và API xuất XML báo giá (QA-03).
 - **Tóm tắt đầu ra:** Trang báo giá đã được Finance duyệt chỉ còn Approved Request và Saved Quotations (báo giá đã duyệt có nhãn "Approved"), với nút chính Create Purchase Order; khi đã có đơn thì nút thành View purchase order. Menu Purchase Orders có danh sách đơn đọc từ API (số đơn, đề xuất, nhà cung cấp, tổng tiền, người tạo, trạng thái) và nút New Purchase Order. Nút này cho chọn đề xuất đã duyệt giá, chưa có đơn, rồi mở form Create Purchase Order dùng chung với trang báo giá. Form tự điền nhà cung cấp, mặt hàng, số lượng và đơn giá; đơn giá đọc từ API xuất XML vì API báo giá chỉ trả tổng tiền. Tạo xong mở chi tiết đơn tại `/procurement/orders/:id`. Màn tạo đơn chuyển từ `/procurement/quotations/:id/order` sang `/procurement/orders/new`.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+- **Đánh giá:** Tôi yêu cầu dùng chung form cho hai lối vào để có thể tạo đơn ngay từ đề xuất hoặc từ menu Purchase Orders. Danh sách chọn chỉ cần hiện đề xuất đã duyệt giá và chưa có đơn.
+- **Kiểm chứng:** Tôi tạo đơn thành công từ cả hai chỗ: trang đề xuất đã duyệt giá và menu Purchase Orders. Sau khi tải lại danh sách Purchase Orders, tôi vẫn thấy các đơn vừa tạo.
 - **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
 
 ### P-19 — 14/12/2026 — Issue #9: Back/Cancel của form tạo đơn và bảng Items
@@ -271,8 +271,8 @@ Mẫu cho mỗi mục:
   > (kèm ảnh) vẫn 2 khung item mà? ý tôi là chỉ cần để bảng ở trong kia thôi
 - **Ngữ cảnh đưa cho AI:** Form Create Purchase Order dùng chung (P-18).
 - **Tóm tắt đầu ra:** Form ghi lại nơi mở trên đường dẫn (`from=request` khi mở từ trang báo giá). Mở từ đề xuất thì link trở về là "Back to Request" và Cancel về trang báo giá của đề xuất đó; mở từ menu Purchase Orders thì Cancel về danh sách đơn. Theo góp ý của Trang, bỏ link "Choose another request": sau khi chọn đề xuất, "Back to Approved Requests" đưa về danh sách đề xuất đã duyệt giá, chưa có đơn để chọn lại. Link trở về trên màn này chỉ ghi "Back". Thêm nút Cancel cạnh Create Purchase Order. Tạo thành công vẫn mở chi tiết đơn. Bảng Items nằm thẳng trong thẻ, sát mép, ngay dưới tiêu đề Items (không còn khung và nền đầu bảng thứ hai); giữ cột và dữ liệu.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+- **Đánh giá:** Tôi yêu cầu Back quay về đúng nơi cần tiếp tục, bỏ Choose another request và bỏ lớp khung thừa quanh bảng Items.
+- **Kiểm chứng:** Tôi thử mở form từ đề xuất và phát hiện Back đang dẫn về danh sách Purchase Orders. Tôi cũng gửi ảnh bảng Items để Claude chỉnh bố cục. Sau khi sửa, tôi thử lại Back và Cancel từ cả hai lối vào và thấy mỗi nút đều quay về đúng chỗ.
 - **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
 
 ### P-20 — 14/12/2026 — Issue #9: phần cuối màn Create Purchase Order
@@ -284,9 +284,70 @@ Mẫu cho mỗi mục:
   > (kèm ảnh link "View the request’s quotations" ở chi tiết đơn) cho thành 1 nút đi
 - **Ngữ cảnh đưa cho AI:** Form Create Purchase Order dùng chung (P-18, P-19).
 - **Tóm tắt đầu ra:** AI tìm ra khoảng trắng do lời nhắc bị kéo cao khi khung xếp dọc (khung cao gần 375px). Khung cuối có bố cục riêng: lời nhắc ngay trên hai nút Cancel và Create Purchase Order; khung còn khoảng 120px. Nội dung lời nhắc và chức năng hai nút giữ nguyên. Sau đó, theo ý Trang, lời nhắc chuyển vào hộp thoại xác nhận khi bấm Create Purchase Order; cuối trang chỉ còn hai nút. Ở trang chi tiết đơn, link "View the request’s quotations" thành nút phụ (viền xanh, có biểu tượng) ở cuối trang.
-- **Đánh giá:** _(điền)_
-- **Kiểm chứng:** _(điền)_
+- **Đánh giá:** Tôi chuyển lời nhắc vào hộp thoại xác nhận để người dùng đọc ngay trước khi tạo đơn. Tôi giữ nút tra cứu báo giá ở cuối chi tiết đơn.
+- **Kiểm chứng:** Tôi bấm Create Purchase Order và thấy lời nhắc trong hộp thoại xác nhận. Khi bấm Cancel, hộp thoại đóng và đơn chưa được tạo. Tôi cũng mở trang đề xuất qua nút tra cứu ở chi tiết đơn và thấy báo giá đã duyệt cùng nút View purchase order.
 - **Commit/PR:** `18875c5` trên nhánh `feat/issue-9-quotation-ui`.
+
+### P-21 — 14/12/2026 — Return và Reject báo giá cho Finance
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Làm giúp t nút Return và Reject cho Finance
+- **Prompt tiếp theo:**
+  > Là giờ Finance từ chối/ trả lại thì cả PO và Finance đều không xem được đề xuất đó nữa à
+  > Nam Anh sửa rồi, kiểm tra lại
+  > (kèm ảnh bộ lọc Status của Quotation Approval Queue) danh sách này cũng phải hiện những quotation bị trả về chứ
+- **Ngữ cảnh đưa cho AI:** Màn Review Quotations của Finance (P-15); API `POST /api/requests/{id}/quotations/return` và `/reject` của Nam Anh (bắt buộc lý do).
+- **Tóm tắt đầu ra:** Màn Review Quotations có thêm hai nút Reject và Return to procurement cạnh Approve Quotation, dùng được cả khi chưa chọn báo giá. Mỗi nút mở hộp thoại bắt buộc ghi lý do (tối đa 1000 ký tự): Return đưa đề xuất về PO để sửa và gửi lại, Reject kết thúc đề xuất. Xong thì về Quotation Approval Queue kèm thông báo, vì backend không cho Finance xem đề xuất đã trả lại hoặc bị từ chối. AI chỉ ra backend cũng không cho PO xem đề xuất bị Finance từ chối. Sau khi Nam Anh sửa backend (PR #32), AI gộp `main`, chạy lại backend và kiểm tra theo từng vai trò: PO và Finance xem được đề xuất bị Finance từ chối kèm lý do; đề xuất bị Approver từ chối vẫn ẩn; Finance vẫn không xem đề xuất đã trả lại cho tới khi PO gửi lại. Phía Finance thêm bộ lọc Rejected ở hàng chờ, nhãn Rejected màu đỏ và khung "Rejected by finance" kèm lý do ở màn Review Quotations. Theo yêu cầu của Trang (có hỏi trước vì backend là phần của Nam Anh), AI sửa backend cho Finance xem (chỉ đọc) đề xuất đã trả lại, sửa test `OrderFlowTests` (trước đó kiểm tra Finance không xem được) và `docs/api-contract.md`; hàng chờ có thêm bộ lọc và nhãn "Returned to procurement". 29 test backend chạy qua.
+- **Đánh giá:** Tôi yêu cầu thêm Return và Reject để Finance xử lý báo giá ngay trên màn duyệt. Tôi cũng đề nghị giữ các đề xuất đã trả lại và từ chối trong hàng chờ để Finance có thể xem lại quyết định và lý do.
+- **Kiểm chứng:** Tôi tự thử cả Return và Reject bằng tài khoản Finance Officer. Sau mỗi thao tác, tôi đăng nhập bằng Finance Officer và Procurement Officer để xem lại đề xuất. Cả hai vai trò đều xem được lý do trả lại hoặc từ chối. Claude cũng báo đã chạy qua 29 test backend ở lượt này.
+- **Commit/PR:** `e150c11`
+
+### P-22 — 14/12/2026 — Danh mục sản phẩm cho Requester và nhà cung cấp theo danh mục cho PO
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > 1. Nghiệp vụ của Requester: Sửa thêm mục danh mục sản phẩm, sẽ có vài danh mục sản phẩm ví dụ danh mục về giấy/bút/ghim.., danh mục về bàn/ghế..., danh mục về bàn phím/chuột/usb... bạn hãy gợi ý thêm cho tôi vài danh mục và cụ thể hóa xem từng danh mục có những mặt hàng gì, thêm một mục other cho phép Requester nhập. Nếu Requester chọn danh mục trước thì phần chọn item sẽ được chọn nhưng item trong danh mục đó (nếu không có thì chọn Other). Nếu Requester lựa chọn mặt hàng trước thì sẽ ánh xạ sang danh mục hàng tương ứng, nếu nhập hàng không có trong danh mục thì sẽ ánh xạ vào mục other, yêu câu Requester nhập vào other.
+  > 2. Nghiệp vụ của PO:  PO sẽ có danh sách các nhà cung cấp tương ứng với từng danh mục sản phẩm, mỗi danh mục sản phẩm có tổi thiểu 3 nhà cung cấp. khi PO chọn nhà cung cấp cho từng danh mục hàng.
+- **Prompt tiếp theo:**
+  > ví dụ requester yêu cầu giấy,bút,bàn,ghế,mực in thì chia thành 3 danh mục. Rồi PO sẽ báo 2-3 giá cho từng danh mcuj
+  > Sửa cả frontend và backend giúp t theo luồng này nhé:
+  >
+  > * Mỗi đề xuất chọn đúng một Category, rồi thêm được nhiều mặt hàng. Mỗi mặt hàng có số lượng riêng.
+  > * Nếu chọn một danh mục cụ thể, ô Item chỉ hiện mặt hàng thuộc danh mục đó và lựa chọn Other. Ví dụ, chọn Computer Accessories mà không thấy Laptop stand thì chọn Other ở ô Item để nhập tên hàng. Đề xuất vẫn thuộc Computer Accessories.
+  > * Nếu chọn Other ở ô Category, mỗi dòng hàng hiện ngay ô nhập tên tự do và ô số lượng. Requester chỉ cần chọn Other một lần ở cấp danh mục.
+  > * Mỗi nhà cung cấp thuộc đúng một danh mục. Chuẩn bị 3–5 nhà cung cấp mẫu cho mỗi danh mục, kể cả Other.
+  > * Sau khi Approver duyệt nhu cầu, ô Supplier trên form báo giá của Procurement Officer chỉ hiện nhà cung cấp cùng danh mục với đề xuất.
+  >
+  > Backend lưu danh mục ở cấp đề xuất, kiểm tra mặt hàng có sẵn thuộc đúng danh mục và từ chối báo giá nếu nhà cung cấp khác danh mục. Làm xong chỉ t cách thử cả hai trường hợp Other và bộ lọc nhà cung cấp nhé.
+- **Ngữ cảnh đưa cho AI:** Form New Request của Requester (P-07); form thêm báo giá của PO (P-13); bảng `RequestLine` và `Supplier` của backend.
+- **Tóm tắt đầu ra:** AI đọc code và chỉ ra mặt hàng hiện chỉ là ô nhập tự do, nhà cung cấp chưa gắn danh mục, nên cần sửa backend (phần của Nam Anh). AI gợi ý 6 danh mục kèm mặt hàng mẫu và mục Other, cùng 3 nhà cung cấp mẫu cho mỗi danh mục, rồi hỏi Trang trước khi làm: có sửa backend không, và một đề xuất được nhiều danh mục hay chỉ một. Trang chọn một đề xuất có nhiều danh mục, PO báo 2–3 giá cho từng danh mục. AI chỉ ra lựa chọn này kéo theo thay đổi ở bước Finance duyệt, ngân sách, đơn hàng và nhận hàng, rồi hỏi tiếp cách Finance duyệt và cách tạo đơn hàng. Sau đó Trang chốt luồng đơn giản hơn: mỗi đề xuất một danh mục. AI sửa backend (phần của Nam Anh, Trang yêu cầu): thêm bảng danh mục, mặt hàng có sẵn và 23 nhà cung cấp mẫu (3–5 mỗi danh mục, kể cả Other) qua migration `ProductCategories`; đề xuất lưu danh mục, dòng hàng lưu mặt hàng có sẵn hoặc tên tự nhập (Other); backend từ chối mặt hàng khác danh mục, đổi danh mục khi còn mặt hàng của danh mục cũ, và báo giá (kể cả nhập XML) từ nhà cung cấp khác danh mục; nhà cung cấp cũ được xếp vào Other. Frontend: form đề xuất có ô Category, mỗi dòng có ô Item lọc theo danh mục kèm Other (hiện ô nhập tên), chọn Other ở Category thì chỉ có ô nhập tên; đổi danh mục khi đã chọn mặt hàng thì hỏi trước. Form báo giá của PO chỉ hiện nhà cung cấp cùng danh mục; trang chi tiết của các vai trò hiện Category. Thêm 3 test backend (32 test chạy qua), cập nhật `docs/api-contract.md`, kiểm tra trên trình duyệt cả hai trường hợp Other, đổi danh mục và bộ lọc nhà cung cấp.
+- **Đánh giá:** Tôi chốt một danh mục cho mỗi đề xuất, nhiều mặt hàng trong cùng danh mục và một danh mục cho mỗi nhà cung cấp. Hai lựa chọn Other giúp nhập mặt hàng ngoài danh sách mà vẫn giữ đúng danh mục khi đã biết nhóm hàng.
+- **Kiểm chứng:** Tôi tự thử ba trường hợp: chọn nhiều mặt hàng có sẵn trong Stationery, nhập Laptop stand qua Other ở ô Item của Computer Accessories, và nhập tên hàng trực tiếp khi Category là Other. Tôi kiểm tra bản nháp khi mở lại, duyệt nhu cầu bằng Approver, rồi mở form báo giá bằng Procurement Officer và thấy danh sách nhà cung cấp khớp với danh mục của từng đề xuất.
+- **Commit/PR:** `9c5f00f`
+
+### P-23 — 14/12/2026 — Dòng Other gọn một hàng và giữ bộ lọc hàng chờ của Approver
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > (kèm ảnh dòng Other với ô nhập tên nằm dưới, và ảnh Need Approval Queue) Sửa cho tôi những phần sau:
+  >
+  > 1. Khi chọn Other ở item để nhập tên thì chỉ cần để 1 dòng Gồm Other: tên item nhập.
+  > 2. Ở màn hình danh sách cần duyệt của approver, khi tôi chọn status khác: ví dụ như all status và ấn vào xem chi tiết thì khi back lại vẫn ở all status chứ không phải nhảy về status waiting
+- **Prompt tiếp theo:**
+  > (kèm ảnh Quotation Approval Queue của Finance) màn hình danh sách cần duyệt này của finance tôi cũng muốn giữ nguyên status khi back lại giống của approver bạn đã sửa
+- **Ngữ cảnh đưa cho AI:** Form đề xuất có danh mục (P-22); Need Approval Queue và màn duyệt của Approver (P-10, P-11).
+- **Tóm tắt đầu ra:** Chọn Other ở ô Item thì ô chọn thu gọn thành "Other:" và ô nhập tên nằm ngay bên cạnh trên cùng một dòng (vẫn đổi lại được mặt hàng khác). Bộ lọc của Need Approval Queue vốn đã lưu trên URL nhưng nút Back ở màn duyệt luôn về hàng chờ mặc định; AI cho hàng chờ truyền bộ lọc (status, page) sang màn duyệt, nút Back và lần quay về sau khi Approve/Return/Reject giữ đúng bộ lọc đang chọn. Làm tương tự cho Quotation Approval Queue của Finance: nút Back ở màn Review Quotations và lần quay về sau khi Return/Reject giữ đúng bộ lọc.
+- **Đánh giá:** Tôi yêu cầu đặt ô nhập tên cạnh Other để dòng mặt hàng gọn hơn. Với hàng chờ của Approver và Finance, tôi muốn giữ bộ lọc đang chọn khi quay lại từ trang chi tiết.
+- **Kiểm chứng:** Tôi chọn Other ở ô Item và thấy ô nhập tên nằm cùng hàng. Trong hàng chờ của cả Approver và Finance Officer, tôi đổi bộ lọc, mở chi tiết một đề xuất rồi bấm Back. Cả hai màn đều giữ đúng bộ lọc tôi đã chọn.
+- **Commit/PR:** `9c5f00f` (dòng Other), `388fc66` (giữ bộ lọc)
+
+### P-24 — 15/12/2026 — Đổi danh mục không làm mất mặt hàng
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Sửa giúp t lỗi mất mặt hàng khi đổi Category của đề xuất. Lưu danh mục và các mặt hàng trong cùng một giao dịch ở backend. Nếu bất kỳ bước nào lỗi, giữ nguyên danh mục và toàn bộ mặt hàng đã lưu trước đó để người dùng có thể thử lại. Kiểm tra bằng một ca lưu thất bại giữa chừng. Lượt này chỉ sửa luồng đổi danh mục nhé.
+- **Ngữ cảnh đưa cho AI:** Form đề xuất có danh mục (P-22) lưu từng bước: xóa dòng cũ, đổi danh mục, rồi thêm dòng mới.
+- **Tóm tắt đầu ra:** AI thêm API `PUT /api/requests/{id}/category` kiểm tra mọi dòng trước rồi lưu danh mục và toàn bộ mặt hàng mới trong một giao dịch; form dùng API này khi đổi Category, các thao tác lưu khác giữ nguyên. Test mới giả lập lỗi khi đang ghi dòng hàng (sau khi dòng cũ đã xóa trong giao dịch), dòng không hợp lệ và phiên bản cũ: cả ba trường hợp danh mục, mặt hàng, phiên bản và lịch sử giữ nguyên, thử lại thì thành công.
+- **Đánh giá:** Tôi yêu cầu lưu danh mục và mặt hàng cùng một lần để khi đổi danh mục mà gặp lỗi, Requester vẫn mở lại được bản nháp với dữ liệu cũ. Phạm vi bản sửa là danh mục và mặt hàng. Lý do mua vẫn được lưu riêng nếu sửa cùng lượt.
+- **Kiểm chứng:** Tôi nhờ Codex rà mã và chạy lại bộ test. Cả 34 test backend đều qua và frontend build thành công. Ca kiểm tra giả lập lỗi giữa lúc ghi xác nhận danh mục, mặt hàng, phiên bản và lịch sử vẫn giữ nguyên. Thử lưu lại cùng dữ liệu thì thành công.
+- **Commit/PR:** `8a6a3c1`
 
 ## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
 
@@ -306,6 +367,11 @@ Mẫu cho mỗi mục:
 | 10 | P-17 | Màn Create Purchase Order chỉ mở từ khung "Quotation approved"; trang báo giá đã duyệt vẫn hiện form thêm báo giá và nút Compare quotations; trước khi tạo đơn chưa có đơn giá từng dòng | Báo giá đã duyệt không cần nhập hay so sánh nữa; menu Purchase Orders chưa tạo được đơn | Yêu cầu AI ẩn form và nút so sánh, để Create Purchase Order làm nút chính, thêm New Purchase Order ở menu Purchase Orders dùng chung form; tự điền đơn giá; kiểm tra cả hai luồng, danh sách sau khi tải lại và đề xuất đã có đơn không còn trong danh sách chọn | `18875c5` |
 | 11 | P-19 | Form tạo đơn mở từ New Purchase Order có thêm link "Choose another request", còn Back về danh sách đơn | Thừa một link; muốn chọn đề xuất khác thì chỉ cần Back về danh sách chọn | Yêu cầu AI bỏ link, đổi Back thành "Back to Approved Requests" về danh sách đề xuất đã duyệt giá, chưa có đơn; Cancel vẫn về danh sách đơn; kiểm tra trên trình duyệt | `18875c5` |
 | 12 | P-19 | Để bỏ khung thứ hai quanh bảng Items, AI chỉ bỏ viền bo; bảng vẫn có lề và nền đầu bảng riêng nên vẫn trông như hai khung | Hiểu sai ý: Trang muốn bảng nằm thẳng trong thẻ Items | Gửi lại ảnh, yêu cầu chỉ để bảng trong thẻ; AI cho bảng sát mép thẻ ngay dưới tiêu đề, bỏ nền đầu bảng; kiểm tra lại trên trình duyệt | `18875c5` |
+| 13 | P-21 | Sau khi Finance bấm Return, màn hình quay về Quotation Approval Queue; hàng chờ không có bộ lọc cho đề xuất đã trả lại và backend không cho Finance xem lại đề xuất đó | Finance cần theo dõi các báo giá mình đã trả về cho tới khi PO gửi lại | Yêu cầu AI cho danh sách hiện cả báo giá bị trả về; AI hỏi trước rồi sửa backend cho Finance xem (chỉ đọc), thêm bộ lọc và nhãn "Returned to procurement", sửa test và tài liệu API; kiểm tra lại trên trình duyệt | `e150c11` |
+| 14 | P-22 | Gợi ý ban đầu: Other chỉ là một danh mục; một nhà cung cấp thuộc nhiều danh mục (Acme Office Supplies ở cả Stationery và Printing Supplies); mỗi danh mục đúng 3 nhà cung cấp, danh mục Other không có | Chưa đúng nghiệp vụ Trang muốn: hàng không có trong danh mục cũng phải nhập được; nhà cung cấp phải gắn rõ với một danh mục | Yêu cầu AI: Other có ở cả ô Item (đề xuất vẫn giữ danh mục) và ô Category; mỗi nhà cung cấp thuộc đúng một danh mục, 3–5 nhà cung cấp cho mỗi danh mục kể cả Other; form báo giá của PO chỉ hiện nhà cung cấp cùng danh mục; kiểm tra các trường hợp trên trình duyệt | `9c5f00f` |
+| 15 | P-23 | Chọn Other ở ô Item thì ô nhập tên hiện thành một dòng riêng bên dưới ô chọn | Tốn chỗ, mỗi mặt hàng Other chiếm hai dòng | Yêu cầu AI để một dòng gồm "Other:" và ô nhập tên; kiểm tra lại trên trình duyệt | `9c5f00f` |
+| 16 | P-23 | Nút Back ở màn duyệt của Approver (và màn Review Quotations của Finance) luôn về hàng chờ mặc định "Waiting for approval" | Đang lọc trạng thái khác (ví dụ All statuses) thì quay lại bị mất bộ lọc | Yêu cầu AI giữ nguyên bộ lọc khi quay lại, làm cho cả Approver và Finance; kiểm tra màn Approver trên trình duyệt | `388fc66` |
+| 17 | P-22, P-24 | Form lưu đổi danh mục thành nhiều lệnh riêng: xóa dòng cũ, đổi danh mục, rồi thêm dòng mới | Nếu lỗi giữa chừng, đề xuất mất mặt hàng cũ hoặc bị đổi danh mục mà chưa có mặt hàng mới | Yêu cầu AI lưu danh mục và mặt hàng trong cùng một giao dịch ở backend, lỗi thì giữ nguyên dữ liệu cũ để thử lại; AI thêm API đổi danh mục một lần và test giả lập lỗi giữa chừng | `8a6a3c1` |
 
 ## 4. Dòng thời gian
 
@@ -316,16 +382,20 @@ Mẫu cho mỗi mục:
 | 12/12 | Các trang đề xuất của Requester; hàng chờ duyệt của Approver (issue #8) | P-06, P-07, P-08, P-09, P-10 |
 | 13/12 | Hàng chờ duyệt báo giá của Approver (issue #8, sau đó bỏ theo quyết định của nhóm); danh sách đề xuất, nhập và so sánh báo giá của Procurement Officer; nối nút gửi báo giá cho Finance (P-14); màn duyệt và hàng chờ duyệt báo giá của Finance (P-15, P-16); màn Create Purchase Order và danh sách Purchase Orders (P-17, P-18) (issue #9) | P-11, P-12, P-13, P-14, P-15, P-16, P-17, P-18 |
 | 14/12 | Back/Cancel của form tạo đơn quay về đúng nơi mở, bỏ khung thừa quanh bảng Items, gọn phần cuối form (issue #9) | P-19, P-20 |
+| 14/12 | Nút Return và Reject báo giá cho Finance | P-21 |
+| 14/12 | Danh mục sản phẩm cho đề xuất, nhà cung cấp theo danh mục cho PO | P-22 |
+| 14/12 | Dòng Other một hàng; giữ bộ lọc hàng chờ Approver và Finance khi quay lại | P-23 |
+| 15/12 | Đổi danh mục lưu cùng mặt hàng trong một giao dịch | P-24 |
 
 ## 5. Phần đóng góp: tự làm và AI hỗ trợ
 
 | Hạng mục | Tự làm | AI hỗ trợ | Ghi chú |
 | --- | --- | --- | --- |
 | Đăng nhập, bố cục, điều hướng | Tự kiểm tra trên trình duyệt với 5 vai trò, đăng nhập sai, truy cập khác quyền và phiên đăng nhập | Khung mã ban đầu (P-04), đổi sang tiếng Anh, icon và màu giao diện (P-05) | |
-| Danh sách / form / chi tiết đề xuất | | Trang danh sách đề xuất (P-06), form tạo đề xuất (P-07), trang chi tiết (P-08) | |
-| Hàng chờ duyệt, lịch sử | | Hàng chờ và trang duyệt nhu cầu của Approver (P-10; hàng chờ báo giá P-11 đã bỏ); lịch sử xử lý (P-08) | |
-| Nhà cung cấp, báo giá, so sánh | Góp ý về bảng danh sách, bố cục form và bước gửi duyệt | Danh sách đề xuất (P-12), nhập và so sánh báo giá (P-13), gửi cho Finance (P-14), màn duyệt và hàng chờ của Finance (P-15, P-16) | API gửi cho Finance đã được nối ở P-14. Số ngân sách hiển thị ở màn duyệt vẫn là dữ liệu mẫu. |
-| PO, nhận hàng, bàn giao | | | |
+| Danh sách / form / chi tiết đề xuất | Chọn 5 trạng thái cho bộ lọc và tự thử cả 5. Góp ý thêm Submit có xác nhận và rút bảng còn 3 cột. Tự thử sửa, gửi và xóa bản nháp, rồi sửa và gửi lại đề xuất bị trả về. Chốt quy tắc một danh mục mỗi đề xuất và tự thử cả hai cách dùng Other (P-22). Góp ý và kiểm tra ô nhập tên nằm cùng hàng với Other (P-23). | Danh sách, form và chi tiết đề xuất (P-06 đến P-09), danh mục sản phẩm (P-22), bố cục dòng Other (P-23) | |
+| Hàng chờ duyệt, lịch sử | Tự thử luồng Requester gửi đề xuất và Approver duyệt, trả lại hoặc từ chối. Kiểm tra trạng thái, lý do và lịch sử xử lý bên Requester. Yêu cầu giữ bộ lọc khi quay lại từ chi tiết và tự thử nút Back ở cả hàng chờ Approver và Finance (P-23). | Hàng chờ và trang duyệt nhu cầu (P-10), lịch sử xử lý (P-08), giữ bộ lọc hai hàng chờ (P-23) | |
+| Nhà cung cấp, báo giá, so sánh | Góp ý về bảng danh sách, bố cục form và việc tách nút Compare khỏi nút gửi. Tự thử gửi báo giá bằng tài khoản Procurement Officer, rồi mở hàng chờ và thử duyệt bằng tài khoản Finance Officer. Yêu cầu thêm Return và Reject cho Finance, tự thử cả hai thao tác và kiểm tra lý do hiển thị ở cả Finance và Procurement (P-21). Chốt mỗi nhà cung cấp thuộc một danh mục và tự kiểm tra bộ lọc nhà cung cấp theo đề xuất (P-22). | Danh sách đề xuất (P-12), nhập và so sánh báo giá (P-13), gửi cho Finance (P-14), màn duyệt và hàng chờ của Finance (P-15, P-16, P-21), danh mục và bộ lọc nhà cung cấp (P-22) | API gửi cho Finance đã được nối ở P-14. Số ngân sách hiển thị ở màn duyệt vẫn là dữ liệu mẫu. |
+| PO, nhận hàng, bàn giao | Góp ý về hai lối tạo đơn, nút Back, bảng Items và hộp thoại xác nhận. Tự tạo đơn từ cả hai lối, tải lại để kiểm tra đơn vẫn hiện, thử Back và Cancel về đúng chỗ, và kiểm tra bấm Cancel trong hộp thoại chưa tạo đơn. | Form tạo đơn, danh sách và chi tiết đơn (P-17 đến P-20) | Minh chứng hiện có cho phần đơn đặt hàng. |
 | Dashboard (KPI, bảng, biểu đồ, lọc) | | | |
 | Deploy Cloudflare Pages | | | |
 

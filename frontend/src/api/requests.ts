@@ -44,6 +44,9 @@ export interface RequestSummary {
   id: string
   requesterId: string
   reason: string
+  /** Mã danh mục sản phẩm; null với đề xuất tạo trước khi có danh mục. */
+  categoryCode: string | null
+  categoryName: string | null
   status: string
   version: number
   createdAtUtc: string
@@ -75,6 +78,15 @@ export function listRequests(
 export interface RequestLine {
   id: string
   productName: string
+  /** Mặt hàng có sẵn trong danh mục; null là hàng Other do Requester tự nhập tên. */
+  catalogItemId: number | null
+  quantity: number
+}
+
+/** Dữ liệu gửi khi thêm/sửa dòng hàng; có `catalogItemId` thì backend lấy tên theo danh mục. */
+export interface LineInputPayload {
+  productName: string
+  catalogItemId: number | null
   quantity: number
 }
 
@@ -88,15 +100,15 @@ export const PRODUCT_NAME_MAX_LENGTH = 200
 /** `quantity` là kiểu int 32-bit ở backend. */
 export const QUANTITY_MAX = 2_147_483_647
 
-/** POST /api/requests — tạo bản nháp (version 1, chưa có dòng hàng). */
-export function createRequest(reason: string): Promise<RequestDetail> {
-  return apiFetch('/api/requests', { method: 'POST', body: JSON.stringify({ reason }) })
+/** POST /api/requests — tạo bản nháp (version 1, chưa có dòng hàng); bắt buộc chọn danh mục. */
+export function createRequest(reason: string, categoryCode: string): Promise<RequestDetail> {
+  return apiFetch('/api/requests', { method: 'POST', body: JSON.stringify({ reason, categoryCode }) })
 }
 
 /** POST /api/requests/{id}/lines — mỗi lần thêm dòng, version tăng 1. */
 export function addRequestLine(
   requestId: string,
-  line: { productName: string; quantity: number },
+  line: LineInputPayload,
   version: number,
 ): Promise<RequestDetail> {
   return apiFetch(`/api/requests/${requestId}/lines`, {
@@ -134,11 +146,33 @@ export function getRequestHistory(requestId: string, signal?: AbortSignal): Prom
   return apiFetch(`/api/requests/${requestId}/history`, { signal })
 }
 
-/** PATCH /api/requests/{id} — sửa lý do (Draft/Returned). */
-export function editRequestReason(requestId: string, reason: string, version: number): Promise<RequestDetail> {
+/**
+ * PATCH /api/requests/{id} — sửa lý do và danh mục (Draft/Returned). Đổi danh mục bị từ chối (409)
+ * nếu đề xuất còn mặt hàng có sẵn của danh mục cũ.
+ */
+export function editRequest(
+  requestId: string,
+  changes: { reason: string; categoryCode: string },
+  version: number,
+): Promise<RequestDetail> {
   return apiFetch(`/api/requests/${requestId}`, {
     method: 'PATCH',
-    body: JSON.stringify({ reason, version }),
+    body: JSON.stringify({ ...changes, version }),
+  })
+}
+
+/**
+ * PUT /api/requests/{id}/category — đổi danh mục và thay toàn bộ mặt hàng trong một giao dịch.
+ * Lỗi ở bất kỳ bước nào thì danh mục và mặt hàng đã lưu vẫn giữ nguyên.
+ */
+export function changeCategory(
+  requestId: string,
+  changes: { categoryCode: string; lines: LineInputPayload[] },
+  version: number,
+): Promise<RequestDetail> {
+  return apiFetch(`/api/requests/${requestId}/category`, {
+    method: 'PUT',
+    body: JSON.stringify({ ...changes, version }),
   })
 }
 
@@ -146,7 +180,7 @@ export function editRequestReason(requestId: string, reason: string, version: nu
 export function editRequestLine(
   requestId: string,
   lineId: string,
-  line: { productName: string; quantity: number },
+  line: LineInputPayload,
   version: number,
 ): Promise<RequestDetail> {
   return apiFetch(`/api/requests/${requestId}/lines/${lineId}`, {

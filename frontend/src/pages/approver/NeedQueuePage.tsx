@@ -141,17 +141,19 @@ export function NeedQueuePage() {
                 {items.map((item) => {
                   const own = item.requesterId === user?.username
                   const to = `/approver/need-queue/${item.id}`
+                  // Trang duyệt dùng bộ lọc này cho nút Back, để quay lại đúng trạng thái đang lọc.
+                  const linkState = { queueSearch: searchParams.toString() }
                   return (
                     <tr
                       key={item.id}
                       className="clickable-row"
                       onClick={(e) => {
                         if ((e.target as HTMLElement).closest('a')) return
-                        navigate(to)
+                        navigate(to, { state: linkState })
                       }}
                     >
                       <td className="reason-cell">
-                        <Link to={to} className="clamp-2" title={item.reason}>
+                        <Link to={to} state={linkState} className="clamp-2" title={item.reason}>
                           {item.reason}
                         </Link>
                       </td>

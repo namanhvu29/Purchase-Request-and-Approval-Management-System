@@ -1,6 +1,6 @@
 import { ArrowLeft, CheckCircle2, Clock, Info, MessageSquareWarning, Undo2, XCircle } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import {
   approveNeed,
@@ -26,13 +26,21 @@ type Decision = 'approve' | 'return' | 'reject'
 
 const QUEUE_PATH = '/approver/need-queue'
 
+/** Đường dẫn về hàng chờ, giữ bộ lọc (status, page) hàng chờ truyền sang khi mở đề xuất. */
+function useQueuePath(): string {
+  const location = useLocation()
+  const search = (location.state as { queueSearch?: string } | null)?.queueSearch
+  return search ? `${QUEUE_PATH}?${search}` : QUEUE_PATH
+}
+
 /** Trang xem và quyết định một đề xuất trong hàng chờ duyệt nhu cầu. */
 export function NeedReviewPage() {
   const { id = '' } = useParams()
   const [state, reload] = useRequestWithHistory(id)
+  const queuePath = useQueuePath()
 
   const backLink = (
-    <Link to={QUEUE_PATH} className="back-link">
+    <Link to={queuePath} className="back-link">
       <ArrowLeft size={16} aria-hidden="true" />
       Need Approval Queue
     </Link>
@@ -192,6 +200,7 @@ const DECISION_TEXT: Record<Decision, { title: string; confirm: string; notice: 
 /** Ba nút Approve / Return / Reject, mỗi nút mở hộp thoại xác nhận. Return và Reject bắt buộc ghi lý do. */
 function DecisionActions({ request, onReload }: { request: RequestDetail; onReload: () => void }) {
   const navigate = useNavigate()
+  const queuePath = useQueuePath()
   const [open, setOpen] = useState<Decision | null>(null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState<Decision | null>(null)
@@ -216,7 +225,7 @@ function DecisionActions({ request, onReload }: { request: RequestDetail; onRelo
     try {
       if (decision === 'approve') await approveNeed(request.id, request.version)
       else await decideRequest(request.id, decision, trimmedNote, request.version)
-      navigate(QUEUE_PATH, { state: { notice: DECISION_TEXT[decision].notice } })
+      navigate(queuePath, { state: { notice: DECISION_TEXT[decision].notice } })
     } catch (err) {
       const conflict = err instanceof ApiError && err.status === 409
       setError({

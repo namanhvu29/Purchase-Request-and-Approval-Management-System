@@ -20,6 +20,7 @@ type StatusLabels = Partial<Record<RequestStatus, string>>
 const ACTION_LABELS: Record<string, string> = {
   Created: 'Created draft',
   ReasonEdited: 'Edited reason',
+  CategoryChanged: 'Changed category',
   LineAdded: 'Added item',
   LineEdited: 'Edited item',
   LineDeleted: 'Removed item',
@@ -128,6 +129,10 @@ export function RequestSummaryCard({ request, labels }: { request: RequestDetail
       <p className="reason-text">{request.reason}</p>
 
       <dl className="detail-grid">
+        <div>
+          <dt>Category</dt>
+          <dd>{request.categoryName ?? '—'}</dd>
+        </div>
         <div>
           <dt>Status</dt>
           <dd>{statusLabel(request.status, labels)}</dd>

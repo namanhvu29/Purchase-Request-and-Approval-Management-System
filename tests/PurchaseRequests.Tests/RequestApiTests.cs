@@ -47,7 +47,7 @@ public sealed class RequestApiTests
         using var requester = await Client(factory, "requester");
         using var approver = await Client(factory, "approver");
 
-        var created = await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Bổ sung giấy"));
+        var created = await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Bổ sung giấy", "STATIONERY"));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var request = (await created.Content.ReadFromJsonAsync<RequestDetail>())!;
         Assert.Equal("Draft", request.Status);
@@ -95,8 +95,8 @@ public sealed class RequestApiTests
         using var admin = await Client(factory, "administrator");
 
         Assert.Equal(HttpStatusCode.Forbidden,
-            (await admin.PostAsJsonAsync("/api/requests", new CreateRequest("Admin request"))).StatusCode);
-        var created = await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Văn phòng phẩm"));
+            (await admin.PostAsJsonAsync("/api/requests", new CreateRequest("Admin request", "STATIONERY"))).StatusCode);
+        var created = await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Văn phòng phẩm", "STATIONERY"));
         var request = (await created.Content.ReadFromJsonAsync<RequestDetail>())!;
         Assert.Equal(HttpStatusCode.Conflict,
             (await requester.PostAsJsonAsync($"/api/requests/{request.Id}/submit", new VersionRequest(request.Version))).StatusCode);
@@ -126,7 +126,7 @@ public sealed class RequestApiTests
         Assert.Equal(HttpStatusCode.Conflict,
             (await requester.PostAsJsonAsync($"/api/requests/{request.Id}/submit", new VersionRequest(request.Version))).StatusCode);
 
-        var own = await approver.PostAsJsonAsync("/api/requests", new CreateRequest("Tự lập"));
+        var own = await approver.PostAsJsonAsync("/api/requests", new CreateRequest("Tự lập", "STATIONERY"));
         var ownRequest = (await own.Content.ReadFromJsonAsync<RequestDetail>())!;
         var ownLine = await approver.PostAsJsonAsync($"/api/requests/{ownRequest.Id}/lines",
             new LineRequest("Bút", 2, ownRequest.Version));
@@ -145,7 +145,7 @@ public sealed class RequestApiTests
         using var approver = await Client(factory, "approver");
         using var finance = await Client(factory, "financeofficer");
 
-        var draftResponse = await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Bút cho phòng"));
+        var draftResponse = await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Bút cho phòng", "STATIONERY"));
         var draft = (await draftResponse.Content.ReadFromJsonAsync<RequestDetail>())!;
         var hidden = await approver.GetAsync($"/api/requests/{draft.Id}");
         Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
@@ -163,7 +163,7 @@ public sealed class RequestApiTests
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await requester.GetAsync($"/api/requests/{draft.Id}")).StatusCode);
 
-        var newResponse = await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Giấy cho phòng"));
+        var newResponse = await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Giấy cho phòng", "STATIONERY"));
         var current = (await newResponse.Content.ReadFromJsonAsync<RequestDetail>())!;
         var lineResponse = await requester.PostAsJsonAsync($"/api/requests/{current.Id}/lines",
             new LineRequest("Giấy A4", 2, current.Version));
@@ -184,9 +184,9 @@ public sealed class RequestApiTests
         using var factory = new RequestApiFactory();
         using var requester = await Client(factory, "requester");
         using var approver = await Client(factory, "approver");
-        var first = (await (await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Paper restock")))
+        var first = (await (await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Paper restock", "STATIONERY")))
             .Content.ReadFromJsonAsync<RequestDetail>())!;
-        var second = (await (await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Pen restock")))
+        var second = (await (await requester.PostAsJsonAsync("/api/requests", new CreateRequest("Pen restock", "STATIONERY")))
             .Content.ReadFromJsonAsync<RequestDetail>())!;
         var listed = await requester.GetFromJsonAsync<PagedRequests>("/api/requests?search=paper&pageSize=1&sortBy=reason&sortDirection=asc");
         Assert.Equal(1, listed!.TotalCount);
