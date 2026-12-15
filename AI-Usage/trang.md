@@ -461,6 +461,28 @@ Mẫu cho mỗi mục:
 - **Kiểm chứng:** _(điền)_
 - **Commit/PR:** _(chưa commit)_
 
+### P-36 — 15/12/2026 — Gộp dòng trùng mặt hàng trong đề xuất
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Sửa form tạo và sửa đề xuất của Requester giúp t. Khi thêm lại cùng một mặt hàng, tự gộp thành một dòng và cộng số lượng. Ví dụ, Ink cartridge × 5 rồi thêm Ink cartridge × 3 thì còn một dòng Ink cartridge × 8. Với item có sẵn, so theo mã mặt hàng. Với item Other, chỉ gộp các dòng Other có cùng tên sau khi bỏ khoảng trắng thừa và bỏ qua hoa/thường.
+  >
+  > Lưu kết quả đã gộp ở backend để khi đề xuất sang màn báo giá, Procurement Officer chỉ cần nhập một đơn giá cho 8 món. Thử lưu nháp, mở lại, rồi gửi và duyệt đề xuất để kiểm tra màn báo giá hiện đúng một dòng. Với đề xuất cũ đã duyệt hoặc đã có báo giá, báo t cách xử lý trước khi sửa dữ liệu đã lưu nhé
+- **Ngữ cảnh đưa cho AI:** Form `RequestForm.tsx` (dùng cho tạo và sửa) lưu bằng cách so với bản đã lưu rồi gọi thêm/sửa/xóa từng dòng; API dòng hàng trong `RequestEndpoints.cs`; dòng hàng có `CatalogItemId` (null là hàng Other).
+- **Tóm tắt đầu ra:** Backend gộp dòng cùng mặt hàng khi thêm, sửa dòng và khi thay toàn bộ dòng (giữ dòng đã có, cộng số lượng; tổng vượt giới hạn `int` trả `400`); tên Other được bỏ khoảng trắng thừa; thay dòng mà không đổi danh mục ghi lịch sử `LinesReplaced`. Form báo dưới dòng trùng "Same item as line N…", gộp trước khi lưu, kiểm tra tổng số lượng; khi đổi chéo hai dòng thì lưu toàn bộ dòng một lần để backend không gộp giữa chừng. Thêm 6 test backend (48/48 qua). Thử trên trình duyệt: lưu nháp Ink × 5 + Ink × 3 và hai dòng Other khác hoa/thường, mở lại còn 2 dòng (Ink × 8); thêm Ink × 2 khi sửa thành Ink × 10; đổi chéo hai dòng; gửi, duyệt, màn báo giá hiện một dòng mỗi mặt hàng. Dữ liệu cũ chưa sửa, chờ Trang quyết định.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** _(chưa commit)_
+
+### P-37 — 15/12/2026 — Tô xanh báo giá rẻ nhất và giao nhanh nhất
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > tôi muốn sửa thêm, phần tag Lowest total và Fastest delivery cho thành màu xanh lá. Và bên nào nhanh hơn (ví dụ như nova) thì ở lead time của nova sẽ màu xanh. Còn bên nào total ít hơn thì số tiền đó cũng là màu xanh
+- **Ngữ cảnh đưa cho AI:** Ảnh chụp bảng Quotations trên màn so sánh báo giá của Procurement; bảng dùng chung `components/QuotationTable.tsx` (cũng có trên màn duyệt báo giá của Finance).
+- **Tóm tắt đầu ra:** AI đổi nhãn Lowest total và Fastest delivery sang nền xanh lá (`badge-best`), tô xanh lá và đậm ô Lead time của báo giá giao nhanh nhất và ô Total của báo giá rẻ nhất (`best-value`). Chỉ tô khi có từ 2 báo giá, giống cách gắn nhãn. Kiểm tra trên màn Compare Quotations với 2 báo giá thử.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** _(chưa commit)_
+
 ## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
 
 <!-- Đề yêu cầu báo cáo có ít nhất 3 trường hợp cho cả nhóm. Ghi chi tiết để Mạnh lấy vào báo cáo. -->
@@ -488,7 +510,7 @@ Mẫu cho mỗi mục:
 | 19 | P-26 | Ô lọc trạng thái của danh sách nhận hàng có 6 lựa chọn chồng nhau: Awaiting delivery đã gồm Nothing received yet, còn Closed luôn trống vì chưa có bước đóng đơn | Người dùng khó phân biệt các lựa chọn, dễ tưởng là lỗi | Trang hỏi Closed khác Fully received thế nào và vì sao Awaiting giống Nothing received yet, rồi đồng ý rút gọn; AI giữ 4 lựa chọn: Awaiting delivery, Partially received, Fully received, All orders | `c3d4944` |
 | 20 | P-30, P-31 | Màn User Accounts không có nút xóa: AI cố ý bỏ vì xóa là vĩnh viễn và Trang chưa yêu cầu | Admin cần xóa được tài khoản không còn dùng | Yêu cầu AI thêm nút Delete có hộp xác nhận, gọi API xóa mềm, cập nhật danh sách; không cho xóa tài khoản đang đăng nhập hoặc Administrator cuối cùng; kiểm tra trên trình duyệt | _(chưa commit)_ |
 | 21 | P-30 | Menu Admin vẫn còn mục Settings chỉ mở trang trống | Không có chức năng nào cho Settings, để lại gây hiểu nhầm | Yêu cầu AI bỏ mục Settings, giữ User Accounts và Monthly Budget; kiểm tra menu và đường dẫn cũ `/admin/settings` hiện trang 404 | `a6f67cf` |
-| 22 | P-35 | Finance có mục Budget Confirmation và Approver có mục Dashboard nhưng cả hai chỉ mở trang trống | Kiểm tra ngân sách đã nằm trong bước duyệt báo giá và Admin có Monthly Budget, nên hai màn này không còn việc gì; để lại gây hiểu nhầm | Yêu cầu AI bỏ hai mục, cho Finance vào Quotation Approval Queue mặc định, chuyển link cũ về màn thay thế; kiểm tra menu, trang sau đăng nhập và hai link cũ | _(chưa commit)_ |
+| 22 | P-35 | Finance có mục Budget Confirmation và Approver có mục Dashboard nhưng cả hai chỉ mở trang trống | Kiểm tra ngân sách đã nằm trong bước duyệt báo giá và Admin có Monthly Budget, nên hai màn này không còn việc gì; để lại gây hiểu nhầm | Yêu cầu AI bỏ hai mục, cho Finance vào Quotation Approval Queue mặc định, chuyển link cũ về màn thay thế; kiểm tra menu, trang sau đăng nhập và hai link cũ | `cb83ad4` |
 
 ## 4. Dòng thời gian
 
@@ -513,6 +535,8 @@ Mẫu cho mỗi mục:
 | 15/12 | Khóa và mở khóa tài khoản trên màn User Accounts | P-33 |
 | 15/12 | Dashboard Finance dùng dữ liệu từ API tổng hợp (DB-04) | P-34 |
 | 15/12 | Bỏ màn trống Budget Confirmation (Finance) và Dashboard (Approver), chuyển link cũ | P-35 |
+| 15/12 | Gộp dòng trùng mặt hàng trong đề xuất (form và backend) | P-36 |
+| 15/12 | Tô xanh nhãn và số của báo giá rẻ nhất, giao nhanh nhất | P-37 |
 
 ## 5. Phần đóng góp: tự làm và AI hỗ trợ
 
