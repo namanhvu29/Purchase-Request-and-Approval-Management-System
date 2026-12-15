@@ -13,6 +13,7 @@
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
 
+
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
 
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
@@ -24,7 +25,6 @@
 
   <ItemGroup>
     <EmbeddedResource Include="..\..\xml-samples\quotation.xsd" LogicalName="PurchaseRequests.Api.XmlSchemas.quotation.xsd" />
-
   </ItemGroup>
 
 </Project>
