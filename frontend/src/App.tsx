@@ -18,6 +18,7 @@ import { NewOrderPage } from './pages/procurement/orders/NewOrderPage'
 import { OrderDetailPage } from './pages/procurement/orders/OrderDetailPage'
 import { PurchaseOrdersPage } from './pages/procurement/orders/PurchaseOrdersPage'
 import { CompareQuotationsPage } from './pages/procurement/CompareQuotationsPage'
+import { SuppliersPage } from './pages/procurement/SuppliersPage'
 import { ForbiddenPage, NotFoundPage, PlaceholderPage } from './pages/StatusPages'
 
 /** Màn hình đã làm, theo đường dẫn đầy đủ; mục menu chưa có ở đây hiển thị PlaceholderPage. */
@@ -26,6 +27,7 @@ const PAGES: Record<string, ReactElement> = {
   '/requester/requests/new': <NewRequestPage />,
   '/approver/need-queue': <NeedQueuePage />,
   '/procurement/quotations': <QuotationRequestsPage />,
+  '/procurement/suppliers': <SuppliersPage />,
   '/procurement/orders': <PurchaseOrdersPage />,
   '/finance/quote-queue': <QuoteQueuePage />,
 }

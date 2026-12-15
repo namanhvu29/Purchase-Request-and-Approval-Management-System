@@ -88,6 +88,19 @@ public static class ProductCatalog
         ("OTHER", "OTH-GENERAL", "General Trading House", "sales@generaltrading.example"),
         ("OTHER", "OTH-EVERYDAY", "Everyday Supplies Co.", "orders@everydaysupplies.example"),
         ("OTHER", "OTH-ONESTOP", "One Stop Procurement", "contact@onestop.example"),
+        // Thêm sau để mỗi danh mục có 5 nhà cung cấp; chỉ thêm vào cuối để Id các dòng trên không đổi.
+        ("STATIONERY", "STA-NOTEWORTHY", "Noteworthy Paper Goods", "sales@noteworthy.example"),
+        ("FURNITURE", "FUR-DESKCRAFT", "DeskCraft Workspace", "sales@deskcraft.example"),
+        ("FURNITURE", "FUR-ERGOHOME", "ErgoHome Office", "orders@ergohome.example"),
+        ("COMPUTER", "COM-CIRCUITLANE", "Circuit Lane Trading", "sales@circuitlane.example"),
+        ("PRINTING", "PRT-INKSPOT", "InkSpot Printing Supplies", "orders@inkspot.example"),
+        ("PRINTING", "PRT-PAPERJET", "PaperJet Distribution", "sales@paperjet.example"),
+        ("PANTRY", "PAN-FRESHBREW", "Fresh Brew Supplies", "orders@freshbrew.example"),
+        ("PANTRY", "PAN-SPARKLE", "Sparkle Cleaning Products", "sales@sparkle.example"),
+        ("EQUIPMENT", "EQP-SHREDWELL", "Shredwell Machines", "sales@shredwell.example"),
+        ("EQUIPMENT", "EQP-COPYCORE", "CopyCore Equipment", "orders@copycore.example"),
+        ("OTHER", "OTH-ALLROUND", "All Round Sourcing", "sales@allround.example"),
+        ("OTHER", "OTH-MARKETLINK", "MarketLink Supplies", "orders@marketlink.example"),
     ];
 
     public static readonly Supplier[] Suppliers = SupplierRows.Select((row, index) => new Supplier

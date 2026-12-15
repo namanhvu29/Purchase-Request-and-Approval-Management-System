@@ -1530,3 +1530,38 @@ button.warning-outline:hover:not(:disabled) {
 .button-link.secondary:hover {
   background: #eff6ff;
 }
+
+/* Màn Suppliers: bộ lọc cạnh nhau, mỗi danh mục một bảng. */
+.toolbar-filters {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.toolbar-filters input[type='search'] {
+  width: 16rem;
+}
+
+.supplier-group {
+  margin-bottom: 1.5rem;
+}
+
+.supplier-group h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.supplier-group h3 .muted {
+  font-weight: 400;
+}
+
+.supplier-group .data-table th:first-child,
+.supplier-group .data-table td:first-child {
+  width: 12rem;
+}
+
+.supplier-group .data-table th:nth-child(2),
+.supplier-group .data-table td:nth-child(2) {
+  width: 40%;
+}

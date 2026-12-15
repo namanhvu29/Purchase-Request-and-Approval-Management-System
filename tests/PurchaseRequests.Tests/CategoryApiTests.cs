@@ -96,7 +96,7 @@ public sealed class CategoryApiTests
         {
             var suppliers = (await procurement.GetFromJsonAsync<List<Supplier>>(
                 $"/api/suppliers?category={category.Code}"))!;
-            Assert.InRange(suppliers.Count, 3, 5);
+            Assert.Equal(5, suppliers.Count);
             Assert.All(suppliers, x => Assert.Equal(category.Code, x.CategoryCode));
         }
         Assert.Equal(HttpStatusCode.BadRequest, (await procurement.GetAsync("/api/suppliers?category=TOYS")).StatusCode);

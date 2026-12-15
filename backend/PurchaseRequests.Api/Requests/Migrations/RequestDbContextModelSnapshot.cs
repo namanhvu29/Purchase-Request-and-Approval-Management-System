@@ -1066,6 +1066,102 @@ namespace PurchaseRequests.Api.Requests.Migrations
                             Code = "OTH-ONESTOP",
                             ContactEmail = "contact@onestop.example",
                             Name = "One Stop Procurement"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000024"),
+                            CategoryCode = "STATIONERY",
+                            Code = "STA-NOTEWORTHY",
+                            ContactEmail = "sales@noteworthy.example",
+                            Name = "Noteworthy Paper Goods"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000025"),
+                            CategoryCode = "FURNITURE",
+                            Code = "FUR-DESKCRAFT",
+                            ContactEmail = "sales@deskcraft.example",
+                            Name = "DeskCraft Workspace"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000026"),
+                            CategoryCode = "FURNITURE",
+                            Code = "FUR-ERGOHOME",
+                            ContactEmail = "orders@ergohome.example",
+                            Name = "ErgoHome Office"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000027"),
+                            CategoryCode = "COMPUTER",
+                            Code = "COM-CIRCUITLANE",
+                            ContactEmail = "sales@circuitlane.example",
+                            Name = "Circuit Lane Trading"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000028"),
+                            CategoryCode = "PRINTING",
+                            Code = "PRT-INKSPOT",
+                            ContactEmail = "orders@inkspot.example",
+                            Name = "InkSpot Printing Supplies"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000029"),
+                            CategoryCode = "PRINTING",
+                            Code = "PRT-PAPERJET",
+                            ContactEmail = "sales@paperjet.example",
+                            Name = "PaperJet Distribution"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000030"),
+                            CategoryCode = "PANTRY",
+                            Code = "PAN-FRESHBREW",
+                            ContactEmail = "orders@freshbrew.example",
+                            Name = "Fresh Brew Supplies"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000031"),
+                            CategoryCode = "PANTRY",
+                            Code = "PAN-SPARKLE",
+                            ContactEmail = "sales@sparkle.example",
+                            Name = "Sparkle Cleaning Products"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000032"),
+                            CategoryCode = "EQUIPMENT",
+                            Code = "EQP-SHREDWELL",
+                            ContactEmail = "sales@shredwell.example",
+                            Name = "Shredwell Machines"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000033"),
+                            CategoryCode = "EQUIPMENT",
+                            Code = "EQP-COPYCORE",
+                            ContactEmail = "orders@copycore.example",
+                            Name = "CopyCore Equipment"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000034"),
+                            CategoryCode = "OTHER",
+                            Code = "OTH-ALLROUND",
+                            ContactEmail = "sales@allround.example",
+                            Name = "All Round Sourcing"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-0000-0000-000000000035"),
+                            CategoryCode = "OTHER",
+                            Code = "OTH-MARKETLINK",
+                            ContactEmail = "orders@marketlink.example",
+                            Name = "MarketLink Supplies"
                         });
                 });
 
