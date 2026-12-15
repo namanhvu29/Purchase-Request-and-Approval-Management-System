@@ -4,6 +4,19 @@ namespace PurchaseRequests.Api.Requests;
 
 public enum RequestStatus { Draft, Submitted, Returned, NeedApproved, QuotationSubmitted, QuotationReturned, Rejected, QuoteApproved, Ordered, PartiallyReceived, Received, Closed }
 
+public sealed class AppUser
+{
+    public string Username { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public string Role { get; set; } = "";
+    public string PasswordHash { get; set; } = "";
+    public int AuthVersion { get; set; } = 1;
+    public bool IsLocked { get; set; }
+    public bool IsDeleted { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 public sealed class PurchaseRequest
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -79,15 +92,13 @@ public sealed class QuotationLine
     public decimal UnitPrice { get; set; }
 }
 
-// DB-02 owns the eventual budget/limit model; these records are the explicit
-// approval evidence used by BE-03 until the shared model is integrated.
+// Finance confirmation is recorded before the selected quotation is approved.
 public sealed class QuoteFinancialCheck
 {
     public Guid RequestId { get; set; }
     public Guid QuotationId { get; set; }
     public string ConfirmedBy { get; set; } = "";
     public decimal AvailableBudget { get; set; }
-    public decimal ApprovalLimit { get; set; }
     public DateTime ConfirmedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
@@ -95,12 +106,6 @@ public sealed class MonthlyBudget
 {
     public int MonthKey { get; set; }
     public decimal AvailableAmount { get; set; }
-}
-
-public sealed class ApprovalLimit
-{
-    public string ApproverId { get; set; } = "";
-    public decimal MaximumAmount { get; set; }
 }
 
 public sealed class PurchaseOrder
@@ -168,6 +173,7 @@ public sealed class DocumentTransfer
 
 public sealed class RequestDbContext(DbContextOptions<RequestDbContext> options) : DbContext(options)
 {
+    public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<PurchaseRequest> Requests => Set<PurchaseRequest>();
     public DbSet<RequestLine> RequestLines => Set<RequestLine>();
     public DbSet<RequestHistory> RequestHistory => Set<RequestHistory>();
@@ -178,7 +184,6 @@ public sealed class RequestDbContext(DbContextOptions<RequestDbContext> options)
     public DbSet<QuotationLine> QuotationLines => Set<QuotationLine>();
     public DbSet<QuoteFinancialCheck> QuoteFinancialChecks => Set<QuoteFinancialCheck>();
     public DbSet<MonthlyBudget> MonthlyBudgets => Set<MonthlyBudget>();
-    public DbSet<ApprovalLimit> ApprovalLimits => Set<ApprovalLimit>();
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
     public DbSet<GoodsReceipt> GoodsReceipts => Set<GoodsReceipt>();
@@ -188,6 +193,16 @@ public sealed class RequestDbContext(DbContextOptions<RequestDbContext> options)
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<AppUser>(entity =>
+        {
+            entity.ToTable("app_users");
+            entity.HasKey(x => x.Username);
+            entity.Property(x => x.Username).HasMaxLength(100);
+            entity.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.Role).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.PasswordHash).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.AuthVersion).IsConcurrencyToken();
+        });
         model.Entity<PurchaseRequest>(entity =>
         {
             entity.ToTable("purchase_requests");
@@ -275,19 +290,12 @@ public sealed class RequestDbContext(DbContextOptions<RequestDbContext> options)
             entity.ToTable("quote_financial_checks"); entity.HasKey(x => x.RequestId);
             entity.Property(x => x.ConfirmedBy).HasMaxLength(100).IsRequired();
             entity.Property(x => x.AvailableBudget).HasPrecision(18, 2);
-            entity.Property(x => x.ApprovalLimit).HasPrecision(18, 2);
             entity.HasOne<Quotation>().WithMany().HasForeignKey(x => x.QuotationId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<MonthlyBudget>(entity =>
         {
             entity.ToTable("monthly_budgets"); entity.HasKey(x => x.MonthKey);
             entity.Property(x => x.AvailableAmount).HasPrecision(18, 2);
-        });
-        model.Entity<ApprovalLimit>(entity =>
-        {
-            entity.ToTable("approval_limits"); entity.HasKey(x => x.ApproverId);
-            entity.Property(x => x.ApproverId).HasMaxLength(100);
-            entity.Property(x => x.MaximumAmount).HasPrecision(18, 2);
         });
         model.Entity<PurchaseOrder>(entity =>
         {

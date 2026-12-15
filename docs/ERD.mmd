@@ -1,0 +1,250 @@
+erDiagram
+    department ||--o{ app_user : "có"
+    department ||--o{ budget : "có"
+    department ||--o{ request : "có"
+    role ||--o{ user_role : "gán"
+    app_user ||--o{ user_role : "có"
+    role ||--o{ approval_limit : "hạn mức"
+
+    category ||--o{ product : "gồm"
+    category |o..o{ request_line : "phân loại"
+    product |o..o{ request_line : "tham chiếu"
+
+    app_user ||--o{ request : "lập"
+    request ||--|{ request_revision : "có phiên bản"
+    request_revision ||--o{ request_line : "gồm"
+    request ||--o{ request_status_history : "lịch sử"
+    request_revision |o..o{ request_status_history : "tại phiên bản"
+    app_user ||--o{ request_status_history : "thực hiện"
+
+    request_revision |o..o{ approval_step : "duyệt nhu cầu"
+    quotation |o..o{ approval_step : "duyệt báo giá"
+    app_user ||--o{ approval_step : "quyết định"
+
+    request_revision ||--o{ quotation : "có báo giá"
+    supplier ||--o{ quotation : "chào giá"
+    quotation ||--|{ quotation_line : "gồm"
+    request_line ||--o{ quotation_line : "được báo giá"
+
+    budget ||--o{ budget_confirmation : "đối chiếu"
+    quotation ||--o{ budget_confirmation : "xác nhận NS"
+    app_user ||--o{ budget_confirmation : "xác nhận"
+
+    request ||--o| purchase_order : "có"
+    quotation ||--o| purchase_order : "thành"
+    supplier ||--o{ purchase_order : "bán"
+    purchase_order ||--|{ order_line : "gồm"
+    quotation_line ||--o| order_line : "lấy từ"
+
+    purchase_order ||--o{ receipt : "nhận"
+    app_user ||--o{ receipt : "nhận hàng"
+    receipt ||--|{ receipt_line : "gồm"
+    order_line ||--o{ receipt_line : "nhận theo"
+
+    purchase_order ||--o| handover : "bàn giao"
+    app_user ||--o{ handover : "ký"
+
+    app_user |o..o{ audit_log : "thực hiện"
+
+    department {
+        bigint id PK
+        text code UK
+        text name "tên phòng ban [Chưa chốt]"
+        boolean is_active
+    }
+
+    role {
+        bigint id PK
+        text code UK "5 vai trò theo đề"
+        text name
+    }
+
+    app_user {
+        bigint id PK
+        bigint department_id FK
+        text email UK
+        text full_name
+        text password_hash "[Chưa chốt] phương thức đăng nhập"
+        boolean is_active
+    }
+
+    user_role {
+        bigint user_id PK, FK
+        bigint role_id PK, FK
+    }
+
+    approval_limit {
+        bigint id PK
+        bigint role_id FK "hạn mức theo vai trò, là dữ liệu cấu hình"
+        numeric max_amount
+        text currency
+        date effective_from
+        date effective_to "null = còn hiệu lực"
+    }
+
+    budget {
+        bigint id PK
+        bigint department_id FK
+        date budget_month "ngày đầu tháng"
+        numeric amount "[Chưa chốt] giữ chỗ hay trừ ở bước nào"
+        text currency
+    }
+
+    category {
+        bigint id PK
+        text name UK
+        boolean is_active
+    }
+
+    product {
+        bigint id PK
+        bigint category_id FK
+        text name
+        text unit
+        boolean is_active
+    }
+
+    supplier {
+        bigint id PK
+        text name
+        text tax_code UK
+        text contact_email
+        text phone
+        boolean is_active "xử lý bản ghi không hoạt động trong báo cáo"
+    }
+
+    request {
+        bigint id PK
+        text request_no UK
+        bigint department_id FK
+        bigint created_by FK "người lập"
+        text current_status "danh sách trạng thái [Chưa chốt]"
+    }
+
+    request_revision {
+        bigint id PK
+        bigint request_id FK
+        int revision_no "UK cùng request_id"
+        text reason "[Chưa chốt] lý do ở mức đề xuất hay mức dòng"
+        timestamptz submitted_at "null khi còn nháp"
+    }
+
+    request_line {
+        bigint id PK
+        bigint request_revision_id FK
+        int line_no
+        text item_name "tên hàng nhập tự do"
+        bigint product_id FK "tùy chọn"
+        bigint category_id FK "phục vụ báo cáo theo danh mục"
+        text unit
+        int quantity "không có cột giá"
+    }
+
+    request_status_history {
+        bigint id PK
+        bigint request_id FK
+        bigint request_revision_id FK "tùy chọn"
+        text from_status
+        text to_status
+        bigint changed_by FK
+        text note
+        timestamptz changed_at
+    }
+
+    approval_step {
+        bigint id PK
+        text step_type "NeedApproval hoặc QuotationApproval"
+        bigint request_revision_id FK "khi duyệt nhu cầu"
+        bigint quotation_id FK "khi duyệt báo giá"
+        text decision "Approved / Rejected / Returned"
+        bigint decided_by FK
+        text note
+        timestamptz decided_at
+    }
+
+    quotation {
+        bigint id PK
+        bigint request_revision_id FK "revision đã duyệt nhu cầu"
+        bigint supplier_id FK
+        text supplier_ref "số báo giá của NCC, hỗ trợ chống trùng khi nhập XML"
+        text source "Manual hoặc Xml"
+        date valid_until
+        text currency
+        numeric shipping_fee
+        numeric total_amount "hàng + thuế + phí giao, dùng để so sánh"
+        date committed_delivery_date "ngày cam kết, dùng tính chậm trễ"
+        text status
+    }
+
+    quotation_line {
+        bigint id PK
+        bigint quotation_id FK
+        bigint request_line_id FK
+        numeric unit_price
+        numeric tax_amount "[Chưa chốt] cách phân bổ thuế/phí xuống dòng"
+    }
+
+    budget_confirmation {
+        bigint id PK
+        bigint budget_id FK
+        bigint quotation_id FK
+        bigint confirmed_by FK "Finance Officer"
+        numeric checked_amount
+        numeric available_amount "còn lại tại thời điểm xác nhận"
+        text result "Sufficient hoặc Insufficient"
+        timestamptz confirmed_at
+    }
+
+    purchase_order {
+        bigint id PK
+        text po_no UK
+        bigint request_id FK, UK "1 đề xuất - 1 PO"
+        bigint quotation_id FK, UK "báo giá được chọn"
+        bigint supplier_id FK
+        text currency
+        text status
+        timestamptz ordered_at
+    }
+
+    order_line {
+        bigint id PK
+        bigint purchase_order_id FK
+        bigint quotation_line_id FK
+        int quantity "số lượng trên PO"
+        numeric unit_price "đơn giá PO"
+    }
+
+    receipt {
+        bigint id PK
+        bigint purchase_order_id FK
+        int delivery_no "đợt giao"
+        date received_date "dùng tính chậm trễ"
+        bigint received_by FK
+        text note
+    }
+
+    receipt_line {
+        bigint id PK
+        bigint receipt_id FK
+        bigint order_line_id FK
+        int accepted_qty "CHECK > 0"
+    }
+
+    handover {
+        bigint id PK
+        bigint purchase_order_id FK, UK
+        bigint signed_by FK
+        timestamptz signed_at
+        timestamptz documents_forwarded_at "chuyển chứng từ cho kế toán"
+    }
+
+    audit_log {
+        bigint id PK
+        bigint actor_id FK "null nếu do hệ thống"
+        text entity_type
+        bigint entity_id "tham chiếu mềm, không có FK"
+        text action
+        jsonb old_values
+        jsonb new_values
+        timestamptz occurred_at
+    }

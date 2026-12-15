@@ -6,7 +6,7 @@
 
 - Base path: `/api`. JSON dùng `camelCase`, UTF-8.
 - API trả `application/problem+json` cho lỗi. Endpoint cần đăng nhập nhận header `Authorization: Bearer <accessToken>`.
-- `401` nghĩa là chưa đăng nhập hoặc token không hợp lệ; `403` nghĩa là đã đăng nhập nhưng sai vai trò hoặc quyền trên bản ghi. Lỗi dữ liệu, không tìm thấy và xung đột dùng mã HTTP riêng; bước Finance trả báo giá do thiếu ngân sách/hạn mức là một chuyển trạng thái thành công (`200` + `QuotationReturned`).
+- `401` nghĩa là chưa đăng nhập hoặc token không hợp lệ; `403` nghĩa là đã đăng nhập nhưng sai vai trò hoặc quyền trên bản ghi. Lỗi dữ liệu, không tìm thấy và xung đột dùng mã HTTP riêng; bước Finance trả báo giá do thiếu ngân sách là một chuyển trạng thái thành công (`200` + `QuotationReturned`).
 - Tài khoản demo gồm năm vai trò: `Requester`, `Approver`, `ProcurementOfficer`, `FinanceOfficer`, `Administrator`. Phương thức JWT Bearer và cách cấp tài khoản hiện là lựa chọn triển khai của bản đầu, chờ nhóm xác nhận tại `decisions.md`.
 
 ## Endpoint đã triển khai
@@ -49,6 +49,22 @@ Lỗi: `401` nếu thiếu/token không hợp lệ hoặc đã hết hạn.
 ### `GET /api/admin/access-check`
 
 Vai trò: chỉ `Administrator`. Endpoint kiểm tra chính sách phân quyền của nền tảng, chưa phải chức năng quản lý tài khoản. Request body: không có. Response `200`: `{"allowed":true}`. Lỗi: `401` nếu chưa đăng nhập, `403` nếu vai trò khác. Trạng thái nghiệp vụ trước/sau: không đổi.
+
+### Admin user management
+
+All endpoints below require an Administrator Bearer token. Usernames are normalized to lowercase and are immutable; they contain 3–100 characters (`a-z`, `0-9`, `.`, `_`, `-`). Responses never contain a password or password hash.
+
+| Endpoint | Input | Success |
+| --- | --- | --- |
+| `GET /api/admin/users` | None | `200`: active user array ordered by username. |
+| `GET /api/admin/users/{username}` | Username in path | `200`: one active user. |
+| `POST /api/admin/users` | `{ "username": "new.user", "displayName": "New User", "role": "Requester", "password": "..." }` | `201`: user and `Location` header. |
+| `PUT /api/admin/users/{username}` | `{ "displayName": "New Name", "role": "Approver", "password": null, "version": 1 }` | `200`: updated user. Omit or set `password` to `null` to keep it. |
+| `PUT /api/admin/users/{username}/lock` | `{ "version": 1 }` | `200`: account with `isLocked: true` and incremented `version`. |
+| `PUT /api/admin/users/{username}/unlock` | `{ "version": 2 }` | `200`: account with `isLocked: false` and incremented `version`. |
+| `DELETE /api/admin/users/{username}?version=1` | Current version | `204`: account disabled and removed from lists. |
+
+User response fields: `username`, `displayName`, `role`, `isLocked`, `version`, `createdAtUtc`, `updatedAtUtc`. Locked accounts remain visible in list/detail responses but cannot log in or use existing tokens. Unlocking requires a new login; old tokens remain revoked. Passwords must have 8–128 characters and are PBKDF2-hashed before storage. A username cannot be reused after deletion, preserving identity in request history. Update/delete/lock/unlock return `409` for a stale version. The current Admin cannot delete or lock itself; the last unlocked, active Administrator cannot be demoted, deleted or locked. Any update, deletion, lock or unlock increments the account version and invalidates existing tokens. Common errors: `400` invalid fields, `401` missing/invalid token, `403` non-Admin, `404` unknown/deleted user, `409` duplicate username or state conflict.
 
 ### `GET /health`
 
@@ -113,11 +129,11 @@ Procurement may read requests from `NeedApproved` through `Closed`, including `Q
 - `DELETE /api/requests/{requestId}/quotations/{quoteId}?version=3`: Procurement Officer removes a quotation in `NeedApproved` or `QuotationReturned`; invalidates the prior finance confirmation.
 - `GET /api/requests/{requestId}/quotations/compare`: same visibility rule; calculated `subtotal`, `taxAmount`, `shippingFee`, `grandTotal`, and `leadTimeDays`; ordered by lowest grand total, then shortest delivery time, then quotation ID.
 - `PUT /api/config/budgets/{yyyyMM}`: Administrator configures available monthly budget; body `{ "amount": 1000000 }`.
-- `PUT /api/config/approval-limits/{approverId}`: Administrator configures an Approver's monetary limit; same body.
-- `POST /api/requests/{requestId}/quotations/{quoteId}/financial-check`: Finance Officer confirms configured current-month budget and the need Approver's configured limit for the selected quotation only in `QuotationSubmitted`; body `{ "version": 3 }`. Insufficient budget or excess limit returns HTTP 200 with status `QuotationReturned`, a reason, and an audit entry. This temporary interface must be reconciled with Kiên's DB-02 budget model before deployment.
-- `POST /api/requests/{requestId}/quotations/{quoteId}/approve`: Finance Officer selects one quotation from a `QuotationSubmitted` request; body `{ "version": 4 }`. Requires two or three valid, unexpired quotations and finance confirmation. Moves the request to `QuoteApproved` and records the decision. The Approver who approved the need has no quotation approval permission.
+- `GET /api/config/budgets/current`: Finance Officer or Administrator reads the current UTC month's remaining budget (`monthKey`, `availableAmount`); `404` if not configured.
+- `POST /api/requests/{requestId}/quotations/{quoteId}/financial-check`: Finance Officer confirms the configured current-month budget for the selected quotation only in `QuotationSubmitted`; body `{ "version": 3 }`. Insufficient budget returns HTTP 200 with status `QuotationReturned`, a reason, and an audit entry. No Approver monetary limit is required.
+- `POST /api/requests/{requestId}/quotations/{quoteId}/approve`: Finance Officer selects one quotation from a `QuotationSubmitted` request; body `{ "version": 4 }`. Requires two or three valid, unexpired quotations and finance confirmation. Atomically deducts the selected quotation's `grandTotal` from the current UTC month's available budget, moves the request to `QuoteApproved`, and records the decision. Response includes `remainingBudget`. If another approval has consumed the balance, returns `409` without approving or deducting. The Approver who approved the need has no quotation approval permission.
 
-All mutating endpoints require authentication and return a problem response for invalid input or business conflicts. The current implementation assumes VND only because currency conversion is not yet defined. The monthly budget amount is an available amount; reservation, deduction, and refund rules remain a DB-02 integration decision. XML import/export and XSD validation belong to QA-03 (#19), not this JSON API.
+All mutating endpoints require authentication and return a problem response for invalid input or business conflicts. The current implementation assumes VND only because currency conversion is not yet defined. The monthly budget amount is the remaining amount: Finance confirmation does not reserve it; quotation approval deducts it once. No cancellation or refund workflow exists yet; broader DB-02 reconciliation remains a team decision. XML import/export and XSD validation belong to QA-03 (#19), not this JSON API.
 
 ## Issue #5 — quotation decisions, purchase order, receipts, and closure
 

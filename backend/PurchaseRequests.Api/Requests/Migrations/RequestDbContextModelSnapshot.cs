@@ -22,19 +22,46 @@ namespace PurchaseRequests.Api.Requests.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("PurchaseRequests.Api.Requests.ApprovalLimit", b =>
+            modelBuilder.Entity("PurchaseRequests.Api.Requests.AppUser", b =>
                 {
-                    b.Property<string>("ApproverId")
+                    b.Property<string>("Username")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<decimal>("MaximumAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
+                    b.Property<int>("AuthVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
 
-                    b.HasKey("ApproverId");
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
-                    b.ToTable("approval_limits", (string)null);
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Username");
+
+                    b.ToTable("app_users", (string)null);
                 });
 
             modelBuilder.Entity("PurchaseRequests.Api.Requests.CatalogItem", b =>
@@ -743,10 +770,6 @@ namespace PurchaseRequests.Api.Requests.Migrations
                     b.Property<Guid>("RequestId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
-
-                    b.Property<decimal>("ApprovalLimit")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
 
                     b.Property<decimal>("AvailableBudget")
                         .HasPrecision(18, 2)

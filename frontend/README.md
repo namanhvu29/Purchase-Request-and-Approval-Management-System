@@ -19,11 +19,14 @@ Mở http://localhost:5173. Khi chạy bằng `npm run dev`, Vite chuyển `/api
 
 Sao chép `.env.example` thành `.env` (không commit) hoặc khai báo biến trên Cloudflare Pages:
 
-- `VITE_API_BASE_URL`: URL gốc của API trên Railway, không có `/` ở cuối.
+- `VITE_API_BASE_URL`: public HTTPS origin of the Railway API, for example `https://your-api.up.railway.app` (replace with the actual domain; no `/api` path). Set this in Cloudflare Pages for Production and Preview builds as applicable, then redeploy. Vite embeds the value during build; changing it later requires another build. A missing or relative value produces a configuration error when the frontend calls the API.
 
-Backend cần thêm origin của Cloudflare Pages vào `Cors__AllowedOrigins__0`.
+The backend already allows the main Pages origin and local Vite origin. On Railway, set `ALLOWED_ORIGINS` to any additional exact origin (for example a custom domain or a stable Preview domain); separate multiple origins with commas. JWT Bearer requests use the `Authorization` header, not cookies.
 
-- Lệnh build: `npm run build`; thư mục kết quả: `dist`.
+- Lệnh build: `npm run build`; thư mục kết quả: `dist`; Root directory trên Pages: `frontend`.
+- Biến được ghép vào bản build, nên đổi `VITE_API_BASE_URL` thì phải build lại.
+
+Các bước đầy đủ, cách mở trực tiếp đường dẫn như `/finance/receipts` và cách kiểm tra sau khi deploy: `docs/cloudflare-pages-deploy.md`.
 
 ## Cấu trúc
 

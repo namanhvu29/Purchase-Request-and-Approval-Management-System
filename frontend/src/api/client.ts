@@ -2,7 +2,7 @@
 // (xem docs/api-contract.md). Backend hiện trả `title` bằng tiếng Việt, còn giao diện
 // dùng tiếng Anh, nên thông báo cho người dùng được chọn theo mã HTTP.
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '')
 
 export class ApiError extends Error {
   readonly status: number
@@ -11,6 +11,13 @@ export class ApiError extends Error {
     super(message)
     this.status = status
   }
+}
+
+function apiUrl(path: string): string {
+  if (import.meta.env.PROD && !/^https?:\/\/[^/]+/i.test(BASE_URL)) {
+    throw new ApiError(0, 'API URL is not configured. Set VITE_API_BASE_URL to the Railway backend URL in Cloudflare Pages and redeploy.')
+  }
+  return `${BASE_URL}${path}`
 }
 
 let authToken: string | null = null
@@ -33,8 +40,9 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   let response: Response
   try {
-    response = await fetch(`${BASE_URL}${path}`, { ...init, headers })
-  } catch {
+    response = await fetch(apiUrl(path), { ...init, headers })
+  } catch (err) {
+    if (err instanceof ApiError) throw err
     throw new ApiError(0, 'Cannot reach the server. Please check that the backend is running.')
   }
 
@@ -64,8 +72,9 @@ export async function apiFetchText(path: string, accept: string, signal?: AbortS
   if (authToken) headers.set('Authorization', `Bearer ${authToken}`)
   let response: Response
   try {
-    response = await fetch(`${BASE_URL}${path}`, { headers, signal })
+    response = await fetch(apiUrl(path), { headers, signal })
   } catch (err) {
+    if (err instanceof ApiError) throw err
     if (signal?.aborted) throw err
     throw new ApiError(0, 'Cannot reach the server. Please check that the backend is running.')
   }

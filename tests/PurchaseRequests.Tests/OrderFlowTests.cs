@@ -140,7 +140,6 @@ public sealed class OrderFlowTests
         Assert.Equal("QuotationSubmitted", resubmitted.GetProperty("status").GetString());
         request = request with { Version = resubmitted.GetProperty("version").GetInt32() };
         await Json(await admin.PutAsJsonAsync($"/api/config/budgets/{DateTime.UtcNow:yyyyMM}", new MoneyInput(1000)));
-        await Json(await admin.PutAsJsonAsync("/api/config/approval-limits/approver", new MoneyInput(1000)));
         var confirmed = await Json(await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{selected}/financial-check", new FinancialCheckInput(request.Version)));
         var version = confirmed.GetProperty("version").GetInt32();

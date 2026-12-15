@@ -359,6 +359,98 @@ Mẫu cho mỗi mục:
 - **Kiểm chứng:** _(điền)_
 - **Commit/PR:** `d86131c`
 
+### P-26 — 15/12/2026 — Màn Receiving & Reconciliation của Finance (nhận hàng)
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Làm giúp t màn Receiving & Reconciliation cho Finance Officer. Khi mở một đơn hàng, cho FO xem số lượng đã đặt, đã nhận và còn thiếu của từng mặt hàng, ghi nhận số lượng giao đợt này qua API, rồi xem lại lịch sử các đợt giao. Lượt này chỉ làm phần nhận hàng nhé.
+- **Ngữ cảnh đưa cho AI:** Mục menu Receiving & Reconciliation của Finance đang là trang chờ; backend đã có `GET /api/requests/{id}/order` (số đã nhận, còn thiếu, các đợt giao) và `POST /api/requests/{id}/order/receipts`.
+- **Tóm tắt đầu ra:** AI làm danh sách đơn hàng (lọc theo trạng thái, mặc định đơn còn chờ giao; cột đã nhận trên tổng, đợt giao gần nhất) và màn nhận hàng của một đơn: bảng Ordered/Received/Missing, ô nhập số lượng đợt này (kiểm tra số nguyên, không vượt số còn thiếu), nút điền đủ số còn thiếu, hộp xác nhận trước khi ghi, và lịch sử các đợt giao (mới nhất trước). Đơn bị cập nhật song song thì báo lỗi, tải lại số liệu và giữ ô đã nhập. Không đổi backend; chưa làm ký bàn giao, chuyển chứng từ, đóng đơn.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `c3d4944`
+
+### P-27 — 15/12/2026 — Confirm Handover trên màn nhận hàng
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Làm giúp t phần Confirm Handover cho Finance Officer trên trang chi tiết nhận hàng. Chỉ cho xác nhận bàn giao khi đã nhận đủ tất cả mặt hàng. Khi bấm, mở hộp thoại xác nhận rồi lưu qua API. Sau khi lưu thành công, hiển thị người xác nhận và thời điểm bàn giao. Lượt này chỉ làm phần bàn giao nhé.
+- **Ngữ cảnh đưa cho AI:** Màn nhận hàng từ P-26; backend đã có `POST /api/requests/{id}/order/handover` (chỉ khi `Received`, mỗi đơn một lần, ghi chú không bắt buộc, tối đa 1000 ký tự).
+- **Tóm tắt đầu ra:** AI thêm khung Handover trên trang nhận hàng: nút Confirm Handover chỉ bấm được khi đã nhận đủ (chưa đủ thì nút mờ và ghi còn thiếu bao nhiêu), hộp xác nhận có ô ghi chú không bắt buộc, sau khi lưu hiện người xác nhận, thời điểm và ghi chú. Nếu người khác đã xác nhận trước thì báo lỗi và tải lại, không ghi đè. Không đổi backend; chưa làm chuyển chứng từ và đóng đơn.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `c3d4944`
+
+### P-28 — 15/12/2026 — Khung trang Dashboard của Finance
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Làm giúp t trang Dashboard trong menu Finance Officer. Lượt này chỉ dựng bố cục cho bộ lọc thời gian, các thẻ KPI, bảng tổng hợp và khu vực cho hai biểu đồ. Kiểm tra xem API dashboard đã có chưa và báo t API trả được những dữ liệu nào. Chưa cần làm chi tiết biểu đồ hay deploy nhé.
+- **Ngữ cảnh đưa cho AI:** Mục menu Dashboard của Finance đang là trang chờ; issue #10 (FE-04) và #15 (DB-04 — API tổng hợp của Kiên).
+- **Tóm tắt đầu ra:** AI kiểm tra backend trên `main`, các nhánh trên GitHub và tài liệu: chưa có API dashboard/tổng hợp nào, việc này thuộc DB-04 (issue #15, hạn 16–17/12). AI dựng bố cục: bộ lọc thời gian (This month, Last 30 days, This quarter, This year, Custom range; lưu trên URL, báo lỗi khi ngày bắt đầu sau ngày kết thúc), 4 thẻ KPI, hai khung biểu đồ và bảng tổng hợp theo danh mục. Mọi số liệu hiện "—" kèm thông báo chưa có API, không dùng số giả.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `c3d4944`
+
+### P-29 — 15/12/2026 — Chuẩn bị cấu hình deploy Cloudflare Pages
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Tạm để Dashboard chờ API của Kiên. Giờ kiểm tra giúp t cấu hình deploy frontend lên Cloudflare Pages. Chỉ t cần điền gì ở phần build, URL API Railway và kiểm tra mở trực tiếp các đường dẫn như /finance/receipts. Lượt này chuẩn bị cấu hình thôi, chưa publish nhé.
+- **Ngữ cảnh đưa cho AI:** `frontend/` (Vite, `VITE_API_BASE_URL` trong `src/api/client.ts`, `.env.example`), CORS trong `backend/PurchaseRequests.Api/Program.cs`, `docs/railway-deploy-checklist.md`.
+- **Tóm tắt đầu ra:** AI kiểm tra: frontend đã đọc URL API từ `VITE_API_BASE_URL` (ghép vào lúc build), backend chỉ nhận đúng origin khai báo trong `Cors__AllowedOrigins__*` (thử preflight từ một origin `.pages.dev` thì không có header cho phép). AI thêm `frontend/.node-version` (Node 22), viết `docs/cloudflare-pages-deploy.md` (build settings, biến môi trường, CORS, deep link, các bước kiểm tra và lỗi thường gặp), cập nhật README frontend. Kiểm tra bản build với URL Railway mẫu: URL có trong bundle; mở trực tiếp `/finance/receipts`, trang nhận hàng của một đơn, `/procurement/suppliers` đều trả app, đường dẫn lạ hiện trang 404 của app. Chưa publish.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `7aac571`
+
+### P-30 — 15/12/2026 — Màn User Accounts cho Administrator
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Làm giúp t trang Users trong menu Admin. Hiện tên đăng nhập, tên hiển thị, vai trò và trạng thái tài khoản. Cho Admin tạo tài khoản, sửa thông tin, đổi vai trò và khóa hoặc mở khóa tài khoản. Dùng API hiện có. Nếu thiếu API cho thao tác nào thì báo t. Giữ giao diện tiếng Anh như các màn trước. Lượt này chỉ làm trang Users nhé.
+- **Ngữ cảnh đưa cho AI:** API quản lý tài khoản `/api/admin/users` vừa merge (PR #40): xem danh sách, tạo, sửa tên hiển thị/vai trò/mật khẩu, xóa mềm; chưa có trạng thái khóa.
+- **Tóm tắt đầu ra:** AI làm màn User Accounts (`/admin/users`): bảng tên đăng nhập, tên hiển thị, vai trò, trạng thái, lần sửa gần nhất; tìm kiếm và lọc vai trò giữ trên URL; hộp thoại tạo tài khoản (tên đăng nhập tự chuyển chữ thường, mật khẩu nhập hai lần) và sửa tài khoản (tên hiển thị, vai trò, đặt lại mật khẩu nếu cần). Chặn trước việc hạ vai trò của Administrator cuối cùng; sửa tài khoản của chính mình thì đăng xuất để đăng nhập lại; người khác sửa trước (409) thì tải lại và giữ nội dung đã nhập. AI báo API chưa có khóa/mở khóa nên màn hình chỉ hiện thông báo, mọi tài khoản trong danh sách là Active.
+- **Đánh giá:** Các thao tác tạo tài khoản, sửa thông tin và đổi vai trò hoạt động đúng khi tôi thử. Tôi phát hiện trang chưa có nút xóa tài khoản dù backend đã có API xóa mềm. Khóa và mở khóa vẫn chưa được hỗ trợ.
+- **Kiểm chứng:** Tôi tự tạo tài khoản thử, tải lại trang rồi kiểm tra tìm kiếm và lọc vai trò. Tôi đổi tên hiển thị và vai trò sang Approver, để trống mật khẩu mới, rồi đăng nhập bằng mật khẩu cũ. Tài khoản hiện tên mới, vào đúng khu vực Approver và không truy cập được trang Users của Admin. Tôi cũng thử dữ liệu sai và kiểm tra thao tác đổi vai trò của Administrator cuối cùng. Các trường hợp này đều cho kết quả như mong đợi.
+- **Commit/PR:** nhánh `feat/admin-users-page`
+
+### P-31 — 15/12/2026 — Nút Delete trên màn User Accounts
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Thêm nút Delete vào trang User Accounts giúp t. Hỏi xác nhận trước khi gọi API xóa mềm. Xóa thành công thì cập nhật danh sách. Không cho xóa tài khoản đang đăng nhập hoặc Administrator cuối cùng.
+- **Ngữ cảnh đưa cho AI:** Màn User Accounts ở P-30; API `DELETE /api/admin/users/{username}?version=` xóa mềm (không khôi phục, không dùng lại tên đăng nhập).
+- **Tóm tắt đầu ra:** AI thêm nút Delete mỗi dòng, mở hộp xác nhận nêu rõ tài khoản sẽ không đăng nhập được, không khôi phục được và tên đăng nhập không dùng lại được. Nút bị khóa với tài khoản đang đăng nhập và Administrator cuối cùng; rê chuột vào nút hiện lý do (lúc đầu AI dùng `title`, nhưng nút bị khóa không nhận sự kiện chuột nên không hiện, Trang báo lại thì AI đổi sang tooltip tự vẽ). Xóa xong thì bỏ dòng khỏi danh sách và báo thành công; người khác sửa trước (409) thì tải lại và giữ hộp thoại để kiểm tra lại. Thu gọn bảng để cột thao tác vừa màn 1280px.
+- **Đánh giá:** Tôi yêu cầu thêm Delete để Admin có thể xóa tài khoản không còn dùng. Hộp xác nhận giải thích hậu quả trước khi xóa. Tôi góp ý hiển thị lý do khi nút bị khóa.
+- **Kiểm chứng:** Tôi phát hiện nút bị khóa chưa hiện lý do khi rê chuột và báo Claude chỉnh lại. Tôi tự xóa một tài khoản thử. Sau khi xóa, tài khoản biến mất khỏi danh sách User Accounts và tôi không đăng nhập được bằng tài khoản đó nữa.
+- **Commit/PR:** nhánh `feat/admin-users-page`
+
+### P-32 — 15/12/2026 — Màn Monthly Budget cho Administrator
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Làm giúp t trang Monthly Budget trong menu Admin. Cho chọn tháng, năm và nhập mức ngân sách bằng VND để lưu qua API. Với tháng hiện tại, hiển thị số ngân sách API trả về. Nếu backend chưa cho đọc ngân sách của tháng khác, báo rõ trên form để người dùng biết. Lượt này chỉ làm màn Monthly Budget nhé.
+- **Ngữ cảnh đưa cho AI:** API ngân sách tháng trên main (PR #41, #42): `PUT /api/config/budgets/{yyyyMM}` đặt ngân sách còn lại của một tháng, `GET /api/config/budgets/current` chỉ đọc tháng UTC hiện tại; Finance duyệt báo giá thì trừ vào số này.
+- **Tóm tắt đầu ra:** AI thêm mục Monthly Budget vào menu Admin (`/admin/budget`): thẻ tháng hiện tại hiện ngân sách còn lại API trả về (hoặc báo chưa đặt); form chọn tháng, năm (2000–2100) và nhập số tiền VND tự thêm dấu phẩy, chỉ nhận số nguyên; hộp xác nhận trước khi lưu nêu rõ số mới thay hẳn số cũ. Chọn tháng khác tháng hiện tại thì form báo backend chưa đọc được ngân sách tháng đó nên không biết số đã lưu. Ghi chú tháng tính theo UTC (đến 07:00 ngày 1 giờ Việt Nam vẫn là tháng trước).
+- **Đánh giá:** Tôi yêu cầu Admin chọn tháng, năm và đặt ngân sách bằng VND. Hộp xác nhận cần nói rõ số mới sẽ thay số cũ. Khi chọn tháng khác, form cần giải thích rằng hiện chỉ đọc được số dư tháng hiện tại.
+- **Kiểm chứng:** Tôi tự lưu ngân sách tháng hiện tại trên trang Monthly Budget. Sau khi tải lại trang, số tiền hiển thị đúng với số tôi vừa lưu.
+- **Commit/PR:** nhánh `feat/admin-users-page`
+
+### P-33 — 15/12/2026 — Khóa và mở khóa tài khoản trên màn User Accounts
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Nam Anh thêm xong r
+- **Ngữ cảnh đưa cho AI:** Trả lời phần AI báo thiếu API khóa/mở khóa ở P-30. Nam Anh đã merge PR #43: trường `isLocked`, `PUT /api/admin/users/{username}/lock` và `/unlock` kèm `version`; không khóa được chính mình hoặc Administrator cuối cùng chưa bị khóa.
+- **Tóm tắt đầu ra:** AI bỏ thông báo "chưa khóa được", thêm nhãn Active/Locked, bộ lọc trạng thái, nút Lock/Unlock mỗi dòng với hộp xác nhận (khóa thì đăng xuất ngay, mở khóa thì đăng nhập lại bằng mật khẩu cũ). Nút bị khóa có tooltip lý do; luật "Administrator cuối cùng" cho sửa vai trò, xóa và khóa tính trên Administrator chưa bị khóa, giống backend. Khi người khác đã khóa/mở khóa trước (409), AI ban đầu đổi hộp thoại thành thao tác ngược lại; AI tự phát hiện khi chạy thử và sửa thành đóng hộp thoại, báo đã có người làm. Cột Last updated chỉ hiện ngày để bảng vừa màn 1280px.
+- **Đánh giá:** Tôi giữ chức năng Lock và Unlock vì Admin có thể tạm ngừng quyền đăng nhập của một tài khoản rồi mở lại khi cần. Người dùng tiếp tục dùng được mật khẩu cũ sau khi mở khóa.
+- **Kiểm chứng:** Tôi tự khóa một tài khoản thử trong User Accounts. Khi tài khoản bị khóa, tôi nhập đúng mật khẩu nhưng hệ thống vẫn chặn đăng nhập. Sau khi mở khóa, tôi dùng lại cùng mật khẩu và đăng nhập thành công.
+- **Commit/PR:** nhánh `feat/admin-users-page`
+
+### P-34 — 15/12/2026 — Nối dữ liệu thật vào Dashboard của Finance Officer
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Kiên đã sửa api rồi, kiểm tra và kết nối lại
+
+  > kiên sửa rồi đó
+- **Ngữ cảnh đưa cho AI:** Khung Dashboard ở P-28. Trước đó Trang đã nhờ AI kiểm tra API của Kiên ba lần (nhánh `feat/issue-14-db-03`, `feat/issue-15-db-04`); các lần đó API chưa map hoặc làm hỏng API đang dùng. Commit mới `8a74f32` của Kiên map `GET /api/dashboard/fo/summary`, bật lại API đơn hàng và giới hạn quyền Finance.
+- **Tóm tắt đầu ra:** AI nối Dashboard với `/api/dashboard/fo/summary` theo khoảng ngày của bộ lọc: 4 thẻ KPI (số đề xuất kèm số chưa có báo giá, giá trị đặt hàng gồm thuế và phí, đơn còn chờ giao kèm số hàng thiếu, đơn đã nhận đủ), biểu đồ cột giá trị đặt hàng theo ngày (gộp theo tháng khi khoảng dài hơn 62 ngày), biểu đồ thanh số đề xuất theo trạng thái, bảng theo danh mục với dòng tổng khớp KPI. Khoảng ngày sai không gọi API; đổi khoảng liên tục thì hủy phản hồi cũ. AI báo backend của Kiên giờ bắt buộc có PostgreSQL nên không chạy được trên máy (33/38 test lỗi) và Dashboard đọc database riêng, không phải dữ liệu app đang ghi; AI kiểm tra giao diện bằng server giả trả JSON đúng cấu trúc mẫu. Lần kiểm tra sau (commit `50bdd20`): Dashboard của Kiên đã đọc `RequestDbContext`, nhánh đã gồm `main`, 42/42 test qua; AI chạy backend của Kiên với SQLite, tạo đề xuất, báo giá, đơn và phiếu nhận qua API của app, lùi một đơn sang tháng 11, rồi đối chiếu Dashboard với các khoảng This month, Last 30 days, tháng 11, tháng 10 (trống) và This year.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** PR #39 (nhánh `feat/issue-10-receiving-dashboard`)
+
 ## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
 
 <!-- Đề yêu cầu báo cáo có ít nhất 3 trường hợp cho cả nhóm. Ghi chi tiết để Mạnh lấy vào báo cáo. -->
@@ -383,6 +475,9 @@ Mẫu cho mỗi mục:
 | 16 | P-23 | Nút Back ở màn duyệt của Approver (và màn Review Quotations của Finance) luôn về hàng chờ mặc định "Waiting for approval" | Đang lọc trạng thái khác (ví dụ All statuses) thì quay lại bị mất bộ lọc | Yêu cầu AI giữ nguyên bộ lọc khi quay lại, làm cho cả Approver và Finance; kiểm tra màn Approver trên trình duyệt | `388fc66` |
 | 17 | P-22, P-24 | Form lưu đổi danh mục thành nhiều lệnh riêng: xóa dòng cũ, đổi danh mục, rồi thêm dòng mới | Nếu lỗi giữa chừng, đề xuất mất mặt hàng cũ hoặc bị đổi danh mục mà chưa có mặt hàng mới | Yêu cầu AI lưu danh mục và mặt hàng trong cùng một giao dịch ở backend, lỗi thì giữ nguyên dữ liệu cũ để thử lại; AI thêm API đổi danh mục một lần và test giả lập lỗi giữa chừng | `8a6a3c1` |
 | 18 | P-22, P-25 | Dữ liệu mẫu chỉ có 3–5 nhà cung cấp mỗi danh mục (có danh mục chỉ 3 nhà) | Ít lựa chọn khi so sánh báo giá và khi xem màn Suppliers | Yêu cầu AI bổ sung để mỗi danh mục có khoảng 5 nhà cung cấp; AI thêm 12 nhà cung cấp mẫu qua migration mới, mỗi danh mục đúng 5 nhà | `d86131c` |
+| 19 | P-26 | Ô lọc trạng thái của danh sách nhận hàng có 6 lựa chọn chồng nhau: Awaiting delivery đã gồm Nothing received yet, còn Closed luôn trống vì chưa có bước đóng đơn | Người dùng khó phân biệt các lựa chọn, dễ tưởng là lỗi | Trang hỏi Closed khác Fully received thế nào và vì sao Awaiting giống Nothing received yet, rồi đồng ý rút gọn; AI giữ 4 lựa chọn: Awaiting delivery, Partially received, Fully received, All orders | `c3d4944` |
+| 20 | P-30, P-31 | Màn User Accounts không có nút xóa: AI cố ý bỏ vì xóa là vĩnh viễn và Trang chưa yêu cầu | Admin cần xóa được tài khoản không còn dùng | Yêu cầu AI thêm nút Delete có hộp xác nhận, gọi API xóa mềm, cập nhật danh sách; không cho xóa tài khoản đang đăng nhập hoặc Administrator cuối cùng; kiểm tra trên trình duyệt | _(chưa commit)_ |
+| 21 | P-30 | Menu Admin vẫn còn mục Settings chỉ mở trang trống | Không có chức năng nào cho Settings, để lại gây hiểu nhầm | Yêu cầu AI bỏ mục Settings, giữ User Accounts và Monthly Budget; kiểm tra menu và đường dẫn cũ `/admin/settings` hiện trang 404 | _(chưa commit)_ |
 
 ## 4. Dòng thời gian
 
@@ -398,6 +493,14 @@ Mẫu cho mỗi mục:
 | 14/12 | Dòng Other một hàng; giữ bộ lọc hàng chờ Approver và Finance khi quay lại | P-23 |
 | 15/12 | Đổi danh mục lưu cùng mặt hàng trong một giao dịch | P-24 |
 | 15/12 | Màn hình Suppliers theo danh mục, 5 nhà cung cấp mẫu mỗi danh mục | P-25 |
+| 15/12 | Màn Receiving & Reconciliation của Finance: nhận hàng theo đợt và lịch sử đợt giao | P-26 |
+| 15/12 | Confirm Handover trên màn nhận hàng của Finance | P-27 |
+| 15/12 | Khung trang Dashboard của Finance (chưa có API tổng hợp) | P-28 |
+| 15/12 | Chuẩn bị cấu hình deploy Cloudflare Pages (chưa publish) | P-29 |
+| 15/12 | Màn User Accounts cho Administrator (tạo, sửa, đổi vai trò, xóa) | P-30, P-31 |
+| 15/12 | Màn Monthly Budget cho Administrator | P-32 |
+| 15/12 | Khóa và mở khóa tài khoản trên màn User Accounts | P-33 |
+| 15/12 | Dashboard Finance dùng dữ liệu từ API tổng hợp (DB-04) | P-34 |
 
 ## 5. Phần đóng góp: tự làm và AI hỗ trợ
 
@@ -410,6 +513,7 @@ Mẫu cho mỗi mục:
 | PO, nhận hàng, bàn giao | Góp ý về hai lối tạo đơn, nút Back, bảng Items và hộp thoại xác nhận. Tự tạo đơn từ cả hai lối, tải lại để kiểm tra đơn vẫn hiện, thử Back và Cancel về đúng chỗ, và kiểm tra bấm Cancel trong hộp thoại chưa tạo đơn. | Form tạo đơn, danh sách và chi tiết đơn (P-17 đến P-20) | Minh chứng hiện có cho phần đơn đặt hàng. |
 | Dashboard (KPI, bảng, biểu đồ, lọc) | | | |
 | Deploy Cloudflare Pages | | | |
+| Quản trị người dùng và ngân sách | Tự thử tạo, sửa và đổi vai trò tài khoản. Yêu cầu thêm Delete và góp ý hiển thị lý do khi nút bị khóa. Xác định thông tin cần có trên form ngân sách tháng. | User Accounts, xóa mềm tài khoản và Monthly Budget (P-30 đến P-32) | API hiện chỉ đọc được ngân sách của tháng hiện tại. |
 
 ## 6. Phản ánh
 
