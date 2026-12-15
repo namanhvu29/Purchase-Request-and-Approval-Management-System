@@ -1,6 +1,6 @@
 # Báo cáo Tổng hợp Đồ án SSI-03: Purchase Request and Approval Management System
 
-> **Trạng thái bản thảo:** Đã đồng bộ theo trạng thái mới nhất trên `main` (`945113a`, ngày **15–16/12/2026**) sau khi hoàn tất triển khai **Railway + Cloudflare Pages**, nghiệm thu `QA-02` (11/11 smoke test), `QA-04` (17/17 E2E live), gộp dòng trùng lặp (PR #48–#49, **48/48 xUnit tests**) và hoàn thiện bản Word chính thức `docs/SSI-03 Final Report.docx` (39 trang, 18 hình gồm 25 ảnh/sơ đồ, 19 bảng).
+> **Trạng thái bản thảo:** Đã đồng bộ theo trạng thái mới nhất trên `main` (`fb461c7`, ngày **16/12/2026**) sau khi hoàn tất triển khai **Railway + Cloudflare Pages**, nghiệm thu `QA-02` (11/11 smoke test), `QA-04` (17/17 E2E live), `DB-05` (`ERD_Final.pdf`, `DB-05-Done.md`, `AI-Usage/logs/kien.md`), gộp dòng trùng lặp (PR #48–#49, **48/48 xUnit tests**) và hoàn thiện bản Word chính thức `docs/SSI-03 Final Report.docx` (18 hình gồm 25 ảnh/sơ đồ, 19 bảng).
 
 ---
 
@@ -68,7 +68,7 @@ flowchart LR
 7. `BudgetOnlyApproval` (loại bỏ `ApprovalLimits`, chuẩn hóa trừ ngân sách tháng nguyên tử)
 8. `AccountLocking` (`IsLocked`, `LockedAtUtc`, `AuthVersion`)
 
-*(Sơ đồ ERD thiết kế đầy đủ lưu tại `docs/ERD.mmd` & `docs/ERD.pdf` và đã nhúng vào `docs/SSI-03 Final Report.docx` kèm ghi chú đối chiếu phạm vi 1 phòng ban.)*
+*(Sơ đồ ERD chốt cuối 17 bảng khớp `RequestDbContext` lưu tại `docs/DB-05/ERD_Final.pdf` và đã nhúng vào `docs/SSI-03 Final Report.docx` tại Figure 13.)*
 
 ---
 
@@ -125,11 +125,10 @@ Schema chuẩn **XSD 1.0** (`targetNamespace="urn:ssi03:quotation:v1"`) được
   - `GET /api/dashboard/fo/details`: drill-down chi tiết từng dòng PO kèm thuế & phí giao phân bổ theo tỷ trọng `lineSubtotal / poSubtotal`.
   - `GET /api/dashboard/fo/export`: xuất báo cáo UTF-8 CSV (có BOM mở chuẩn tiếng Việt trên Excel).
 - **Quy tắc dữ liệu chưa có báo giá (điều kiện K4):** Đề xuất chưa có báo giá vẫn tính vào `requestCount` và `unquotedRequestCount`, giá trị tiền giữ nguyên `null` (tuyệt đối không biến thành `0`).
-- **Đối chiếu tính tay với dữ liệu live trên Railway (Đơn E2E `887d899d-0bec-410f-a0c2-71de3d813466`, thuế 8%, phí giao 30.000 VND):**
+- **Đối chiếu tính tay toàn bộ dữ liệu live trên Railway (`docs/DB-05/DB-05-Done.md` từ 9 file CSV PostgreSQL & Đơn E2E `PO-31A0C1A6` / Request `887d899d`, thuế 8%, phí giao 30.000 VND):**
   - Dòng 1 (`Giấy A4 Double A 80gsm`): `10 × 75.000 = 750.000,00`; tỷ trọng `76,9231%`; thuế `60.000,00`; phí giao phân bổ `23.076,92`; tổng dòng `833.076,92 VND`.
   - Dòng 2 (`Bút bi Thiên Long TL-027 xanh`): `50 × 4.500 = 225.000,00`; tỷ trọng `23,0769%`; thuế `18.000,00`; phí giao phân bổ `6.923,08`; tổng dòng `249.923,08 VND`.
-  - **Tổng đơn tính tay:** Tiền hàng `975.000,00` + Thuế `78.000,00` + Phí giao `30.000,00` = **`1.083.000,00 VND`**.
-  - **Số liệu live trên FO Dashboard Railway:** tăng từ `198.181,60 VND` lên **`1.281.181,60 VND`** (hiển thị làm tròn `₫1,281,182` trên giao diện Cloudflare Pages) — chênh lệch đúng **`+1.083.000,00 VND`**, khớp chính xác 100%.
+  - **Tổng 3 PO live trên Railway PostgreSQL:** `PO-06DFF16B` (`61,60 VND`) + `PO-334E92A8` (`198.120,00 VND`) + `PO-31A0C1A6` (`1.083.000,00 VND`) = **`1.281.181,60 VND`** (`156/156/0` số lượng đặt/nhận/thiếu; `9` đề xuất hợp lệ, `5` chưa báo giá giữ `null`, `3` từ chối/trả lại) — khớp 100% số liệu FO Dashboard (`₫1,281,182` trên giao diện Cloudflare Pages).
 
 ---
 
