@@ -4,6 +4,18 @@ namespace PurchaseRequests.Api.Requests;
 
 public enum RequestStatus { Draft, Submitted, Returned, NeedApproved, QuotationSubmitted, QuotationReturned, Rejected, QuoteApproved, Ordered, PartiallyReceived, Received, Closed }
 
+public sealed class AppUser
+{
+    public string Username { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public string Role { get; set; } = "";
+    public string PasswordHash { get; set; } = "";
+    public int AuthVersion { get; set; } = 1;
+    public bool IsDeleted { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 public sealed class PurchaseRequest
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -168,6 +180,7 @@ public sealed class DocumentTransfer
 
 public sealed class RequestDbContext(DbContextOptions<RequestDbContext> options) : DbContext(options)
 {
+    public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<PurchaseRequest> Requests => Set<PurchaseRequest>();
     public DbSet<RequestLine> RequestLines => Set<RequestLine>();
     public DbSet<RequestHistory> RequestHistory => Set<RequestHistory>();
@@ -188,6 +201,16 @@ public sealed class RequestDbContext(DbContextOptions<RequestDbContext> options)
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<AppUser>(entity =>
+        {
+            entity.ToTable("app_users");
+            entity.HasKey(x => x.Username);
+            entity.Property(x => x.Username).HasMaxLength(100);
+            entity.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.Role).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.PasswordHash).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.AuthVersion).IsConcurrencyToken();
+        });
         model.Entity<PurchaseRequest>(entity =>
         {
             entity.ToTable("purchase_requests");

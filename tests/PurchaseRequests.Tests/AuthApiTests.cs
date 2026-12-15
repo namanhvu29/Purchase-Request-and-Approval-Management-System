@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Data.Sqlite;
 using PurchaseRequests.Api;
 using Xunit;
 
@@ -12,6 +13,7 @@ namespace PurchaseRequests.Tests;
 public sealed class AuthApiFactory : WebApplicationFactory<Program>
 {
     public const string TestPassword = "TestOnly-Password-123!";
+    private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"ssi03-auth-{Guid.NewGuid():N}.db");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -21,6 +23,16 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Auth:SigningKey", "test-only-signing-key-at-least-32-bytes-long");
         builder.UseSetting("Auth:TokenLifetimeMinutes", "30");
         builder.UseSetting("Auth:DemoPassword", TestPassword);
+        builder.UseSetting("Database:Provider", "Sqlite");
+        builder.UseSetting("ConnectionStrings:PurchaseRequests", $"Data Source={_databasePath}");
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (!disposing) return;
+        SqliteConnection.ClearAllPools();
+        if (File.Exists(_databasePath)) File.Delete(_databasePath);
     }
 }
 

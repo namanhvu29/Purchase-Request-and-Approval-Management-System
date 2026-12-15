@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.EntityFrameworkCore;
+using PurchaseRequests.Api.Requests;
 
 namespace PurchaseRequests.Api;
 
@@ -58,13 +60,14 @@ public sealed class ConfiguredUser
     public string PasswordHash { get; set; } = "";
 }
 
-public sealed class UserStore(AuthOptions options)
+public sealed class UserStore(RequestDbContext db)
 {
-    public ConfiguredUser? ValidateCredentials(string? username, string? password)
+    public async Task<AppUser?> ValidateCredentials(string? username, string? password)
     {
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password)) return null;
-        var user = options.Users.FirstOrDefault(candidate =>
-            string.Equals(candidate.Username, username, StringComparison.OrdinalIgnoreCase));
+        var normalized = username.Trim().ToLowerInvariant();
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(candidate =>
+            candidate.Username == normalized && !candidate.IsDeleted);
         return user is not null && PasswordHashes.Verify(password, user.PasswordHash) ? user : null;
     }
 }
