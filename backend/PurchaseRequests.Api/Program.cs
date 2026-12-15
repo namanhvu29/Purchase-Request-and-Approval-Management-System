@@ -1,17 +1,21 @@
 using Microsoft.EntityFrameworkCore;
-using PurchaseRequests.Api.Data;
 
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+
 using PurchaseRequests.Api;
+using PurchaseRequests.Api.Data;
 using PurchaseRequests.Api.Requests;
 using PurchaseRequests.Api.Quotations;
 using PurchaseRequests.Api.Orders;
+using PurchaseRequests.Api.Budgets;
+using PurchaseRequests.Api.PurchaseOrders;
+using PurchaseRequests.Api.Receipts;
 
 if (args is ["hash-password"])
 {
@@ -168,7 +172,7 @@ app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapBudgetEndpoints();
+//app.MapBudgetEndpoints();
 app.MapQuotationApprovalGuardEndpoints();
 
 
@@ -218,8 +222,12 @@ app.MapGet("/api/admin/access-check", () => Results.Ok(new { allowed = true }))
 
 app.MapRequestEndpoints();
 app.MapQuotationEndpoints();
-app.MapOrderEndpoints();
+//app.MapOrderEndpoints();
+
+app.MapPurchaseOrderEndpoints();
+app.MapReceiptEndpoints();
 
 app.Run();
 
 public partial class Program;
+
