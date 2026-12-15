@@ -45,6 +45,10 @@ dotnet ef database update --project backend/PurchaseRequests.Api --context Reque
 
 Giữ connection string trong biến môi trường hoặc secret manager, không commit vào Git. API hiện dùng tên đăng nhập trong JWT làm `RequesterId`/`ActorId`; Kiên cần đối chiếu điểm này với thiết kế bảng `User` trước khi tích hợp migration chung. Cách hoàn ngân sách khi hủy duyệt vẫn chưa chốt với Kiên. SQLite cục bộ dùng `EnsureCreated`, còn migration ở trên dành cho PostgreSQL.
 
+### PostgreSQL riêng cho API trên Railway
+
+Database do nhóm khác tạo có bảng `app_users` và migration riêng, không tương thích với entity và migration của API này. Để triển khai API độc lập mà không sửa dữ liệu đó, tạo một PostgreSQL service **mới, trống** trên Railway và trỏ `ConnectionStrings__PurchaseRequests` của service API tới PostgreSQL mới. Đặt `Database__MigrateOnStartup=true` cho service API. Khi khởi động, API chỉ chạy migration nếu database trống hoặc lịch sử migration thuộc chính API; nó từ chối database có bảng/migration khác. Sau migration, API nạp các tài khoản từ `Auth__Users__N__*` nếu bảng tài khoản trống. Không dùng biến này với database PostgreSQL hiện có của nhóm. Sau lần triển khai thành công có thể bỏ `Database__MigrateOnStartup` để migration tiếp theo được thực hiện có chủ đích.
+
 Để chạy kiểm thử:
 
 ```bash
@@ -61,7 +65,7 @@ printf '%s\n' "$SSI03_PASSWORD" | dotnet run --project backend/PurchaseRequests.
 unset SSI03_PASSWORD
 ```
 
-Không dùng `Auth__DemoPassword` ngoài Development. Nếu thiếu cấu hình bảo mật hoặc tài khoản, API từ chối khởi động. Trước khi chạy phiên bản này trên PostgreSQL, áp dụng migration `AdminUsers` để tạo `app_users`; API không tự chạy migration ngoài Development. SQLite Development đã tạo bằng code cũ cần dùng file database mới hoặc được migration riêng vì `EnsureCreated` không nâng cấp schema cũ. Để frontend gọi API từ một origin khác, cấu hình `Cors__AllowedOrigins__0` bằng origin chính xác, ví dụ `https://example.pages.dev`.
+Không dùng `Auth__DemoPassword` ngoài Development. Nếu thiếu cấu hình bảo mật hoặc tài khoản, API từ chối khởi động. Trước khi chạy phiên bản này trên PostgreSQL, áp dụng migration `AdminUsers` để tạo `app_users`; API không tự chạy migration ngoài Development. SQLite Development đã tạo bằng code cũ cần dùng file database mới hoặc được migration riêng vì `EnsureCreated` không nâng cấp schema cũ. CORS mặc định cho phép `https://purchase-request-and-approval-management-system.pages.dev` và `http://localhost:5173`. Để cho phép domain khác, đặt Railway `ALLOWED_ORIGINS` bằng các origin chính xác, phân cách bằng dấu phẩy (hoặc dùng `Cors__AllowedOrigins__N`). Docker và ứng dụng đều bind vào `0.0.0.0:$PORT` khi Railway cấp `PORT`; không cần đặt URL HTTPS cho Kestrel vì Railway xử lý TLS ở proxy.
 
 Admin quản lý tài khoản qua `GET/POST /api/admin/users`, `GET/PUT/DELETE /api/admin/users/{username}` và `PUT /api/admin/users/{username}/lock|unlock`. API nhận mật khẩu rõ lúc tạo/đổi mật khẩu và chỉ lưu PBKDF2 hash; response trả `isLocked` nhưng không trả mật khẩu. `PUT` cần `version` hiện tại; `DELETE` cần `?version=...`. Khóa tài khoản chặn đăng nhập và vô hiệu hóa token hiện có; mở khóa vẫn cần đăng nhập lại. Xóa là vô hiệu hóa tài khoản để giữ định danh trong lịch sử. Xem JSON và mã lỗi trong `../docs/api-contract.md`.
 

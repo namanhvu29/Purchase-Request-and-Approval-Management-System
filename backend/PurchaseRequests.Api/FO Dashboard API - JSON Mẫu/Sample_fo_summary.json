@@ -1,0 +1,78 @@
+{
+  "filter": {
+    "fromDate": "2026-12-01",
+    "toDate": "2026-12-15",
+    "categoryId": null,
+    "supplierId": null,
+    "status": null
+  },
+  "kpis": {
+    "requestCount": 14,
+    "unquotedRequestCount": 2,
+    "rejectedOrReturnedCount": 1,
+    "totalQuotedRequestAmount": 120000000.00,
+    "subtotalOrderAmount": 180000000.00,
+    "totalTaxAmount": 3500000.00,
+    "totalShippingFee": 2000000.00,
+    "totalOrderAmount": 185500000.00,
+    "awaitingDeliveryCount": 3,
+    "fullyReceivedCount": 7,
+    "missingQuantity": 18
+  },
+  "charts": {
+    "orderAmountByDate": [
+      {
+        "date": "2026-12-15",
+        "subtotalAmount": 180000000.00,
+        "taxAmount": 3500000.00,
+        "shippingFee": 2000000.00,
+        "amount": 185500000.00,
+        "orderCount": 10
+      }
+    ],
+    "requestsByStatus": [
+      {
+        "status": "Submitted",
+        "count": 4,
+        "unquotedCount": 2,
+        "amount": null
+      },
+      {
+        "status": "Received",
+        "count": 3,
+        "unquotedCount": 0,
+        "amount": 95000000.00
+      }
+    ]
+  },
+  "categorySummary": [
+    {
+      "categoryId": 1,
+      "categoryCode": "STATIONERY",
+      "categoryName": "Stationery",
+      "requestCount": 5,
+      "awaitingDeliveryOrderCount": 1,
+      "orderCount": 4,
+      "quantity": 120,
+      "missingQuantity": 6,
+      "subtotalAmount": 50000000.00,
+      "taxAmount": 2500000.00,
+      "shippingFee": 1500000.00,
+      "amount": 54000000.00
+    },
+    {
+      "categoryId": 2,
+      "categoryCode": "UNCATEGORIZED",
+      "categoryName": "Uncategorized",
+      "requestCount": 0,
+      "awaitingDeliveryOrderCount": 0,
+      "orderCount": 0,
+      "quantity": 0,
+      "missingQuantity": 0,
+      "subtotalAmount": 0.00,
+      "taxAmount": 0.00,
+      "shippingFee": 0.00,
+      "amount": 0.00
+    }
+  ]
+}

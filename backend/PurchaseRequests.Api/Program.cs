@@ -6,9 +6,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using PurchaseRequests.Api;
-using PurchaseRequests.Api.Requests;
-using PurchaseRequests.Api.Quotations;
+using PurchaseRequests.Api.Dashboard;
 using PurchaseRequests.Api.Orders;
+using PurchaseRequests.Api.Quotations;
+using PurchaseRequests.Api.Requests;
 
 if (args is ["hash-password"])
 {
@@ -19,6 +20,10 @@ if (args is ["hash-password"])
 }
 
 var builder = WebApplication.CreateBuilder(args);
+// Railway supplies PORT; bind every interface when launched without the Docker entrypoint.
+if (int.TryParse(builder.Configuration["PORT"], out var port) && port is > 0 and <= 65535)
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
 var auth = builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions();
 var demoPassword = builder.Configuration["Auth:DemoPassword"];
 if (builder.Environment.IsDevelopment() && auth.Users.Count == 0 && !string.IsNullOrEmpty(demoPassword))
@@ -75,7 +80,13 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     return Task.CompletedTask;
 }));
 builder.Services.AddProblemDetails();
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+var allowedOrigins = (builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+    .Concat((builder.Configuration["ALLOWED_ORIGINS"] ?? "")
+        .Split([',', ';'], StringSplitOptions.RemoveEmptyEntries))
+    .Select(origin => origin.Trim().TrimEnd('/'))
+    .Where(origin => !string.IsNullOrWhiteSpace(origin))
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -128,6 +139,34 @@ builder.Services.AddAuthorizationBuilder()
 
 var app = builder.Build();
 
+// Only enable this for a dedicated, empty PostgreSQL database. Never migrate the
+// separate team database whose tables and migration history use a different model.
+if (!sqliteDevelopment && builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<RequestDbContext>();
+    var knownMigrations = db.Database.GetMigrations().ToHashSet(StringComparer.Ordinal);
+    var appliedMigrations = db.Database.GetAppliedMigrations().ToArray();
+    if (appliedMigrations.Any(migration => !knownMigrations.Contains(migration)))
+        throw new InvalidOperationException("Database contains migrations from another application. Use a dedicated database.");
+    if (appliedMigrations.Length == 0)
+    {
+        db.Database.OpenConnection();
+        try
+        {
+            using var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'";
+            if (Convert.ToInt32(command.ExecuteScalar()) != 0)
+                throw new InvalidOperationException("Database is not empty. Use a dedicated empty database for the API migrations.");
+        }
+        finally
+        {
+            db.Database.CloseConnection();
+        }
+    }
+    db.Database.Migrate();
+}
+
 if (sqliteDevelopment)
 {
     using var scope = app.Services.CreateScope();
@@ -162,6 +201,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
         ? bad.StatusCode
         : StatusCodes.Status500InternalServerError
 });
+app.UseRouting();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -216,6 +256,7 @@ app.MapCatalogEndpoints();
 app.MapRequestEndpoints();
 app.MapQuotationEndpoints();
 app.MapOrderEndpoints();
+app.MapFoDashboardEndpoints();
 
 app.Run();
 

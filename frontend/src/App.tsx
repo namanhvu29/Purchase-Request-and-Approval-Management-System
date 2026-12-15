@@ -12,6 +12,9 @@ import { NeedQueuePage } from './pages/approver/NeedQueuePage'
 import { NeedReviewPage } from './pages/approver/NeedReviewPage'
 import { QuoteQueuePage } from './pages/finance/QuoteQueuePage'
 import { QuoteReviewPage } from './pages/finance/QuoteReviewPage'
+import { ReceivingQueuePage } from './pages/finance/ReceivingQueuePage'
+import { ReceivingPage } from './pages/finance/ReceivingPage'
+import { DashboardPage } from './pages/finance/DashboardPage'
 import { QuotationRequestsPage } from './pages/procurement/QuotationRequestsPage'
 import { QuotationEntryPage } from './pages/procurement/QuotationEntryPage'
 import { NewOrderPage } from './pages/procurement/orders/NewOrderPage'
@@ -30,6 +33,8 @@ const PAGES: Record<string, ReactElement> = {
   '/procurement/quotations': <QuotationRequestsPage />,
   '/procurement/orders': <PurchaseOrdersPage />,
   '/finance/quote-queue': <QuoteQueuePage />,
+  '/finance/receipts': <ReceivingQueuePage />,
+  '/finance/dashboard': <DashboardPage />,
   '/admin/users': <UsersPage />,
   '/admin/budget': <MonthlyBudgetPage />,
 }
@@ -41,7 +46,10 @@ const EXTRA_ROUTES: Record<string, { path: string; element: ReactElement }[]> = 
     { path: 'requests/:id/edit', element: <EditRequestPage /> },
   ],
   '/approver': [{ path: 'need-queue/:id', element: <NeedReviewPage /> }],
-  '/finance': [{ path: 'quote-queue/:id', element: <QuoteReviewPage /> }],
+  '/finance': [
+    { path: 'quote-queue/:id', element: <QuoteReviewPage /> },
+    { path: 'receipts/:id', element: <ReceivingPage /> },
+  ],
   '/procurement': [
     { path: 'quotations/:id', element: <QuotationEntryPage /> },
     { path: 'quotations/:id/compare', element: <CompareQuotationsPage /> },
