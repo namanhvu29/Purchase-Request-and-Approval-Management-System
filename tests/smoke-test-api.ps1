@@ -2,7 +2,9 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$BaseUrl,
 
-    [string]$DemoPassword = $env:SSI03_DEMO_PASSWORD
+    [string]$DemoPassword = $env:SSI03_DEMO_PASSWORD,
+
+    [string[]]$Usernames = @("requester", "approver", "procurementofficer", "financeofficer", "administrator")
 )
 
 $ErrorActionPreference = "Stop"
@@ -39,13 +41,15 @@ function Invoke-HttpStatus {
     )
     try {
         $params = @{
-            Method      = $Method
-            Uri         = $Url
-            Headers     = $Headers
-            ContentType = "application/json"
+            Method          = $Method
+            Uri             = $Url
+            Headers         = $Headers
             UseBasicParsing = $true
         }
-        if ($null -ne $Body) { $params["Body"] = $Body }
+        if (-not [string]::IsNullOrEmpty($Body)) {
+            $params["ContentType"] = "application/json"
+            $params["Body"] = $Body
+        }
         $resp = Invoke-WebRequest @params
         return [int]$resp.StatusCode
     }
@@ -65,13 +69,15 @@ Invoke-ApiCheck "GET /health -> 200" {
     if ($resp.status -ne "ok") { throw "Expected status='ok', got '$($resp.status)'" }
 }
 
-$tokens = @{}
-foreach ($role in @("requester", "approver", "procurementofficer", "financeofficer", "administrator")) {
-    Invoke-ApiCheck "POST /api/auth/login ($role) -> 200" {
-        $body = @{ username = $role; password = $DemoPassword } | ConvertTo-Json
+$tokensByRole = @{}
+$requesterUsername = $null
+foreach ($username in $Usernames) {
+    Invoke-ApiCheck "POST /api/auth/login ($username) -> 200" {
+        $body = @{ username = $username; password = $DemoPassword } | ConvertTo-Json
         $resp = Invoke-RestMethod -Method Post -Uri "$base/api/auth/login" -ContentType "application/json" -Body $body
         if ([string]::IsNullOrWhiteSpace($resp.accessToken)) { throw "Empty accessToken" }
-        $tokens[$role] = $resp.accessToken
+        $tokensByRole[$resp.user.role] = $resp.accessToken
+        if ($resp.user.role -eq "Requester") { $script:requesterUsername = $resp.user.username }
     }
 }
 
@@ -86,23 +92,23 @@ Invoke-ApiCheck "GET /api/auth/me (no token) -> 401" {
     if ($code -ne 401) { throw "Expected 401, got $code" }
 }
 
-if ($tokens.ContainsKey("requester") -and $tokens.ContainsKey("administrator")) {
-    Invoke-ApiCheck "GET /api/auth/me (requester) -> 200" {
-        $headers = @{ Authorization = "Bearer $($tokens['requester'])" }
+if ($tokensByRole.ContainsKey("Requester") -and $tokensByRole.ContainsKey("Administrator")) {
+    Invoke-ApiCheck "GET /api/auth/me (Requester) -> 200" {
+        $headers = @{ Authorization = "Bearer $($tokensByRole['Requester'])" }
         $me = Invoke-RestMethod -Method Get -Uri "$base/api/auth/me" -Headers $headers
-        if ($me.username -ne "requester") { throw "Unexpected username '$($me.username)'" }
+        if ($me.username -ne $requesterUsername) { throw "Unexpected username '$($me.username)'" }
     }
 
-    Invoke-ApiCheck "GET /api/admin/access-check (administrator -> 200, requester -> 403)" {
-        $adminCode = Invoke-HttpStatus -Method "Get" -Url "$base/api/admin/access-check" -Headers @{ Authorization = "Bearer $($tokens['administrator'])" }
-        if ($adminCode -ne 200) { throw "Expected 200 for administrator, got $adminCode" }
+    Invoke-ApiCheck "GET /api/admin/access-check (Administrator -> 200, Requester -> 403)" {
+        $adminCode = Invoke-HttpStatus -Method "Get" -Url "$base/api/admin/access-check" -Headers @{ Authorization = "Bearer $($tokensByRole['Administrator'])" }
+        if ($adminCode -ne 200) { throw "Expected 200 for Administrator, got $adminCode" }
 
-        $reqCode = Invoke-HttpStatus -Method "Get" -Url "$base/api/admin/access-check" -Headers @{ Authorization = "Bearer $($tokens['requester'])" }
-        if ($reqCode -ne 403) { throw "Expected 403 for requester, got $reqCode" }
+        $reqCode = Invoke-HttpStatus -Method "Get" -Url "$base/api/admin/access-check" -Headers @{ Authorization = "Bearer $($tokensByRole['Requester'])" }
+        if ($reqCode -ne 403) { throw "Expected 403 for Requester, got $reqCode" }
     }
 
     Invoke-ApiCheck "DB Round-trip: Create Draft -> Add Line -> Read -> Soft Delete" {
-        $headers = @{ Authorization = "Bearer $($tokens['requester'])" }
+        $headers = @{ Authorization = "Bearer $($tokensByRole['Requester'])" }
         $createBody = @{ reason = "Smoke test QA-02 Railway"; categoryCode = "STATIONERY" } | ConvertTo-Json
         $created = Invoke-RestMethod -Method Post -Uri "$base/api/requests" -Headers $headers -ContentType "application/json" -Body $createBody
         $reqId = $created.id

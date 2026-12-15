@@ -1,6 +1,26 @@
-# BE-05 — kiểm chứng môi trường triển khai
+# BE-05 / QA-02 — Kiểm chứng môi trường triển khai
 
-**Ngày kiểm tra:** 13/12/2026. **Trạng thái:** chưa thể chạy kiểm chứng môi trường triển khai; các nguồn hiện có không cung cấp URL frontend/API hoặc tài khoản demo ngoài Development. Nam Anh đã cung cấp một đường dẫn **trang quản trị Railway** cho project/service, nhưng xác nhận chưa có URL API công khai; đường dẫn quản trị không dùng được làm base URL cho `/health` hay Swagger.
+**Cập nhật ngày 15/12/2026 (`QA-02` — `#18`):** Đã hoàn tất kiểm chứng API công khai trên Railway kết nối PostgreSQL, Swagger/OpenAPI, CORS và 5 tài khoản demo (không ghi mật khẩu/token vào repo). Phần kiểm thử toàn luồng nghiệp vụ E2E qua UI Cloudflare Pages tiếp tục theo dõi ở `QA-04` (`#20`).
+
+## Bằng chứng đã kiểm chứng trực tiếp (15/12/2026)
+
+- **URL Backend API (Railway):** `https://purchase-request-and-approval-management-system-production.up.railway.app`
+- **URL Frontend (Cloudflare Pages):** `https://purchase-request-and-approval-management-system.pages.dev`
+
+| Kiểm tra | Lệnh / Endpoint | Kết quả thực tế |
+| --- | --- | --- |
+| API Health | `GET /health` | **`200 OK`** (`{"status":"ok"}`) |
+| Swagger & OpenAPI | `GET /swagger/index.html`, `GET /openapi/v1.json` | **`200 OK`** (`735 bytes` / `186.920 bytes`) |
+| CORS (Pages → Railway) | `OPTIONS /api/auth/login` (`Origin: https://purchase-request-and-approval-management-system.pages.dev`) | **`204`**, `Access-Control-Allow-Origin` khớp chính xác |
+| Smoke Test 5 vai trò & PostgreSQL | `.\tests\smoke-test-api.ps1` (`requester`, `approver`, `procurement`, `finance`, `admin`) | **11 / 11 Passed**: đăng nhập 5 vai trò `200`, sai mật khẩu `401`, thiếu token `401`, phân quyền Admin `200`/`403`, tạo `Draft` → thêm dòng → đọc → xóa trên PostgreSQL Railway (`204`) |
+| Deep-link Cloudflare Pages | `GET https://purchase-request-and-approval-management-system.pages.dev/finance/receipts` | **`200 OK`** |
+| Kiểm thử tự động cục bộ | `dotnet test tests/PurchaseRequests.Tests` trên `main` (`737999a`) | **42 / 42 Passed (0 Failed)** |
+
+---
+
+## Nhật ký kiểm tra trước đó (13/12/2026 — trước khi có URL công khai)
+
+**Trạng thái cũ:** chưa thể chạy kiểm chứng môi trường triển khai; các nguồn hiện có không cung cấp URL frontend/API hoặc tài khoản demo ngoài Development. Nam Anh đã cung cấp một đường dẫn **trang quản trị Railway** cho project/service, nhưng xác nhận chưa có URL API công khai; đường dẫn quản trị không dùng được làm base URL cho `/health` hay Swagger.
 
 ## Bằng chứng đã kiểm tra
 
