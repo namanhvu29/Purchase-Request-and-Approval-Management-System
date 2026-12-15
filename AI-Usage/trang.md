@@ -349,6 +349,46 @@ Mẫu cho mỗi mục:
 - **Kiểm chứng:** Tôi nhờ Codex rà mã và chạy lại bộ test. Cả 34 test backend đều qua và frontend build thành công. Ca kiểm tra giả lập lỗi giữa lúc ghi xác nhận danh mục, mặt hàng, phiên bản và lịch sử vẫn giữ nguyên. Thử lưu lại cùng dữ liệu thì thành công.
 - **Commit/PR:** `8a6a3c1`
 
+### P-26 — 15/12/2026 — Màn Receiving & Reconciliation của Finance (nhận hàng)
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Làm giúp t màn Receiving & Reconciliation cho Finance Officer. Khi mở một đơn hàng, cho FO xem số lượng đã đặt, đã nhận và còn thiếu của từng mặt hàng, ghi nhận số lượng giao đợt này qua API, rồi xem lại lịch sử các đợt giao. Lượt này chỉ làm phần nhận hàng nhé.
+- **Ngữ cảnh đưa cho AI:** Mục menu Receiving & Reconciliation của Finance đang là trang chờ; backend đã có `GET /api/requests/{id}/order` (số đã nhận, còn thiếu, các đợt giao) và `POST /api/requests/{id}/order/receipts`.
+- **Tóm tắt đầu ra:** AI làm danh sách đơn hàng (lọc theo trạng thái, mặc định đơn còn chờ giao; cột đã nhận trên tổng, đợt giao gần nhất) và màn nhận hàng của một đơn: bảng Ordered/Received/Missing, ô nhập số lượng đợt này (kiểm tra số nguyên, không vượt số còn thiếu), nút điền đủ số còn thiếu, hộp xác nhận trước khi ghi, và lịch sử các đợt giao (mới nhất trước). Đơn bị cập nhật song song thì báo lỗi, tải lại số liệu và giữ ô đã nhập. Không đổi backend; chưa làm ký bàn giao, chuyển chứng từ, đóng đơn.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `c3d4944`
+
+### P-27 — 15/12/2026 — Confirm Handover trên màn nhận hàng
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Làm giúp t phần Confirm Handover cho Finance Officer trên trang chi tiết nhận hàng. Chỉ cho xác nhận bàn giao khi đã nhận đủ tất cả mặt hàng. Khi bấm, mở hộp thoại xác nhận rồi lưu qua API. Sau khi lưu thành công, hiển thị người xác nhận và thời điểm bàn giao. Lượt này chỉ làm phần bàn giao nhé.
+- **Ngữ cảnh đưa cho AI:** Màn nhận hàng từ P-26; backend đã có `POST /api/requests/{id}/order/handover` (chỉ khi `Received`, mỗi đơn một lần, ghi chú không bắt buộc, tối đa 1000 ký tự).
+- **Tóm tắt đầu ra:** AI thêm khung Handover trên trang nhận hàng: nút Confirm Handover chỉ bấm được khi đã nhận đủ (chưa đủ thì nút mờ và ghi còn thiếu bao nhiêu), hộp xác nhận có ô ghi chú không bắt buộc, sau khi lưu hiện người xác nhận, thời điểm và ghi chú. Nếu người khác đã xác nhận trước thì báo lỗi và tải lại, không ghi đè. Không đổi backend; chưa làm chuyển chứng từ và đóng đơn.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `c3d4944`
+
+### P-28 — 15/12/2026 — Khung trang Dashboard của Finance
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Làm giúp t trang Dashboard trong menu Finance Officer. Lượt này chỉ dựng bố cục cho bộ lọc thời gian, các thẻ KPI, bảng tổng hợp và khu vực cho hai biểu đồ. Kiểm tra xem API dashboard đã có chưa và báo t API trả được những dữ liệu nào. Chưa cần làm chi tiết biểu đồ hay deploy nhé.
+- **Ngữ cảnh đưa cho AI:** Mục menu Dashboard của Finance đang là trang chờ; issue #10 (FE-04) và #15 (DB-04 — API tổng hợp của Kiên).
+- **Tóm tắt đầu ra:** AI kiểm tra backend trên `main`, các nhánh trên GitHub và tài liệu: chưa có API dashboard/tổng hợp nào, việc này thuộc DB-04 (issue #15, hạn 16–17/12). AI dựng bố cục: bộ lọc thời gian (This month, Last 30 days, This quarter, This year, Custom range; lưu trên URL, báo lỗi khi ngày bắt đầu sau ngày kết thúc), 4 thẻ KPI, hai khung biểu đồ và bảng tổng hợp theo danh mục. Mọi số liệu hiện "—" kèm thông báo chưa có API, không dùng số giả.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `c3d4944`
+
+### P-29 — 15/12/2026 — Chuẩn bị cấu hình deploy Cloudflare Pages
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Tạm để Dashboard chờ API của Kiên. Giờ kiểm tra giúp t cấu hình deploy frontend lên Cloudflare Pages. Chỉ t cần điền gì ở phần build, URL API Railway và kiểm tra mở trực tiếp các đường dẫn như /finance/receipts. Lượt này chuẩn bị cấu hình thôi, chưa publish nhé.
+- **Ngữ cảnh đưa cho AI:** `frontend/` (Vite, `VITE_API_BASE_URL` trong `src/api/client.ts`, `.env.example`), CORS trong `backend/PurchaseRequests.Api/Program.cs`, `docs/railway-deploy-checklist.md`.
+- **Tóm tắt đầu ra:** AI kiểm tra: frontend đã đọc URL API từ `VITE_API_BASE_URL` (ghép vào lúc build), backend chỉ nhận đúng origin khai báo trong `Cors__AllowedOrigins__*` (thử preflight từ một origin `.pages.dev` thì không có header cho phép). AI thêm `frontend/.node-version` (Node 22), viết `docs/cloudflare-pages-deploy.md` (build settings, biến môi trường, CORS, deep link, các bước kiểm tra và lỗi thường gặp), cập nhật README frontend. Kiểm tra bản build với URL Railway mẫu: URL có trong bundle; mở trực tiếp `/finance/receipts`, trang nhận hàng của một đơn, `/procurement/suppliers` đều trả app, đường dẫn lạ hiện trang 404 của app. Chưa publish.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** `7aac571`
+
 ## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
 
 <!-- Đề yêu cầu báo cáo có ít nhất 3 trường hợp cho cả nhóm. Ghi chi tiết để Mạnh lấy vào báo cáo. -->
@@ -372,6 +412,7 @@ Mẫu cho mỗi mục:
 | 15 | P-23 | Chọn Other ở ô Item thì ô nhập tên hiện thành một dòng riêng bên dưới ô chọn | Tốn chỗ, mỗi mặt hàng Other chiếm hai dòng | Yêu cầu AI để một dòng gồm "Other:" và ô nhập tên; kiểm tra lại trên trình duyệt | `9c5f00f` |
 | 16 | P-23 | Nút Back ở màn duyệt của Approver (và màn Review Quotations của Finance) luôn về hàng chờ mặc định "Waiting for approval" | Đang lọc trạng thái khác (ví dụ All statuses) thì quay lại bị mất bộ lọc | Yêu cầu AI giữ nguyên bộ lọc khi quay lại, làm cho cả Approver và Finance; kiểm tra màn Approver trên trình duyệt | `388fc66` |
 | 17 | P-22, P-24 | Form lưu đổi danh mục thành nhiều lệnh riêng: xóa dòng cũ, đổi danh mục, rồi thêm dòng mới | Nếu lỗi giữa chừng, đề xuất mất mặt hàng cũ hoặc bị đổi danh mục mà chưa có mặt hàng mới | Yêu cầu AI lưu danh mục và mặt hàng trong cùng một giao dịch ở backend, lỗi thì giữ nguyên dữ liệu cũ để thử lại; AI thêm API đổi danh mục một lần và test giả lập lỗi giữa chừng | `8a6a3c1` |
+| 19 | P-26 | Ô lọc trạng thái của danh sách nhận hàng có 6 lựa chọn chồng nhau: Awaiting delivery đã gồm Nothing received yet, còn Closed luôn trống vì chưa có bước đóng đơn | Người dùng khó phân biệt các lựa chọn, dễ tưởng là lỗi | Trang hỏi Closed khác Fully received thế nào và vì sao Awaiting giống Nothing received yet, rồi đồng ý rút gọn; AI giữ 4 lựa chọn: Awaiting delivery, Partially received, Fully received, All orders | `c3d4944` |
 
 ## 4. Dòng thời gian
 
@@ -386,6 +427,10 @@ Mẫu cho mỗi mục:
 | 14/12 | Danh mục sản phẩm cho đề xuất, nhà cung cấp theo danh mục cho PO | P-22 |
 | 14/12 | Dòng Other một hàng; giữ bộ lọc hàng chờ Approver và Finance khi quay lại | P-23 |
 | 15/12 | Đổi danh mục lưu cùng mặt hàng trong một giao dịch | P-24 |
+| 15/12 | Màn Receiving & Reconciliation của Finance: nhận hàng theo đợt và lịch sử đợt giao | P-26 |
+| 15/12 | Confirm Handover trên màn nhận hàng của Finance | P-27 |
+| 15/12 | Khung trang Dashboard của Finance (chưa có API tổng hợp) | P-28 |
+| 15/12 | Chuẩn bị cấu hình deploy Cloudflare Pages (chưa publish) | P-29 |
 
 ## 5. Phần đóng góp: tự làm và AI hỗ trợ
 
