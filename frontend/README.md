@@ -23,7 +23,10 @@ Sao chép `.env.example` thành `.env` (không commit) hoặc khai báo biến t
 
 Backend cần thêm origin của Cloudflare Pages vào `Cors__AllowedOrigins__0`.
 
-- Lệnh build: `npm run build`; thư mục kết quả: `dist`.
+- Lệnh build: `npm run build`; thư mục kết quả: `dist`; Root directory trên Pages: `frontend`.
+- Biến được ghép vào bản build, nên đổi `VITE_API_BASE_URL` thì phải build lại.
+
+Các bước đầy đủ, cách mở trực tiếp đường dẫn như `/finance/receipts` và cách kiểm tra sau khi deploy: `docs/cloudflare-pages-deploy.md`.
 
 ## Cấu trúc
 
