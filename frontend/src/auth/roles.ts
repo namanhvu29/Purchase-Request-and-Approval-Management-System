@@ -6,7 +6,6 @@ import {
   LayoutDashboard,
   PackageCheck,
   ReceiptText,
-  Settings,
   ShoppingCart,
   Users,
   Wallet,
@@ -84,7 +83,7 @@ export const ROLE_AREAS: Record<Role, RoleArea> = {
     basePath: '/admin',
     nav: [
       { path: 'users', label: 'User Accounts', icon: Users },
-      { path: 'settings', label: 'Settings', icon: Settings },
+      { path: 'budget', label: 'Monthly Budget', icon: Wallet },
     ],
   },
 }
