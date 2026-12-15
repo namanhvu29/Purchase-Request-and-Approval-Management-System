@@ -451,6 +451,16 @@ Mẫu cho mỗi mục:
 - **Kiểm chứng:** _(điền)_
 - **Commit/PR:** PR #39 (nhánh `feat/issue-10-receiving-dashboard`)
 
+### P-35 — 15/12/2026 — Bỏ màn trống Budget Confirmation và Dashboard của Approver
+- **Công cụ:** Claude Code (Claude Opus 5.5)
+- **Prompt (nguyên văn):**
+  > Bỏ hai màn đang trống giúp t: Budget Confirmation của Finance Officer và Dashboard của Approver. Cho Finance vào Quotation Approval Queue mặc định và chuyển link cũ /finance/budget về đó. Chuyển link cũ /approver/dashboard về Need Approval Queue. Giữ nguyên Dashboard của Finance, phần kiểm tra ngân sách khi duyệt báo giá và Monthly Budget của Admin nhé.
+- **Ngữ cảnh đưa cho AI:** Menu theo vai trò trong `frontend/src/auth/roles.ts` và bảng route trong `frontend/src/App.tsx`; hai mục Budget Confirmation và Dashboard của Approver chỉ mở trang chờ "This screen has not been built yet".
+- **Tóm tắt đầu ra:** AI bỏ hai mục khỏi menu. Sau đăng nhập, mỗi vai trò vào mục menu đầu tiên, nên Finance vào Quotation Approval Queue. AI thêm `LEGACY_REDIRECTS` trong `App.tsx`: `/finance/budget` chuyển về `/finance/quote-queue`, `/approver/dashboard` chuyển về `/approver/need-queue`; hai đường dẫn này vẫn nằm trong khu vực của vai trò nên người khác vai trò bị chuyển tới trang 403. Dashboard của Finance, kiểm tra ngân sách khi duyệt báo giá và Monthly Budget của Admin không đổi.
+- **Đánh giá:** _(điền)_
+- **Kiểm chứng:** _(điền)_
+- **Commit/PR:** _(chưa commit)_
+
 ## 3. Các trường hợp sửa hoặc bác bỏ gợi ý AI
 
 <!-- Đề yêu cầu báo cáo có ít nhất 3 trường hợp cho cả nhóm. Ghi chi tiết để Mạnh lấy vào báo cáo. -->
@@ -477,7 +487,8 @@ Mẫu cho mỗi mục:
 | 18 | P-22, P-25 | Dữ liệu mẫu chỉ có 3–5 nhà cung cấp mỗi danh mục (có danh mục chỉ 3 nhà) | Ít lựa chọn khi so sánh báo giá và khi xem màn Suppliers | Yêu cầu AI bổ sung để mỗi danh mục có khoảng 5 nhà cung cấp; AI thêm 12 nhà cung cấp mẫu qua migration mới, mỗi danh mục đúng 5 nhà | `d86131c` |
 | 19 | P-26 | Ô lọc trạng thái của danh sách nhận hàng có 6 lựa chọn chồng nhau: Awaiting delivery đã gồm Nothing received yet, còn Closed luôn trống vì chưa có bước đóng đơn | Người dùng khó phân biệt các lựa chọn, dễ tưởng là lỗi | Trang hỏi Closed khác Fully received thế nào và vì sao Awaiting giống Nothing received yet, rồi đồng ý rút gọn; AI giữ 4 lựa chọn: Awaiting delivery, Partially received, Fully received, All orders | `c3d4944` |
 | 20 | P-30, P-31 | Màn User Accounts không có nút xóa: AI cố ý bỏ vì xóa là vĩnh viễn và Trang chưa yêu cầu | Admin cần xóa được tài khoản không còn dùng | Yêu cầu AI thêm nút Delete có hộp xác nhận, gọi API xóa mềm, cập nhật danh sách; không cho xóa tài khoản đang đăng nhập hoặc Administrator cuối cùng; kiểm tra trên trình duyệt | _(chưa commit)_ |
-| 21 | P-30 | Menu Admin vẫn còn mục Settings chỉ mở trang trống | Không có chức năng nào cho Settings, để lại gây hiểu nhầm | Yêu cầu AI bỏ mục Settings, giữ User Accounts và Monthly Budget; kiểm tra menu và đường dẫn cũ `/admin/settings` hiện trang 404 | _(chưa commit)_ |
+| 21 | P-30 | Menu Admin vẫn còn mục Settings chỉ mở trang trống | Không có chức năng nào cho Settings, để lại gây hiểu nhầm | Yêu cầu AI bỏ mục Settings, giữ User Accounts và Monthly Budget; kiểm tra menu và đường dẫn cũ `/admin/settings` hiện trang 404 | `a6f67cf` |
+| 22 | P-35 | Finance có mục Budget Confirmation và Approver có mục Dashboard nhưng cả hai chỉ mở trang trống | Kiểm tra ngân sách đã nằm trong bước duyệt báo giá và Admin có Monthly Budget, nên hai màn này không còn việc gì; để lại gây hiểu nhầm | Yêu cầu AI bỏ hai mục, cho Finance vào Quotation Approval Queue mặc định, chuyển link cũ về màn thay thế; kiểm tra menu, trang sau đăng nhập và hai link cũ | _(chưa commit)_ |
 
 ## 4. Dòng thời gian
 
@@ -501,6 +512,7 @@ Mẫu cho mỗi mục:
 | 15/12 | Màn Monthly Budget cho Administrator | P-32 |
 | 15/12 | Khóa và mở khóa tài khoản trên màn User Accounts | P-33 |
 | 15/12 | Dashboard Finance dùng dữ liệu từ API tổng hợp (DB-04) | P-34 |
+| 15/12 | Bỏ màn trống Budget Confirmation (Finance) và Dashboard (Approver), chuyển link cũ | P-35 |
 
 ## 5. Phần đóng góp: tự làm và AI hỗ trợ
 
