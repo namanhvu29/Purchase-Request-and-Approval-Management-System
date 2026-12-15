@@ -1,6 +1,6 @@
 import { Plus, Save, Send, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FocusEvent, FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCategories, type ProductCategory } from '../../api/catalog'
 import { ApiError } from '../../api/client'
@@ -165,6 +165,39 @@ function mergeLines(lines: LineInput[], category: ProductCategory | undefined): 
   return result
 }
 
+/**
+ * Gộp ngay trên form nhóm dòng cùng mặt hàng với dòng `key`, khi mọi dòng trong nhóm đã có số lượng hợp lệ
+ * và tổng không vượt giới hạn. Trả về null nếu chưa gộp được; ngược lại trả danh sách mới và dòng được giữ.
+ */
+function mergeGroupOf(
+  lines: LineInput[],
+  key: number,
+  category: ProductCategory | undefined,
+): { lines: LineInput[]; kept: LineInput; position: number } | null {
+  const line = lines.find((l) => l.key === key)
+  const groupKey = line ? lineKey(line, category) : null
+  if (groupKey === null) return null
+  const group = lines.filter((l) => lineKey(l, category) === groupKey)
+  if (group.length < 2) return null
+  const quantities = group.map((l) => Number(l.quantity))
+  if (quantities.some((q) => !isValidQuantity(q))) return null
+  const total = quantities.reduce((sum, q) => sum + q, 0)
+  if (total > QUANTITY_MAX) return null
+  const first = group[0]
+  const withId = group.find((l) => l.id)
+  const kept: LineInput = { ...(withId ?? first), item: first.item, productName: first.productName, quantity: String(total) }
+  const result: LineInput[] = []
+  for (const l of lines) {
+    if (l === first) result.push(kept)
+    else if (!group.includes(l)) result.push(l)
+  }
+  return { lines: result, kept, position: result.indexOf(kept) + 1 }
+}
+
+function isValidQuantity(quantity: number): boolean {
+  return Number.isInteger(quantity) && quantity >= 1
+}
+
 function validate(
   categoryCode: string,
   category: ProductCategory | undefined,
@@ -263,6 +296,7 @@ export function RequestForm({ initial }: RequestFormProps) {
   const [confirm, setConfirm] = useState<Confirm>(null)
   const baselineRef = useRef<Baseline | null>(initial ? toBaseline(initial) : null)
   const busyRef = useRef(false)
+  const [mergeNotice, setMergeNotice] = useState<string | null>(null)
 
   const busy = saving !== null
   const duplicates = duplicateOf(lines, category)
@@ -293,6 +327,17 @@ export function RequestForm({ initial }: RequestFormProps) {
         return l
       }),
     )
+  }
+
+  /** Rời khỏi một dòng: nếu dòng trùng mặt hàng với dòng khác thì gộp ngay và báo cho Requester. */
+  function handleRowBlur(event: FocusEvent<HTMLDivElement>, key: number) {
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
+    const merged = mergeGroupOf(lines, key, category)
+    if (!merged) return
+    setLines(merged.lines)
+    setErrors((current) => ({ ...current, lines: {} }))
+    const name = toPayload(merged.kept, category).productName
+    setMergeNotice(`Combined ${name} into line ${merged.position}: quantity is now ${merged.kept.quantity}.`)
   }
 
   function removeLine(key: number) {
@@ -532,7 +577,7 @@ export function RequestForm({ initial }: RequestFormProps) {
           {lines.map((line, index) => {
             const lineErrors = errors.lines[line.key] ?? {}
             return (
-              <div className="line-row" key={line.key}>
+              <div className="line-row" key={line.key} onBlur={(e) => handleRowBlur(e, line.key)}>
                 <div>
                   {(() => {
                     const nameInput = category && isFreeText(line, category) && (
@@ -584,8 +629,8 @@ export function RequestForm({ initial }: RequestFormProps) {
                   {lineErrors.productName && <span className="error">{lineErrors.productName}</span>}
                   {duplicates.has(line.key) && !lineErrors.item && !lineErrors.productName && (
                     <span className="field-hint line-merge-hint">
-                      Same item as line {duplicates.get(line.key)}. Quantities will be combined into one line when you
-                      save.
+                      Same item as line {duplicates.get(line.key)}. It will be combined into that line when you enter a
+                      quantity and leave this row.
                     </span>
                   )}
                 </div>
@@ -616,6 +661,9 @@ export function RequestForm({ initial }: RequestFormProps) {
               </div>
             )
           })}
+          <p className="field-hint line-merge-hint" role="status">
+            {mergeNotice}
+          </p>
           <button
             type="button"
             className="secondary icon-text"

@@ -7,7 +7,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { FlashNotice, useFlashNotice } from '../../components/RequestInfo'
 import { StatusBadge } from '../../components/StatusBadge'
 import { formatDateTime } from '../../utils/format'
-import { APPROVER_LABELS, APPROVER_STATUSES, isApproverStatus } from './approverStatus'
+import { APPROVER_LABELS, APPROVER_STYLE_AS, APPROVER_STATUSES, isApproverStatus } from './approverStatus'
 
 const PAGE_SIZE = 20
 /** Giá trị `status` trên URL để xem mọi trạng thái; không có `status` nghĩa là hàng chờ (Submitted). */
@@ -162,7 +162,7 @@ export function NeedQueuePage() {
                         {own && <span className="muted"> (you)</span>}
                       </td>
                       <td>
-                        <StatusBadge status={item.status} labels={APPROVER_LABELS} />
+                        <StatusBadge status={item.status} labels={APPROVER_LABELS} styleAs={APPROVER_STYLE_AS} />
                       </td>
                       <td>{formatDateTime(item.updatedAtUtc)}</td>
                     </tr>

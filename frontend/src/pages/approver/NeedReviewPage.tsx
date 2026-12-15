@@ -20,7 +20,7 @@ import {
 } from '../../components/RequestInfo'
 import { StatusBadge } from '../../components/StatusBadge'
 import { formatDateTime } from '../../utils/format'
-import { APPROVER_LABELS } from './approverStatus'
+import { APPROVER_LABELS, APPROVER_STYLE_AS } from './approverStatus'
 
 type Decision = 'approve' | 'return' | 'reject'
 
@@ -77,7 +77,7 @@ export function NeedReviewPage() {
             Requested by {request.requesterId} · Created {formatDateTime(request.createdAtUtc)}
           </p>
         </div>
-        <StatusBadge status={request.status} labels={APPROVER_LABELS} />
+        <StatusBadge status={request.status} labels={APPROVER_LABELS} styleAs={APPROVER_STYLE_AS} />
       </div>
 
       <DecisionPanel request={request} history={history} onReload={reload} />
