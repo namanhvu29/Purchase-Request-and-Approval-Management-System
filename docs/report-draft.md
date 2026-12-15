@@ -144,7 +144,7 @@ Bộ kiểm thử xUnit chạy trên .NET 10 gồm **26 test cases** bao phủ:
 
 Nhóm thực hiện đầy đủ 7 thành phần công bố AI trong thư mục `AI-Usage/`:
 - Công cụ chính sử dụng: Antigravity (Gemini), ChatGPT/Codex (Nam Anh), Claude Code (Trang).
-- Nhật ký prompt tách riêng theo từng thành viên (`logs/namanh.md`, `trang.md`, `logs/kien.md`, `logs/manh.md`), tuyệt đối không lưu mật khẩu, khóa bí mật hoặc chuỗi kết nối thật.
+- Nhật ký prompt tách riêng theo từng thành viên (`logs/namanh.md`, `logs/trang.md`, `logs/kien.md`, `logs/manh.md`), tuyệt đối không lưu mật khẩu, khóa bí mật hoặc chuỗi kết nối thật.
 - **Các trường hợp tiêu biểu nhóm sửa hoặc bác bỏ gợi ý AI (`AI-Usage/03-ai-corrections.md`):**
   1. **C1 (Mạnh):** Bác bỏ gợi ý dùng `<xs:assert>` (XSD 1.1) vì `.NET XmlSchemaSet` chỉ hỗ trợ XSD 1.0 → tách kiểm tra số học sang tầng C# ngay sau XSD.
   2. **C2 (Trang):** Sửa lại bộ lọc trang `My Requests` khi AI đưa cả trạng thái báo giá vào màn hình của `Requester`.
