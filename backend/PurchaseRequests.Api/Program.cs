@@ -19,6 +19,9 @@ if (args is ["hash-password"])
 }
 
 var builder = WebApplication.CreateBuilder(args);
+// Railway supplies PORT; bind every interface when launched without the Docker entrypoint.
+if (int.TryParse(builder.Configuration["PORT"], out var port) && port is > 0 and <= 65535)
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 var auth = builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions();
 var demoPassword = builder.Configuration["Auth:DemoPassword"];
 if (builder.Environment.IsDevelopment() && auth.Users.Count == 0 && !string.IsNullOrEmpty(demoPassword))
@@ -75,7 +78,13 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     return Task.CompletedTask;
 }));
 builder.Services.AddProblemDetails();
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+var allowedOrigins = (builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+    .Concat((builder.Configuration["ALLOWED_ORIGINS"] ?? "")
+        .Split([',', ';'], StringSplitOptions.RemoveEmptyEntries))
+    .Select(origin => origin.Trim().TrimEnd('/'))
+    .Where(origin => !string.IsNullOrWhiteSpace(origin))
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -162,6 +171,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
         ? bad.StatusCode
         : StatusCodes.Status500InternalServerError
 });
+app.UseRouting();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
