@@ -111,7 +111,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 var version = context.Principal?.FindFirstValue("auth_version");
                 var db = context.HttpContext.RequestServices.GetRequiredService<RequestDbContext>();
                 var user = username is null ? null : await db.Users.AsNoTracking()
-                    .FirstOrDefaultAsync(x => x.Username == username && !x.IsDeleted);
+                    .FirstOrDefaultAsync(x => x.Username == username && !x.IsDeleted && !x.IsLocked);
                 if (user is null || user.Role != role || user.AuthVersion.ToString() != version)
                     context.Fail("Account is no longer active or the token has been revoked.");
             },

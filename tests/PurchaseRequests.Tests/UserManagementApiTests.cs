@@ -20,6 +20,7 @@ public sealed class UserManagementApiTests
         using var db = new RequestDbContextFactory().CreateDbContext([]);
         Assert.Contains("20261215120000_AdminUsers", db.Database.GetMigrations());
         Assert.Contains("20261215133000_BudgetOnlyApproval", db.Database.GetMigrations());
+        Assert.Contains("20261215140000_AccountLocking", db.Database.GetMigrations());
         var snapshot = db.GetService<IModelRuntimeInitializer>().Initialize(
             db.GetService<IMigrationsAssembly>().ModelSnapshot!.Model, designTime: true);
         var differences = db.GetService<IMigrationsModelDiffer>().GetDifferences(
@@ -96,6 +97,77 @@ public sealed class UserManagementApiTests
             (await admin.DeleteAsync($"/api/admin/users/administrator?version={self!.Version}")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync("/api/admin/users/administrator",
             new UpdateUserAccount("No Admin", Roles.Requester, null, self.Version))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Lock_RevokesSessionAndLogin_UnlockRequiresNewLoginAndCurrentVersion()
+    {
+        using var factory = new RequestApiFactory();
+        using var admin = await Login(factory, "administrator", RequestApiFactory.Password);
+        using var requester = await Login(factory, "requester", RequestApiFactory.Password);
+        var account = (await admin.GetFromJsonAsync<UserAccountResponse>("/api/admin/users/requester"))!;
+        Assert.False(account.IsLocked);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await requester.PutAsJsonAsync(
+            "/api/admin/users/requester/lock", new ChangeAccountLock(account.Version))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync(
+            "/api/admin/users/requester/lock", new ChangeAccountLock(account.Version - 1))).StatusCode);
+        var locked = await admin.PutAsJsonAsync("/api/admin/users/requester/lock", new ChangeAccountLock(account.Version));
+        Assert.Equal(HttpStatusCode.OK, locked.StatusCode);
+        account = (await locked.Content.ReadFromJsonAsync<UserAccountResponse>())!;
+        Assert.True(account.IsLocked);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await requester.GetAsync("/api/auth/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().PostAsJsonAsync(
+            "/api/auth/login", new LoginRequest("requester", RequestApiFactory.Password))).StatusCode);
+        Assert.True((await admin.GetFromJsonAsync<UserAccountResponse>("/api/admin/users/requester"))!.IsLocked);
+        Assert.Contains((await admin.GetFromJsonAsync<List<UserAccountResponse>>("/api/admin/users"))!,
+            x => x.Username == "requester" && x.IsLocked);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync(
+            "/api/admin/users/requester/lock", new ChangeAccountLock(account.Version))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync(
+            "/api/admin/users/requester/unlock", new ChangeAccountLock(account.Version - 1))).StatusCode);
+
+        var unlocked = await admin.PutAsJsonAsync("/api/admin/users/requester/unlock", new ChangeAccountLock(account.Version));
+        Assert.Equal(HttpStatusCode.OK, unlocked.StatusCode);
+        account = (await unlocked.Content.ReadFromJsonAsync<UserAccountResponse>())!;
+        Assert.False(account.IsLocked);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await requester.GetAsync("/api/auth/me")).StatusCode);
+        using var newSession = await Login(factory, "requester", RequestApiFactory.Password);
+        Assert.Equal(HttpStatusCode.OK, (await newSession.GetAsync("/api/auth/me")).StatusCode);
+    }
+
+    [Fact]
+    public async Task LastAvailableAdministrator_CannotBeLockedDemotedOrDeleted()
+    {
+        using var factory = new RequestApiFactory();
+        using var admin = await Login(factory, "administrator", RequestApiFactory.Password);
+        var first = (await admin.GetFromJsonAsync<UserAccountResponse>("/api/admin/users/administrator"))!;
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync(
+            "/api/admin/users/administrator/lock", new ChangeAccountLock(first.Version))).StatusCode);
+
+        var created = await admin.PostAsJsonAsync("/api/admin/users",
+            new CreateUserAccount("second.admin", "Second Admin", Roles.Administrator, "SecondPassword-123!"));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var second = (await created.Content.ReadFromJsonAsync<UserAccountResponse>())!;
+        using var secondSession = await Login(factory, "second.admin", "SecondPassword-123!");
+        Assert.Equal(HttpStatusCode.Conflict, (await secondSession.PutAsJsonAsync(
+            "/api/admin/users/second.admin/lock", new ChangeAccountLock(second.Version))).StatusCode);
+
+        var locked = await admin.PutAsJsonAsync("/api/admin/users/second.admin/lock", new ChangeAccountLock(second.Version));
+        Assert.Equal(HttpStatusCode.OK, locked.StatusCode);
+        second = (await locked.Content.ReadFromJsonAsync<UserAccountResponse>())!;
+        Assert.Equal(HttpStatusCode.Unauthorized, (await secondSession.GetAsync("/api/admin/users")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync("/api/admin/users/administrator",
+            new UpdateUserAccount("Admin", Roles.Requester, null, first.Version))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync(
+            "/api/admin/users/administrator/lock", new ChangeAccountLock(first.Version))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.DeleteAsync(
+            $"/api/admin/users/administrator?version={first.Version}")).StatusCode);
+
+        var unlocked = await admin.PutAsJsonAsync("/api/admin/users/second.admin/unlock", new ChangeAccountLock(second.Version));
+        Assert.Equal(HttpStatusCode.OK, unlocked.StatusCode);
+        using var newSecondSession = await Login(factory, "second.admin", "SecondPassword-123!");
+        Assert.Equal(HttpStatusCode.OK, (await newSecondSession.GetAsync("/api/admin/users")).StatusCode);
     }
 
     private static async Task<HttpClient> Login(RequestApiFactory factory, string username, string password)

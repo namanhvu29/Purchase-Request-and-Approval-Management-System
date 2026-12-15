@@ -35,7 +35,7 @@ Lỗi đầu vào, quyền, không tìm thấy và xung đột dùng `applicatio
 
 ## PostgreSQL và migration
 
-Ngoài Development, API bắt buộc cấu hình `ConnectionStrings__PurchaseRequests` bằng connection string PostgreSQL. Nhánh này có sáu migration theo thứ tự: `InitialRequests`, `SupplierQuotations`, `OrdersAndReceiving`, `ProductCategories`, `AdminUsers`, `BudgetOnlyApproval` (bỏ bảng hạn mức duyệt và cột hạn mức trong xác nhận tài chính). Cần chốt schema với Kiên trước khi áp dụng lên database Railway; bảng/seed `Department` chưa có trong backend hiện tại. API không tự chạy migration khi khởi động ngoài Development.
+Ngoài Development, API bắt buộc cấu hình `ConnectionStrings__PurchaseRequests` bằng connection string PostgreSQL. Nhánh này có bảy migration theo thứ tự: `InitialRequests`, `SupplierQuotations`, `OrdersAndReceiving`, `ProductCategories`, `AdminUsers`, `BudgetOnlyApproval` (bỏ bảng hạn mức duyệt và cột hạn mức trong xác nhận tài chính), `AccountLocking` (thêm trạng thái khóa tài khoản). Cần chốt schema với Kiên trước khi áp dụng lên database Railway; bảng/seed `Department` chưa có trong backend hiện tại. API không tự chạy migration khi khởi động ngoài Development.
 
 ```bash
 dotnet tool install --global dotnet-ef --version 10.0.15
@@ -63,7 +63,7 @@ unset SSI03_PASSWORD
 
 Không dùng `Auth__DemoPassword` ngoài Development. Nếu thiếu cấu hình bảo mật hoặc tài khoản, API từ chối khởi động. Trước khi chạy phiên bản này trên PostgreSQL, áp dụng migration `AdminUsers` để tạo `app_users`; API không tự chạy migration ngoài Development. SQLite Development đã tạo bằng code cũ cần dùng file database mới hoặc được migration riêng vì `EnsureCreated` không nâng cấp schema cũ. Để frontend gọi API từ một origin khác, cấu hình `Cors__AllowedOrigins__0` bằng origin chính xác, ví dụ `https://example.pages.dev`.
 
-Admin quản lý tài khoản qua `GET/POST /api/admin/users`, `GET/PUT/DELETE /api/admin/users/{username}`. API nhận mật khẩu rõ lúc tạo/đổi mật khẩu và chỉ lưu PBKDF2 hash; response không trả mật khẩu. `PUT` có `password: null` để giữ mật khẩu cũ và cần `version` hiện tại; `DELETE` cần `?version=...`. Xóa là vô hiệu hóa tài khoản để giữ định danh trong lịch sử, đồng thời thu hồi token cũ. Xem JSON và mã lỗi trong `../docs/api-contract.md`.
+Admin quản lý tài khoản qua `GET/POST /api/admin/users`, `GET/PUT/DELETE /api/admin/users/{username}` và `PUT /api/admin/users/{username}/lock|unlock`. API nhận mật khẩu rõ lúc tạo/đổi mật khẩu và chỉ lưu PBKDF2 hash; response trả `isLocked` nhưng không trả mật khẩu. `PUT` cần `version` hiện tại; `DELETE` cần `?version=...`. Khóa tài khoản chặn đăng nhập và vô hiệu hóa token hiện có; mở khóa vẫn cần đăng nhập lại. Xóa là vô hiệu hóa tài khoản để giữ định danh trong lịch sử. Xem JSON và mã lỗi trong `../docs/api-contract.md`.
 
 ## Issue #4 quotation API
 
