@@ -1986,3 +1986,32 @@ button.warning-outline:hover:not(:disabled) {
   background: #fee2e2;
   color: #991b1b;
 }
+
+/* Màn Suppliers: mỗi danh mục một bảng; .toolbar-filters dùng chung với Dashboard ở trên. */
+
+.toolbar-filters input[type='search'] {
+  width: 16rem;
+}
+
+.supplier-group {
+  margin-bottom: 1.5rem;
+}
+
+.supplier-group h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.supplier-group h3 .muted {
+  font-weight: 400;
+}
+
+.supplier-group .data-table th:first-child,
+.supplier-group .data-table td:first-child {
+  width: 12rem;
+}
+
+.supplier-group .data-table th:nth-child(2),
+.supplier-group .data-table td:nth-child(2) {
+  width: 40%;
+}
