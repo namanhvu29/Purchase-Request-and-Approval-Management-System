@@ -35,7 +35,7 @@ Lỗi đầu vào, quyền, không tìm thấy và xung đột dùng `applicatio
 
 ## PostgreSQL và migration
 
-Ngoài Development, API bắt buộc cấu hình `ConnectionStrings__PurchaseRequests` bằng connection string PostgreSQL. Nhánh này có năm migration theo thứ tự: `InitialRequests` (đề xuất và lịch sử), `SupplierQuotations` (nhà cung cấp, báo giá, ngân sách/hạn mức tạm), `OrdersAndReceiving` (PO và nhận hàng), `ProductCategories` (danh mục sản phẩm và nhà cung cấp mẫu), `AdminUsers` (tài khoản quản trị). Cần chốt schema với Kiên trước khi áp dụng lên database Railway; bảng/seed `Department` chưa có trong backend hiện tại. API không tự chạy migration khi khởi động ngoài Development.
+Ngoài Development, API bắt buộc cấu hình `ConnectionStrings__PurchaseRequests` bằng connection string PostgreSQL. Nhánh này có sáu migration theo thứ tự: `InitialRequests`, `SupplierQuotations`, `OrdersAndReceiving`, `ProductCategories`, `AdminUsers`, `BudgetOnlyApproval` (bỏ bảng hạn mức duyệt và cột hạn mức trong xác nhận tài chính). Cần chốt schema với Kiên trước khi áp dụng lên database Railway; bảng/seed `Department` chưa có trong backend hiện tại. API không tự chạy migration khi khởi động ngoài Development.
 
 ```bash
 dotnet tool install --global dotnet-ef --version 10.0.15
@@ -43,7 +43,7 @@ export ConnectionStrings__PurchaseRequests='Host=...;Database=...;Username=...;P
 dotnet ef database update --project backend/PurchaseRequests.Api --context RequestDbContext
 ```
 
-Giữ connection string trong biến môi trường hoặc secret manager, không commit vào Git. API hiện dùng tên đăng nhập trong JWT làm `RequesterId`/`ActorId`; Kiên cần đối chiếu điểm này với thiết kế bảng `User` trước khi tích hợp migration chung. Cách dùng `monthly_budgets`/`approval_limits` và giữ chỗ, trừ, hoàn ngân sách cũng chưa chốt với Kiên. SQLite cục bộ dùng `EnsureCreated`, còn migration ở trên dành cho PostgreSQL.
+Giữ connection string trong biến môi trường hoặc secret manager, không commit vào Git. API hiện dùng tên đăng nhập trong JWT làm `RequesterId`/`ActorId`; Kiên cần đối chiếu điểm này với thiết kế bảng `User` trước khi tích hợp migration chung. Cách hoàn ngân sách khi hủy duyệt vẫn chưa chốt với Kiên. SQLite cục bộ dùng `EnsureCreated`, còn migration ở trên dành cho PostgreSQL.
 
 Để chạy kiểm thử:
 
@@ -69,7 +69,7 @@ Admin quản lý tài khoản qua `GET/POST /api/admin/users`, `GET/PUT/DELETE /
 
 Supplier, quotation, comparison, financial-check, and quotation-approval endpoints are documented in `../docs/api-contract.md`. Migration `SupplierQuotations` adds their tables. In local SQLite development, `EnsureCreated` creates the schema on a fresh database; an existing local database created before this change must be recreated or migrated separately. In PostgreSQL, apply EF migrations before using these endpoints.
 
-An Administrator must configure the current month's available budget and each need Approver's limit. Finance reads the current remaining budget from `GET /api/config/budgets/current`, confirms a specific quotation, and then approves it when two or three valid quotations exist. Approval deducts the selected quotation's grand total atomically; confirmation alone does not reserve funds. DB-02 integration with Kiên is still needed for the final budget model and refund behavior. XML import/export and XSD validation are covered by QA-03.
+An Administrator must configure the current month's available budget. Finance reads the current remaining budget from `GET /api/config/budgets/current`, confirms a specific quotation, and then approves it when two or three valid quotations exist. Approval deducts the selected quotation's grand total atomically; confirmation alone does not reserve funds. No Approver monetary limit is configured or checked. DB-02 integration with Kiên is still needed for the final budget model and refund behavior. XML import/export and XSD validation are covered by QA-03.
 
 After entering two or three valid quotations, Procurement must call `POST /api/requests/{requestId}/quotations/submit` with the current `{ "version": n }`. This works both for the initial submission from `NeedApproved` and resubmission from `QuotationReturned`. It moves the request to `QuotationSubmitted`; Finance can only check, return, reject or approve quotations after this step. Procurement cannot add or delete quotations while they are submitted.
 

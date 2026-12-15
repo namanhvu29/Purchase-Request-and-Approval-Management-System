@@ -15,10 +15,11 @@ namespace PurchaseRequests.Tests;
 public sealed class UserManagementApiTests
 {
     [Fact]
-    public void AdminUsersMigration_MatchesCurrentModel()
+    public void Migrations_MatchCurrentModel()
     {
         using var db = new RequestDbContextFactory().CreateDbContext([]);
         Assert.Contains("20261215120000_AdminUsers", db.Database.GetMigrations());
+        Assert.Contains("20261215133000_BudgetOnlyApproval", db.Database.GetMigrations());
         var snapshot = db.GetService<IModelRuntimeInitializer>().Initialize(
             db.GetService<IMigrationsAssembly>().ModelSnapshot!.Model, designTime: true);
         var differences = db.GetService<IMigrationsModelDiffer>().GetDifferences(

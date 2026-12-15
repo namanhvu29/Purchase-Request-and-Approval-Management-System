@@ -23,11 +23,11 @@
 ## Bước 3 — 11–13/12: duyệt nhu cầu, báo giá, ngân sách
 
 - Nam Anh làm gửi/duyệt/trả lại/từ chối/gửi lại và lịch sử; sau đó API nhà cung cấp, 2–3 báo giá, so sánh và duyệt báo giá.
-- Kiên làm hạn mức cấu hình, ngân sách tháng và bước kế toán xác nhận trước khi duyệt báo giá; phối hợp Nam Anh để việc duyệt và cập nhật ngân sách nhất quán.
+- Kiên làm ngân sách tháng và bước kế toán xác nhận trước khi duyệt báo giá; phối hợp Nam Anh để việc duyệt và cập nhật ngân sách nhất quán. Hạn mức Approver đã được bỏ theo quyết định 15/12.
 - Trang nối hàng chờ duyệt, lịch sử, màn hình báo giá và bảng so sánh.
 - Mạnh kiểm thử quyền/trạng thái; cùng Nam Anh, Kiên triển khai API + DB Railway trước cuối 12/12; tích hợp kiểm tra XSD trước khi lưu XML.
 
-**Điều kiện chuyển bước:** từ đề xuất đã duyệt đến báo giá được chọn, có xác nhận ngân sách và kiểm tra hạn mức; URL API triển khai hoạt động.
+**Điều kiện chuyển bước:** từ đề xuất đã duyệt đến báo giá được chọn, có xác nhận ngân sách; URL API triển khai hoạt động.
 
 ## Bước 4 — 14–16/12: PO, nhận hàng, đóng quy trình
 

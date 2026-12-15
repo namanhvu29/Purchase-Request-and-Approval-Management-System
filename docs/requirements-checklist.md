@@ -39,7 +39,7 @@ Tài liệu đối chiếu toàn bộ yêu cầu **[Đề]** và **[Nhóm]** t�
 | BR-03 | Duyệt nhu cầu là quyết định **toàn bộ** (Approve / Return / Reject), 1 cấp duyệt, **cấm tự duyệt** | `[Nhóm]` | `BE-02` | Chưa xong |
 | BR-04 | Đề xuất `Rejected` không được mở lại | `[Nhóm]` | `BE-02` | Chưa xong |
 | BR-05 | Bắt buộc **2–3 báo giá hợp lệ** (không ngoại lệ 1 báo giá); so sánh gồm tiền hàng + thuế + phí giao + thời gian giao | `[Nhóm]` | `BE-03`, `FE-03` | Chưa xong |
-| BR-06 | `FinanceOfficer` xác nhận ngân sách tháng và duyệt báo giá; kiểm tra hạn mức cấu hình (không hard-code) | `[Nhóm]` | `DB-02`, `BE-03` | Chưa xong |
+| BR-06 | `FinanceOfficer` xác nhận ngân sách tháng và duyệt báo giá; không dùng hạn mức Approver theo quyết định mới của Nam Anh | `[Nhóm]` + cập nhật 15/12 | `DB-02`, `BE-03` | Đã triển khai trên nhánh `refactor/budget-only-finance-approval` |
 | BR-07 | 1 đề xuất → tối đa 1 PO cho 1 nhà cung cấp từ báo giá được duyệt | `[Nhóm]` | `BE-04`, `DB-03` | Chưa xong |
 | BR-08 | Nhận hàng nhiều đợt: chỉ nhận đúng mặt hàng, **cấm giao thừa** (vượt PO hoặc lượng duyệt); thiếu thì ghi sai lệch | `[Nhóm]` | `BE-04`, `FE-04` | Chưa xong |
 | BR-09 | Chỉ đóng (`Closed`) khi đã nhận đủ hàng, ký bàn giao và chuyển chứng từ cho kế toán | `[Nhóm]` | `BE-04`, `FE-04` | Chưa xong |
@@ -54,7 +54,7 @@ Tài liệu đối chiếu toàn bộ yêu cầu **[Đề]** và **[Nhóm]** t�
 - [ ] **Framework Frontend** (`Trang` + cả nhóm) — ghi vào `docs/decisions.md`.
 - [ ] **ORM / Migration** (`Kiên` + `Nam Anh`) — EF Core + Npgsql hay công cụ khác.
 - [ ] **Người duyệt thay thế** khi `Approver` tự lập đề xuất (`Nam Anh` + cả nhóm).
-- [ ] **Quyền Finance khi thiếu ngân sách / vượt hạn mức** và quy tắc trả lại vs từ chối ở bước báo giá (`Kiên` + `Nam Anh`).
+- [ ] **Quyền Finance khi thiếu ngân sách** và quy tắc trả lại vs từ chối ở bước báo giá (`Kiên` + `Nam Anh`).
 - [ ] **Thời điểm giữ/trừ/hoàn ngân sách tháng** (`Kiên` + `Nam Anh`).
 - [ ] **Quy tắc báo cáo chi tiết**: phân bổ thuế/phí giao theo dòng, mốc ngày lọc tháng, xử lý bản ghi bị trả/từ chối, chậm trễ khi giao thiếu (`Kiên`).
 - [ ] **XML chi tiết & trùng lặp**: nhận diện báo giá trùng khi import XML, quy tắc hết hạn báo giá (`Mạnh` + `Nam Anh` + `Kiên`).

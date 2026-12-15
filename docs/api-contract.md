@@ -6,7 +6,7 @@
 
 - Base path: `/api`. JSON dùng `camelCase`, UTF-8.
 - API trả `application/problem+json` cho lỗi. Endpoint cần đăng nhập nhận header `Authorization: Bearer <accessToken>`.
-- `401` nghĩa là chưa đăng nhập hoặc token không hợp lệ; `403` nghĩa là đã đăng nhập nhưng sai vai trò hoặc quyền trên bản ghi. Lỗi dữ liệu, không tìm thấy và xung đột dùng mã HTTP riêng; bước Finance trả báo giá do thiếu ngân sách/hạn mức là một chuyển trạng thái thành công (`200` + `QuotationReturned`).
+- `401` nghĩa là chưa đăng nhập hoặc token không hợp lệ; `403` nghĩa là đã đăng nhập nhưng sai vai trò hoặc quyền trên bản ghi. Lỗi dữ liệu, không tìm thấy và xung đột dùng mã HTTP riêng; bước Finance trả báo giá do thiếu ngân sách là một chuyển trạng thái thành công (`200` + `QuotationReturned`).
 - Tài khoản demo gồm năm vai trò: `Requester`, `Approver`, `ProcurementOfficer`, `FinanceOfficer`, `Administrator`. Phương thức JWT Bearer và cách cấp tài khoản hiện là lựa chọn triển khai của bản đầu, chờ nhóm xác nhận tại `decisions.md`.
 
 ## Endpoint đã triển khai
@@ -128,8 +128,7 @@ Procurement may read requests from `NeedApproved` through `Closed`, including `Q
 - `GET /api/requests/{requestId}/quotations/compare`: same visibility rule; calculated `subtotal`, `taxAmount`, `shippingFee`, `grandTotal`, and `leadTimeDays`; ordered by lowest grand total, then shortest delivery time, then quotation ID.
 - `PUT /api/config/budgets/{yyyyMM}`: Administrator configures available monthly budget; body `{ "amount": 1000000 }`.
 - `GET /api/config/budgets/current`: Finance Officer or Administrator reads the current UTC month's remaining budget (`monthKey`, `availableAmount`); `404` if not configured.
-- `PUT /api/config/approval-limits/{approverId}`: Administrator configures an Approver's monetary limit; same body.
-- `POST /api/requests/{requestId}/quotations/{quoteId}/financial-check`: Finance Officer confirms configured current-month budget and the need Approver's configured limit for the selected quotation only in `QuotationSubmitted`; body `{ "version": 3 }`. Insufficient budget or excess limit returns HTTP 200 with status `QuotationReturned`, a reason, and an audit entry. This temporary interface must be reconciled with Kiên's DB-02 budget model before deployment.
+- `POST /api/requests/{requestId}/quotations/{quoteId}/financial-check`: Finance Officer confirms the configured current-month budget for the selected quotation only in `QuotationSubmitted`; body `{ "version": 3 }`. Insufficient budget returns HTTP 200 with status `QuotationReturned`, a reason, and an audit entry. No Approver monetary limit is required.
 - `POST /api/requests/{requestId}/quotations/{quoteId}/approve`: Finance Officer selects one quotation from a `QuotationSubmitted` request; body `{ "version": 4 }`. Requires two or three valid, unexpired quotations and finance confirmation. Atomically deducts the selected quotation's `grandTotal` from the current UTC month's available budget, moves the request to `QuoteApproved`, and records the decision. Response includes `remainingBudget`. If another approval has consumed the balance, returns `409` without approving or deducting. The Approver who approved the need has no quotation approval permission.
 
 All mutating endpoints require authentication and return a problem response for invalid input or business conflicts. The current implementation assumes VND only because currency conversion is not yet defined. The monthly budget amount is the remaining amount: Finance confirmation does not reserve it; quotation approval deducts it once. No cancellation or refund workflow exists yet; broader DB-02 reconciliation remains a team decision. XML import/export and XSD validation belong to QA-03 (#19), not this JSON API.

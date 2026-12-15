@@ -24,7 +24,7 @@ public sealed class QuotationApiTests
         var month = DateTime.UtcNow.ToString("yyyyMM");
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/config/budgets/{month}",
             new MoneyInput(300))).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/config/approval-limits/approver",
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync("/api/config/approval-limits/approver",
             new MoneyInput(1000))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await requester.GetAsync("/api/config/budgets/current")).StatusCode);
         var suppliers = (await procurement.GetFromJsonAsync<List<Supplier>>("/api/suppliers?category=STATIONERY"))!;
@@ -199,8 +199,6 @@ public sealed class QuotationApiTests
             $"/api/requests/{request.Id}/quotations/{second.Id}?version={request.Version}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/config/budgets/{DateTime.UtcNow:yyyyMM}",
             new MoneyInput(1000))).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/config/approval-limits/approver",
-            new MoneyInput(1000))).StatusCode);
         var confirmed = await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{first.Id}/financial-check", new FinancialCheckInput(request.Version));
         Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
@@ -221,7 +219,7 @@ public sealed class QuotationApiTests
     }
 
     [Fact]
-    public async Task FinancialCheck_ReturnsQuotationForInsufficientBudgetOrApprovalLimit()
+    public async Task FinancialCheck_UsesOnlyMonthlyBudget()
     {
         using var factory = new RequestApiFactory();
         using var requester = await Client(factory, "requester");
@@ -260,7 +258,6 @@ public sealed class QuotationApiTests
         request = request with { Version = (await sent.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("version").GetInt32() };
         var month = DateTime.UtcNow.ToString("yyyyMM");
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/config/budgets/{month}", new MoneyInput(150))).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/config/approval-limits/approver", new MoneyInput(500))).StatusCode);
         var budgetReturn = await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{selected}/financial-check", new FinancialCheckInput(request.Version));
         Assert.Equal(HttpStatusCode.OK, budgetReturn.StatusCode);
@@ -276,12 +273,15 @@ public sealed class QuotationApiTests
         Assert.Equal(HttpStatusCode.OK, resubmitted.StatusCode);
         request = request with { Version = (await resubmitted.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("version").GetInt32() };
         await admin.PutAsJsonAsync($"/api/config/budgets/{month}", new MoneyInput(500));
-        await admin.PutAsJsonAsync("/api/config/approval-limits/approver", new MoneyInput(150));
-        var limitReturn = await finance.PostAsJsonAsync(
+        var confirmed = await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{selected}/financial-check", new FinancialCheckInput(request.Version));
-        Assert.Equal(HttpStatusCode.OK, limitReturn.StatusCode);
-        returned = await limitReturn.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("QuotationReturned", returned.GetProperty("status").GetString());
-        Assert.Equal("Approval limit exceeded.", returned.GetProperty("reason").GetString());
+        Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+        var check = await confirmed.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(selected, check.GetProperty("quoteId").GetGuid());
+        var approved = await finance.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/{selected}/approve",
+            new VersionRequest(check.GetProperty("version").GetInt32()));
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        Assert.Equal(300, (await finance.GetFromJsonAsync<MonthlyBudget>("/api/config/budgets/current"))!.AvailableAmount);
     }
 }
