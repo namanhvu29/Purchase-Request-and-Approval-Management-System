@@ -36,7 +36,7 @@ export interface NavItem {
 
 export interface RoleArea {
   label: string
-  /** Đường dẫn gốc của khu vực; người dùng được chuyển tới đây sau khi đăng nhập. */
+  /** Đường dẫn gốc của khu vực; người dùng được chuyển tới đây sau khi đăng nhập, rồi tới mục menu đầu tiên. */
   basePath: string
   /** Màn hình theo gợi ý mục 5 của brief; chưa phải thiết kế cuối cùng. */
   nav: NavItem[]
@@ -56,7 +56,6 @@ export const ROLE_AREAS: Record<Role, RoleArea> = {
     basePath: '/approver',
     nav: [
       { path: 'need-queue', label: 'Need Approval Queue', icon: ClipboardCheck },
-      { path: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     ],
   },
   ProcurementOfficer: {
@@ -72,7 +71,6 @@ export const ROLE_AREAS: Record<Role, RoleArea> = {
     label: 'Finance Officer',
     basePath: '/finance',
     nav: [
-      { path: 'budget', label: 'Budget Confirmation', icon: Wallet },
       { path: 'quote-queue', label: 'Quotation Approval Queue', icon: ReceiptText },
       { path: 'receipts', label: 'Receiving & Reconciliation', icon: PackageCheck },
       { path: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },

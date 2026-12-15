@@ -60,6 +60,15 @@ const EXTRA_ROUTES: Record<string, { path: string; element: ReactElement }[]> = 
   ],
 }
 
+/**
+ * Đường dẫn của các màn trống đã bỏ khỏi menu, chuyển về màn thay thế để link cũ (bookmark, link đã gửi) vẫn dùng được.
+ * Nằm trong khu vực của vai trò nên vẫn kiểm tra quyền như các màn khác.
+ */
+const LEGACY_REDIRECTS: Record<string, { path: string; to: string }[]> = {
+  '/approver': [{ path: 'dashboard', to: 'need-queue' }],
+  '/finance': [{ path: 'budget', to: 'quote-queue' }],
+}
+
 export function App() {
   return (
     <Routes>
@@ -80,6 +89,9 @@ export function App() {
               ))}
               {(EXTRA_ROUTES[area.basePath] ?? []).map((route) => (
                 <Route key={route.path} path={route.path} element={route.element} />
+              ))}
+              {(LEGACY_REDIRECTS[area.basePath] ?? []).map((route) => (
+                <Route key={route.path} path={route.path} element={<Navigate to={`${area.basePath}/${route.to}`} replace />} />
               ))}
             </Route>
           </Route>
