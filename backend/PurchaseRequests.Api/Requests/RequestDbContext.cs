@@ -11,6 +11,7 @@ public sealed class AppUser
     public string Role { get; set; } = "";
     public string PasswordHash { get; set; } = "";
     public int AuthVersion { get; set; } = 1;
+    public bool IsLocked { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
