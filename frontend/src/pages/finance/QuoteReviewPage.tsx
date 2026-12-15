@@ -1,11 +1,12 @@
 import { ArrowLeft, CheckCircle2, Info, MessageSquareWarning, Undo2, XCircle } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import {
   approveQuotation,
   decideQuotations,
   financialCheck,
+  getCurrentBudget,
   quoteProgress,
   type QuotationSummary,
 } from '../../api/quotations'
@@ -15,7 +16,6 @@ import { QuotationTable } from '../../components/QuotationTable'
 import { RequestLoadError } from '../../components/RequestInfo'
 import { formatDateTime, formatMoney } from '../../utils/format'
 import { useQuotationData } from '../procurement/useQuotationData'
-import { SAMPLE_REMAINING_BUDGET } from './sampleBudget'
 
 const QUEUE_PATH = '/finance/quote-queue'
 
@@ -59,6 +59,26 @@ export function QuoteReviewPage() {
   const queuePath = queueSearch ? `${QUEUE_PATH}?${queueSearch}` : QUEUE_PATH
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ kind: 'success' | 'warning' | 'error'; message: string } | null>(null)
+  const [budget, setBudget] = useState<number | null>(null)
+  const [budgetError, setBudgetError] = useState<string | null>(null)
+  const [budgetReloadKey, setBudgetReloadKey] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getCurrentBudget(controller.signal)
+      .then((value) => {
+        setBudget(value.availableAmount)
+        setBudgetError(null)
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return
+        setBudget(null)
+        setBudgetError(err instanceof ApiError && err.status === 404
+          ? 'Monthly budget has not been configured.'
+          : 'Could not load the current monthly budget.')
+      })
+    return () => controller.abort()
+  }, [budgetReloadKey])
 
   const backLink = (
     <Link to={queuePath} className="back-link">
@@ -119,7 +139,7 @@ export function QuoteReviewPage() {
         kind: 'error',
         message:
           err instanceof ApiError && err.status === 409
-            ? 'The quotation was not approved because the request has changed or a quotation has expired. The latest data has been reloaded.'
+            ? 'The quotation was not approved because the request changed, a quotation expired, or the remaining budget is insufficient. The latest data has been reloaded.'
             : err instanceof ApiError
               ? err.message
               : 'Could not approve the quotation.',
@@ -128,6 +148,7 @@ export function QuoteReviewPage() {
       setBusy(false)
       setPicked(null)
       reload()
+      setBudgetReloadKey((key) => key + 1)
     }
   }
 
@@ -165,7 +186,9 @@ export function QuoteReviewPage() {
     }
   }
 
-  const remainingAfter = selected ? SAMPLE_REMAINING_BUDGET - selected.grandTotal : null
+  const remainingAfter = budget !== null && selected
+    ? budget - (reviewing ? selected.grandTotal : 0)
+    : null
 
   return (
     <section className="detail-page entry-page">
@@ -237,29 +260,26 @@ export function QuoteReviewPage() {
         <div className="panel-card">
           <div className="panel-head">
             <h3>Budget Check</h3>
-            <span className="status-badge stage-waiting">Sample data</span>
+            <span className="status-badge stage-ready">Current balance</span>
           </div>
           <div className="panel-body">
             <dl className="budget-figures">
               <div>
                 <dt>Remaining budget this month</dt>
-                <dd>{formatMoney(SAMPLE_REMAINING_BUDGET)}</dd>
+                <dd>{budget === null ? '—' : formatMoney(budget)}</dd>
               </div>
               <div>
                 <dt>{reviewing ? 'Selected quotation' : 'Approved quotation'}</dt>
                 <dd>{selected ? formatMoney(selected.grandTotal) : '—'}</dd>
               </div>
               <div>
-                <dt>Remaining after approval</dt>
+                <dt>{reviewing ? 'Remaining after approval' : 'Current remaining budget'}</dt>
                 <dd className={remainingAfter !== null && remainingAfter < 0 ? 'text-danger' : undefined}>
                   {remainingAfter === null ? '—' : formatMoney(remainingAfter)}
                 </dd>
               </div>
             </dl>
-            <p className="muted small-note">
-              The remaining budget shown is a sample figure because the system cannot read the current budget yet.
-              When you approve, the system checks the quotation against the real monthly budget and approval limit.
-            </p>
+            {budgetError && <p className="text-danger small-note" role="alert">{budgetError}</p>}
           </div>
         </div>
       </div>
@@ -277,7 +297,7 @@ export function QuoteReviewPage() {
           <QuotationTable
             quotations={quotations}
             confirmedQuoteId={progress.confirmedQuoteId}
-            budget={SAMPLE_REMAINING_BUDGET}
+            budget={reviewing ? budget ?? undefined : undefined}
             selection={reviewing ? { selectedId, onSelect: setPicked } : undefined}
           />
 

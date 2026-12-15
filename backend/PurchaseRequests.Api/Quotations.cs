@@ -13,6 +13,7 @@ public static class QuotationEndpoints
         suppliers.MapGet("", ListSuppliers);
         suppliers.MapPost("", CreateSupplier).RequireAuthorization(Policies.ProcurementOfficer);
         app.MapPut("/api/config/budgets/{monthKey:int}", SetBudget).RequireAuthorization(Policies.Administrator);
+        app.MapGet("/api/config/budgets/current", GetCurrentBudget).RequireAuthorization(Policies.BudgetReader);
         app.MapPut("/api/config/approval-limits/{approverId}", SetLimit).RequireAuthorization(Policies.Administrator);
         var quotes = app.MapGroup("/api/requests/{requestId:guid}").RequireAuthorization();
         quotes.MapGet("/quotations", ListQuotations);
@@ -57,6 +58,14 @@ public static class QuotationEndpoints
         budget.AvailableAmount = input.Amount;
         await db.SaveChangesAsync();
         return Results.Ok(budget);
+    }
+
+    static async Task<IResult> GetCurrentBudget(RequestDbContext db)
+    {
+        var now = DateTime.UtcNow;
+        var monthKey = now.Year * 100 + now.Month;
+        var budget = await db.MonthlyBudgets.AsNoTracking().FirstOrDefaultAsync(x => x.MonthKey == monthKey);
+        return budget is null ? Missing() : Results.Ok(budget);
     }
 
     static async Task<IResult> SetLimit(string approverId, MoneyInput input, RequestDbContext db)
@@ -308,6 +317,12 @@ public static class QuotationEndpoints
             amount > currentBudget.AvailableAmount || amount > currentLimit.MaximumAmount ||
             amount > check.AvailableBudget || amount > check.ApprovalLimit)
             return Conflict("Finance confirmation and approval authority are required for this quotation.");
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        // Conditional update prevents two approvals from spending the same balance.
+        var deducted = await db.MonthlyBudgets
+            .Where(x => x.MonthKey == monthKey && x.AvailableAmount >= amount)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.AvailableAmount, x => x.AvailableAmount - amount));
+        if (deducted != 1) return Conflict("Monthly budget is no longer sufficient for this quotation.");
         request.SelectedQuotationId = quoteId;
         request.Status = RequestStatus.QuoteApproved;
         request.Version++;
@@ -315,8 +330,11 @@ public static class QuotationEndpoints
         db.RequestHistory.Add(new RequestHistory { RequestId = requestId, ActorId = Actor(user),
             Action = "QuoteApproved", FromStatus = RequestStatus.QuotationSubmitted, ToStatus = request.Status,
             Version = request.Version, SnapshotJson = JsonSerializer.Serialize(new { quoteId, amount }) });
-        await db.SaveChangesAsync();
-        return Results.Ok(new { request.Id, status = request.Status.ToString(), request.Version, selectedQuotationId = quoteId });
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateConcurrencyException) { return Conflict("Request version has changed."); }
+        await transaction.CommitAsync();
+        return Results.Ok(new { request.Id, status = request.Status.ToString(), request.Version,
+            selectedQuotationId = quoteId, remainingBudget = currentBudget.AvailableAmount - amount });
     }
 }
 

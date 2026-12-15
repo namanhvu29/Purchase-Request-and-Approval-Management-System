@@ -102,6 +102,16 @@ export type FinancialCheckResult =
   | { version: number; quoteId: string; amount: number }
   | { id: string; status: 'QuotationReturned'; version: number; reason: string }
 
+export interface MonthlyBudget {
+  monthKey: number
+  availableAmount: number
+}
+
+/** Số dư ngân sách tháng hiện tại theo đồng hồ UTC của backend. */
+export function getCurrentBudget(signal?: AbortSignal): Promise<MonthlyBudget> {
+  return apiFetch('/api/config/budgets/current', { signal })
+}
+
 /**
  * POST /api/requests/{id}/quotations/{quoteId}/financial-check — Finance đối chiếu tổng tiền của báo giá
  * với ngân sách tháng hiện tại và hạn mức. Chỉ khi đề xuất ở QuotationSubmitted.
