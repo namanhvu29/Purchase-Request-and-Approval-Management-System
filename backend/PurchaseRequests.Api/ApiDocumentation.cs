@@ -19,7 +19,6 @@ internal static class ApiDocumentation
         ["DELETE /api/admin/users/{username}"] = (204, "User account disabled; no response body."),
         ["PUT /api/config/budgets/{monthKey}"] = (200, "MonthlyBudget: monthKey, availableAmount."),
         ["GET /api/config/budgets/current"] = (200, "Current UTC month's remaining budget: monthKey, availableAmount."),
-        ["PUT /api/config/approval-limits/{approverId}"] = (200, "ApprovalLimit: approverId, maximumAmount."),
         ["GET /api/requests"] = (200, "Paged request summaries: items, page, pageSize, totalCount."),
         ["POST /api/requests"] = (201, "RequestDetail and Location header for the new draft."),
         ["GET /api/requests/{id}"] = (200, "RequestDetail: request, lines, status, version and timestamps."),

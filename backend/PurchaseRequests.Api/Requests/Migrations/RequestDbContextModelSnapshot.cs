@@ -22,21 +22,6 @@ namespace PurchaseRequests.Api.Requests.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("PurchaseRequests.Api.Requests.ApprovalLimit", b =>
-                {
-                    b.Property<string>("ApproverId")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<decimal>("MaximumAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
-
-                    b.HasKey("ApproverId");
-
-                    b.ToTable("approval_limits", (string)null);
-                });
-
             modelBuilder.Entity("PurchaseRequests.Api.Requests.AppUser", b =>
                 {
                     b.Property<string>("Username")
@@ -782,10 +767,6 @@ namespace PurchaseRequests.Api.Requests.Migrations
                     b.Property<Guid>("RequestId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
-
-                    b.Property<decimal>("ApprovalLimit")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
 
                     b.Property<decimal>("AvailableBudget")
                         .HasPrecision(18, 2)

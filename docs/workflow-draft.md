@@ -39,12 +39,12 @@ Lịch sử chuyển trạng thái cần lưu người thực hiện, thời gia
 | Duyệt/trả lại/từ chối nhu cầu | Không | Có, trừ đề xuất của mình | Không | Không | Không |
 | Nhập, so sánh báo giá | Không | Xem | Có | Xem để duyệt | Không |
 | Xác nhận ngân sách tháng | Không | Không | Không | Có | Không |
-| Duyệt/trả/từ chối báo giá | Không | Không | Không | Có, cần xác nhận ngân sách/hạn mức trước khi duyệt | Không |
+| Duyệt/trả/từ chối báo giá | Không | Không | Không | Có, cần xác nhận ngân sách tháng trước khi duyệt | Không |
 | Tạo PO | Không | Không | Có | Không | Không |
 | Ghi nhận/đối soát hàng | Chưa chốt | Không | Chưa chốt | Có tham gia | Không |
 | Ký bàn giao | Chưa chốt | Không | Chưa chốt | Chưa chốt | Không |
 | Quản lý tài khoản/cấu hình | Không | Không | Không | Không | Có |
 
-**Cần nhóm quyết định:** người duyệt thay thế khi Approver tự lập đề xuất; mô hình ngân sách và hạn mức cuối cùng; quyền đọc danh sách/chi tiết cuối cùng. Backend hiện đã có API cho duyệt nhu cầu, báo giá, PO và nhận hàng; frontend nghiệp vụ vẫn là màn hình giữ chỗ.
+**Cần nhóm quyết định:** người duyệt thay thế khi Approver tự lập đề xuất; mô hình ngân sách cuối cùng; quyền đọc danh sách/chi tiết cuối cùng. Hạn mức Approver đã được bỏ theo quyết định 15/12.
 
 Một tài khoản hiện mang một vai trò trong token demo. Vì mọi nhân viên có thể lập đề xuất, nhóm cần chốt tài khoản có thể mang nhiều vai trò hay quyền tạo đề xuất được cấp cho các vai trò nhân viên. Không dùng chính sách `RequesterOnly` một cách máy móc để chặn Approver/Procurement/Finance tự lập đề xuất.

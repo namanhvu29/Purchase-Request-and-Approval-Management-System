@@ -43,7 +43,7 @@ const DECISION_TEXT: Record<Decision, { title: string; confirm: string; label: s
 /**
  * Màn duyệt báo giá của Finance Officer: xem đề xuất, các báo giá PO đã gửi (rẻ nhất trước) và ngân sách
  * còn lại để đối chiếu, rồi chọn một báo giá và bấm Approve Quotation.
- * Khi duyệt: gọi financial-check (backend đối chiếu ngân sách tháng và hạn mức) rồi approve.
+ * Khi duyệt: gọi financial-check (backend đối chiếu ngân sách tháng) rồi approve.
  */
 export function QuoteReviewPage() {
   const { id = '' } = useParams()
@@ -384,7 +384,7 @@ export function QuoteReviewPage() {
             <strong>{formatMoney(selected.grandTotal)}</strong>?
           </p>
           <p className="muted">
-            The system first checks it against the current monthly budget and approval limit. If it is over, the
+            The system first checks it against the current monthly budget. If it is over, the
             quotations are returned to procurement instead. After approval, procurement can place the order.
           </p>
         </ConfirmDialog>
