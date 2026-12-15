@@ -35,8 +35,8 @@
     "totalTaxAmount": 3500000.00,
     "totalShippingFee": 2000000.00,
     "totalOrderAmount": 185500000.00,
-    "partiallyReceivedOrderCount": 3,
-    "fullyReceivedOrderCount": 7,
+    "awaitingDeliveryCount": 3,
+    "fullyReceivedCount": 7,
     "missingQuantity": 18
   },
   "charts": {
@@ -68,7 +68,10 @@
   "categorySummary": [
     {
       "categoryId": 1,
-      "categoryName": "Văn phòng phẩm",
+      "categoryCode": "STATIONERY",
+      "categoryName": "Stationery",
+      "requestCount": 5,
+      "awaitingDeliveryOrderCount": 1,
       "orderCount": 4,
       "quantity": 120,
       "missingQuantity": 6,
@@ -76,9 +79,24 @@
       "taxAmount": 2500000.00,
       "shippingFee": 1500000.00,
       "amount": 54000000.00
+    },
+    {
+      "categoryId": 2,
+      "categoryCode": "UNCATEGORIZED",
+      "categoryName": "Uncategorized",
+      "requestCount": 0,
+      "awaitingDeliveryOrderCount": 0,
+      "orderCount": 0,
+      "quantity": 0,
+      "missingQuantity": 0,
+      "subtotalAmount": 0.00,
+      "taxAmount": 0.00,
+      "shippingFee": 0.00,
+      "amount": 0.00
     }
   ]
 }
+
 ```
 
 ---
@@ -94,7 +112,7 @@
     "supplierId": null,
     "status": null
   },
-  "totalRows": 2,
+  "totalRows": 1,
   "items": [
     {
       "purchaseOrderId": 101,
@@ -102,10 +120,11 @@
       "status": "PartiallyReceived",
       "orderedAt": "2026-12-15T02:00:00Z",
       "supplierId": 1,
-      "supplierName": "Nhà cung cấp mẫu A",
+      "supplierName": "Sample Supplier A",
       "categoryId": 1,
-      "categoryName": "Văn phòng phẩm",
-      "itemName": "Giấy in A4 Double A 80gsm",
+      "categoryCode": "STATIONERY",
+      "categoryName": "Stationery",
+      "itemName": "A4 Printing Paper 80gsm",
       "orderedQuantity": 10,
       "receivedQuantity": 4,
       "remainingQuantity": 6,
@@ -117,4 +136,5 @@
     }
   ]
 }
+
 ```
