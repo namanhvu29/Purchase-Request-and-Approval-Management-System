@@ -1,6 +1,3 @@
-using Microsoft.EntityFrameworkCore;
-using PurchaseRequests.Api.Data;
-
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -9,9 +6,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using PurchaseRequests.Api;
-using PurchaseRequests.Api.Requests;
-using PurchaseRequests.Api.Quotations;
+using PurchaseRequests.Api.Dashboard;
 using PurchaseRequests.Api.Orders;
+using PurchaseRequests.Api.Quotations;
+using PurchaseRequests.Api.Requests;
 
 if (args is ["hash-password"])
 {
@@ -22,6 +20,7 @@ if (args is ["hash-password"])
 }
 
 var builder = WebApplication.CreateBuilder(args);
+<<<<<<< HEAD
 <<<<<<< HEAD
 // Railway supplies PORT; bind every interface when launched without the Docker entrypoint.
 if (int.TryParse(builder.Configuration["PORT"], out var port) && port is > 0 and <= 65535)
@@ -37,6 +36,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 
 >>>>>>> origin/feat/issue-12-db-01
+=======
+>>>>>>> origin/feat/issue-15-db-04
 var auth = builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions();
 var demoPassword = builder.Configuration["Auth:DemoPassword"];
 if (builder.Environment.IsDevelopment() && auth.Users.Count == 0 && !string.IsNullOrEmpty(demoPassword))
@@ -153,6 +154,9 @@ builder.Services.AddAuthorizationBuilder()
 var app = builder.Build();
 
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> origin/feat/issue-15-db-04
 if (sqliteDevelopment)
 {
     using var scope = app.Services.CreateScope();
@@ -174,6 +178,7 @@ using (var scope = app.Services.CreateScope())
         db.SaveChanges();
     }
 }
+<<<<<<< HEAD
 =======
 //Gọi DbSeeder.SeedAsync để seed dữ liệu mẫu khi khởi động ứng dụng
 using (var scope = app.Services.CreateScope())
@@ -188,6 +193,8 @@ using (var scope = app.Services.CreateScope())
 
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 >>>>>>> origin/feat/issue-12-db-01
+=======
+>>>>>>> origin/feat/issue-15-db-04
 
 if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("ApiDocs:Enabled"))
 {
@@ -256,6 +263,7 @@ app.MapCatalogEndpoints();
 app.MapRequestEndpoints();
 app.MapQuotationEndpoints();
 app.MapOrderEndpoints();
+app.MapFoDashboardEndpoints();
 
 app.Run();
 
