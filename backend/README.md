@@ -35,7 +35,7 @@ Lỗi đầu vào, quyền, không tìm thấy và xung đột dùng `applicatio
 
 ## PostgreSQL và migration
 
-Ngoài Development, API bắt buộc cấu hình `ConnectionStrings__PurchaseRequests` bằng connection string PostgreSQL. Cần áp dụng theo thứ tự ba migration `InitialRequests` (đề xuất và lịch sử), `SupplierQuotations` (nhà cung cấp, báo giá, ngân sách/hạn mức tạm), `OrdersAndReceiving` (PO và nhận hàng) trước khi thử luồng đầy đủ. API không tự chạy migration khi khởi động ngoài Development.
+Ngoài Development, API bắt buộc cấu hình `ConnectionStrings__PurchaseRequests` bằng connection string PostgreSQL. `main` hiện có bốn migration theo thứ tự: `InitialRequests` (đề xuất và lịch sử), `SupplierQuotations` (nhà cung cấp, báo giá, ngân sách/hạn mức tạm), `OrdersAndReceiving` (PO và nhận hàng), `ProductCategories` (danh mục sản phẩm và nhà cung cấp mẫu). Cần chốt schema với Kiên trước khi áp dụng lên database Railway; bảng/seed `Department` chưa có trong backend hiện tại. API không tự chạy migration khi khởi động ngoài Development.
 
 ```bash
 dotnet tool install --global dotnet-ef --version 10.0.15
