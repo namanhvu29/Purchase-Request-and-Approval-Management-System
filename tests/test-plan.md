@@ -31,7 +31,7 @@ Tài liệu bao phủ kiểm thử từ mức API/XSD đến kiểm thử đầu
 | TC-REQ-05 | `Approver` từ chối (`Rejected`) → cố mở lại hoặc sửa | Bị chặn, không mở lại được | Đã kiểm tra cố gửi lại (`RequestApiTests`); sửa sau từ chối chưa có test riêng |
 | TC-REQ-06 | `Approver` cố tự duyệt đề xuất do chính mình tạo | Bị chặn (`403`/`409`) | Đã tự động hóa (`RequestApiTests`) |
 
-### Chặng 3 — Báo giá, XML/XSD, Ngân sách & Hạn mức (`BE-03` / `DB-02` / `QA-01`, `QA-03`)
+### Chặng 3 — Báo giá, XML/XSD và Ngân sách (`BE-03` / `DB-02` / `QA-01`, `QA-03`)
 | Mã TC | Mô tả kịch bản | Kết quả mong đợi | Trạng thái |
 | --- | --- | --- | --- |
 | TC-XML-01 | Validate `quotation-valid.xml` qua `quotation.xsd` | Hợp lệ, 0 lỗi | Đã tự động hóa (`QuotationXsdValidationTests`) |
@@ -40,7 +40,7 @@ Tài liệu bao phủ kiểm thử từ mức API/XSD đến kiểm thử đầu
 | TC-XML-04 | Import XML sai (2 mẫu sai, XXE, sai tổng tiền) lên API khi đã có DB | Bị chặn `400 ProblemDetails` trước khi ghi DB, **0 bản ghi nào bị lưu dở dang**, `version` không đổi | Đã tự động hóa (`QuotationXmlApiTests`) |
 | TC-XML-05 | Import `quotation-valid.xml` → `201` rồi Export XML → `200` và validate lại qua `quotation.xsd` | Lưu DB thành công và XML xuất ra pass `quotation.xsd` (0 lỗi) | Đã tự động hóa (`QuotationXmlApiTests`) |
 | TC-QUO-01 | PO gửi hoặc Finance duyệt khi mới có 0 hoặc 1 báo giá | Bị chặn (bắt buộc 2–3 báo giá) | Đã tự động hóa ca 1 báo giá (`QuotationApiTests`); ca 0 báo giá chưa có test riêng |
-| TC-QUO-02 | Finance duyệt báo giá khi chưa xác nhận ngân sách tháng hoặc vượt hạn mức | Bị chặn | Đã tự động hóa với mô hình ngân sách tạm (`QuotationApiTests`); chờ đối chiếu DB-02 |
+| TC-QUO-02 | Finance duyệt báo giá khi chưa xác nhận ngân sách tháng hoặc báo giá vượt số dư | Bị chặn hoặc trả báo giá về Procurement | Đã tự động hóa trong `QuotationApiTests` |
 | TC-QUO-03 | Người không có quyền không đọc được báo giá hoặc so sánh của đề xuất chưa duyệt nhu cầu | `404`, không lộ trạng thái/phiên bản | Đã tự động hóa (`QuotationApiTests`, BE05-02) |
 | TC-QUO-04 | PO chưa gửi báo giá; Finance gọi kiểm tra hoặc duyệt | Bị chặn; Finance chưa thấy đề xuất trong danh sách | Đã tự động hóa (`QuotationApiTests`) |
 

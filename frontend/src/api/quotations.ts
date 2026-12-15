@@ -97,14 +97,24 @@ export function sendQuotationsToFinance(requestId: string, version: number): Pro
 export const MIN_QUOTATIONS = 2
 export const MAX_QUOTATIONS = 3
 
-/** Kết quả kiểm tra ngân sách: đạt thì có `quoteId`; vượt ngân sách/hạn mức thì đề xuất bị trả về QuotationReturned. */
+/** Kết quả kiểm tra ngân sách: đạt thì có `quoteId`; vượt ngân sách thì đề xuất bị trả về QuotationReturned. */
 export type FinancialCheckResult =
   | { version: number; quoteId: string; amount: number }
   | { id: string; status: 'QuotationReturned'; version: number; reason: string }
 
+export interface MonthlyBudget {
+  monthKey: number
+  availableAmount: number
+}
+
+/** Số dư ngân sách tháng hiện tại theo đồng hồ UTC của backend. */
+export function getCurrentBudget(signal?: AbortSignal): Promise<MonthlyBudget> {
+  return apiFetch('/api/config/budgets/current', { signal })
+}
+
 /**
  * POST /api/requests/{id}/quotations/{quoteId}/financial-check — Finance đối chiếu tổng tiền của báo giá
- * với ngân sách tháng hiện tại và hạn mức. Chỉ khi đề xuất ở QuotationSubmitted.
+ * với ngân sách tháng hiện tại. Chỉ khi đề xuất ở QuotationSubmitted.
  */
 export function financialCheck(requestId: string, quoteId: string, version: number): Promise<FinancialCheckResult> {
   return apiFetch(`/api/requests/${requestId}/quotations/${quoteId}/financial-check`, {
@@ -156,7 +166,7 @@ export interface QuoteProgress {
   /** Lần gửi Finance gần nhất. */
   submittedAt: string | null
   submittedBy: string | null
-  /** Lần Finance trả lại gần nhất (lý do do Finance nhập hoặc do vượt ngân sách/hạn mức). */
+  /** Lần Finance trả lại gần nhất (lý do do Finance nhập hoặc do vượt ngân sách). */
   returnedAt: string | null
   returnReason: string | null
   rejectedAt: string | null

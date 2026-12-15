@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using PurchaseRequests.Api.Quotations;
 using PurchaseRequests.Api.Requests;
 using Xunit;
@@ -10,6 +12,94 @@ namespace PurchaseRequests.Tests;
 
 public sealed class QuotationApiTests
 {
+    [Fact]
+    public async Task FinanceApproval_DeductsBudgetOnce_AndBlocksAnotherConfirmedRequest()
+    {
+        using var factory = new RequestApiFactory();
+        using var requester = await Client(factory, "requester");
+        using var procurement = await Client(factory, "procurementofficer");
+        using var approver = await Client(factory, "approver");
+        using var finance = await Client(factory, "financeofficer");
+        using var admin = await Client(factory, "administrator");
+        var month = DateTime.UtcNow.ToString("yyyyMM");
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/config/budgets/{month}",
+            new MoneyInput(300))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync("/api/config/approval-limits/approver",
+            new MoneyInput(1000))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await requester.GetAsync("/api/config/budgets/current")).StatusCode);
+        var suppliers = (await procurement.GetFromJsonAsync<List<Supplier>>("/api/suppliers?category=STATIONERY"))!;
+
+        async Task<(Guid RequestId, Guid QuoteId, int Version)> Prepare(string reason)
+        {
+            var created = await requester.PostAsJsonAsync("/api/requests", new CreateRequest(reason, "STATIONERY"));
+            var request = (await created.Content.ReadFromJsonAsync<RequestDetail>())!;
+            var line = await requester.PostAsJsonAsync($"/api/requests/{request.Id}/lines",
+                new LineRequest("A4 paper", 1, request.Version));
+            request = (await line.Content.ReadFromJsonAsync<RequestDetail>())!;
+            var submitted = await requester.PostAsJsonAsync($"/api/requests/{request.Id}/submit",
+                new VersionRequest(request.Version));
+            request = (await submitted.Content.ReadFromJsonAsync<RequestDetail>())!;
+            var needApproved = await approver.PostAsJsonAsync($"/api/requests/{request.Id}/approve-need",
+                new VersionRequest(request.Version));
+            request = (await needApproved.Content.ReadFromJsonAsync<RequestDetail>())!;
+            Guid quoteId = Guid.Empty;
+            foreach (var supplier in suppliers.Take(2))
+            {
+                var added = await procurement.PostAsJsonAsync($"/api/requests/{request.Id}/quotations",
+                    new QuotationInput(supplier.Id, "VND", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10)),
+                        2, 0, 0, [new QuotationLineInput(request.Lines[0].Id, 200)], request.Version));
+                Assert.Equal(HttpStatusCode.Created, added.StatusCode);
+                var body = await added.Content.ReadFromJsonAsync<JsonElement>();
+                quoteId = body.GetProperty("id").GetGuid();
+                request = request with { Version = body.GetProperty("version").GetInt32() };
+            }
+            var sent = await procurement.PostAsJsonAsync($"/api/requests/{request.Id}/quotations/submit",
+                new VersionRequest(request.Version));
+            Assert.Equal(HttpStatusCode.OK, sent.StatusCode);
+            request = request with { Version = (await sent.Content.ReadFromJsonAsync<JsonElement>())
+                .GetProperty("version").GetInt32() };
+            var checkedQuote = await finance.PostAsJsonAsync(
+                $"/api/requests/{request.Id}/quotations/{quoteId}/financial-check",
+                new FinancialCheckInput(request.Version));
+            Assert.Equal(HttpStatusCode.OK, checkedQuote.StatusCode);
+            return (request.Id, quoteId, (await checkedQuote.Content.ReadFromJsonAsync<JsonElement>())
+                .GetProperty("version").GetInt32());
+        }
+
+        var first = await Prepare("First purchase");
+        var second = await Prepare("Second purchase");
+        // A failure after the budget update must roll back that update together with approval.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RequestDbContext>();
+            await db.Database.ExecuteSqlRawAsync("""
+                CREATE TRIGGER fail_quote_approval BEFORE INSERT ON request_history
+                WHEN NEW.Action = 'QuoteApproved'
+                BEGIN SELECT RAISE(ABORT, 'forced approval failure'); END;
+                """);
+        }
+        Assert.Equal(HttpStatusCode.InternalServerError, (await finance.PostAsJsonAsync(
+            $"/api/requests/{first.RequestId}/quotations/{first.QuoteId}/approve", new VersionRequest(first.Version))).StatusCode);
+        Assert.Equal(300, (await finance.GetFromJsonAsync<MonthlyBudget>("/api/config/budgets/current"))!.AvailableAmount);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RequestDbContext>();
+            await db.Database.ExecuteSqlRawAsync("DROP TRIGGER fail_quote_approval;");
+        }
+        var approved = await finance.PostAsJsonAsync(
+            $"/api/requests/{first.RequestId}/quotations/{first.QuoteId}/approve", new VersionRequest(first.Version));
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        Assert.Equal(100, (await approved.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("remainingBudget").GetDecimal());
+        Assert.Equal(100, (await finance.GetFromJsonAsync<MonthlyBudget>("/api/config/budgets/current"))!.AvailableAmount);
+        Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
+            $"/api/requests/{first.RequestId}/quotations/{first.QuoteId}/approve", new VersionRequest(first.Version))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await finance.PostAsJsonAsync(
+            $"/api/requests/{second.RequestId}/quotations/{second.QuoteId}/approve", new VersionRequest(second.Version))).StatusCode);
+        Assert.Equal(100, (await finance.GetFromJsonAsync<MonthlyBudget>("/api/config/budgets/current"))!.AvailableAmount);
+        Assert.Equal("QuotationSubmitted", (await finance.GetFromJsonAsync<RequestDetail>(
+            $"/api/requests/{second.RequestId}"))!.Status);
+    }
+
     private static async Task<HttpClient> Client(RequestApiFactory factory, string username)
     {
         var client = factory.CreateClient();
@@ -109,8 +199,6 @@ public sealed class QuotationApiTests
             $"/api/requests/{request.Id}/quotations/{second.Id}?version={request.Version}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/config/budgets/{DateTime.UtcNow:yyyyMM}",
             new MoneyInput(1000))).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/config/approval-limits/approver",
-            new MoneyInput(1000))).StatusCode);
         var confirmed = await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{first.Id}/financial-check", new FinancialCheckInput(request.Version));
         Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
@@ -131,7 +219,7 @@ public sealed class QuotationApiTests
     }
 
     [Fact]
-    public async Task FinancialCheck_ReturnsQuotationForInsufficientBudgetOrApprovalLimit()
+    public async Task FinancialCheck_UsesOnlyMonthlyBudget()
     {
         using var factory = new RequestApiFactory();
         using var requester = await Client(factory, "requester");
@@ -170,7 +258,6 @@ public sealed class QuotationApiTests
         request = request with { Version = (await sent.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("version").GetInt32() };
         var month = DateTime.UtcNow.ToString("yyyyMM");
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/config/budgets/{month}", new MoneyInput(150))).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/config/approval-limits/approver", new MoneyInput(500))).StatusCode);
         var budgetReturn = await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{selected}/financial-check", new FinancialCheckInput(request.Version));
         Assert.Equal(HttpStatusCode.OK, budgetReturn.StatusCode);
@@ -186,12 +273,15 @@ public sealed class QuotationApiTests
         Assert.Equal(HttpStatusCode.OK, resubmitted.StatusCode);
         request = request with { Version = (await resubmitted.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("version").GetInt32() };
         await admin.PutAsJsonAsync($"/api/config/budgets/{month}", new MoneyInput(500));
-        await admin.PutAsJsonAsync("/api/config/approval-limits/approver", new MoneyInput(150));
-        var limitReturn = await finance.PostAsJsonAsync(
+        var confirmed = await finance.PostAsJsonAsync(
             $"/api/requests/{request.Id}/quotations/{selected}/financial-check", new FinancialCheckInput(request.Version));
-        Assert.Equal(HttpStatusCode.OK, limitReturn.StatusCode);
-        returned = await limitReturn.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("QuotationReturned", returned.GetProperty("status").GetString());
-        Assert.Equal("Approval limit exceeded.", returned.GetProperty("reason").GetString());
+        Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+        var check = await confirmed.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(selected, check.GetProperty("quoteId").GetGuid());
+        var approved = await finance.PostAsJsonAsync(
+            $"/api/requests/{request.Id}/quotations/{selected}/approve",
+            new VersionRequest(check.GetProperty("version").GetInt32()));
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        Assert.Equal(300, (await finance.GetFromJsonAsync<MonthlyBudget>("/api/config/budgets/current"))!.AvailableAmount);
     }
 }

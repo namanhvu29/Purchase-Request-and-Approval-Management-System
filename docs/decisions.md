@@ -14,7 +14,7 @@ Ghi ngày, người thống nhất và lựa chọn cuối cùng. Không viết 
 - Framework frontend.
 - Cách xác thực, ORM/migration và cách cấu hình môi trường.
 - Danh sách trạng thái và điều kiện chuyển; quyền chi tiết 5 vai trò.
-- Cách tính hạn mức/ngân sách tháng, số liệu mẫu và quy tắc khi vượt hạn mức/thiếu ngân sách.
+- Cách tính ngân sách tháng, số liệu mẫu và quy tắc khi thiếu ngân sách.
 - Cấu trúc XML báo giá, phiên bản XSD và thông báo lỗi.
 - Công thức báo cáo chi tiết: thuế/phí giao, mốc thời gian, bản ghi bị trả lại/từ chối, giao thiếu.
 
@@ -28,9 +28,9 @@ Ghi ngày, người thống nhất và lựa chọn cuối cùng. Không viết 
 
 ## Issue #4 decisions (12/12/2026)
 
-- Nam Anh chose to return the quotation stage when configured monthly budget is insufficient or the need Approver's configured monetary limit is exceeded. Issue #5 implements this as `QuotationReturned`, with a reason in history; Procurement can replace quotations before resubmission.
+- Nam Anh chose to return the quotation stage when the configured monthly budget is insufficient. Issue #5 implements this as `QuotationReturned`, with a reason in history; Procurement can replace quotations before resubmission.
 - Quotations are compared by grand total (items + tax + shipping). If grand totals tie, the shorter delivery time is listed first. Finance explicitly selects one quotation.
-- This backend stores a temporary monthly available-budget and per-Approver limit configuration to enforce the issue #4 gate. Kiên must reconcile it with the DB-02 budget/limit schema and decide reservation, deduction, and refund semantics before deployment.
+- This backend stores the monthly available budget to enforce the quotation approval gate. Finance approval deducts the selected quotation's grand total from that budget in the same transaction as the approval. There is no reservation at financial check and no cancellation/refund endpoint yet. Kiên must reconcile this with the DB-02 budget schema before deployment.
 - VND is the current API currency. A rule for other currencies or conversion has not been agreed.
 
 ## Issue #5 workflow decision (13/12/2026)
@@ -42,7 +42,7 @@ Ghi ngày, người thống nhất và lựa chọn cuối cùng. Không viết 
 ## Điều chỉnh luồng duyệt báo giá (13/12/2026)
 
 - Sau khi Procurement nhập báo giá, Finance kiểm tra ngân sách và duyệt/chọn báo giá thay cho Approver đã duyệt nhu cầu. Finance cũng xử lý trả lại hoặc từ chối báo giá. Approver chỉ duyệt/trả/từ chối nhu cầu. Procurement tạo PO sau khi Finance duyệt báo giá; các bước nhận hàng và đóng đề xuất giữ nguyên.
-- Hạn mức hiện vẫn gắn với Approver duyệt nhu cầu trong cấu hình tạm. Cần thống nhất lại ý nghĩa hạn mức này khi tích hợp mô hình ngân sách cuối cùng.
+- Quyết định mới của Nam Anh ngày 15/12/2026: bỏ hạn mức tiền gắn với Approver; Finance chỉ kiểm tra ngân sách tháng khi xác nhận và duyệt báo giá. Migration `BudgetOnlyApproval` loại bỏ cấu hình hạn mức cũ.
 
 ## Gửi báo giá chủ động (13/12/2026)
 

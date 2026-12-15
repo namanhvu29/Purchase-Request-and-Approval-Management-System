@@ -50,7 +50,7 @@ if (builder.Environment.IsDevelopment() && auth.Users.Count == 0 && !string.IsNu
 auth.Validate();
 
 builder.Services.AddSingleton(auth);
-builder.Services.AddSingleton<UserStore>();
+builder.Services.AddScoped<UserStore>();
 var databaseConnection = builder.Configuration.GetConnectionString("PurchaseRequests");
 var sqliteDevelopment = builder.Environment.IsDevelopment() &&
     string.Equals(builder.Configuration["Database:Provider"], "Sqlite", StringComparison.OrdinalIgnoreCase);
@@ -99,6 +99,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     {
         options.Events = new JwtBearerEvents
         {
+            OnTokenValidated = async context =>
+            {
+                var username = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                var role = context.Principal?.FindFirstValue(ClaimTypes.Role);
+                var version = context.Principal?.FindFirstValue("auth_version");
+                var db = context.HttpContext.RequestServices.GetRequiredService<RequestDbContext>();
+                var user = username is null ? null : await db.Users.AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.Username == username && !x.IsDeleted);
+                if (user is null || user.Role != role || user.AuthVersion.ToString() != version)
+                    context.Fail("Account is no longer active or the token has been revoked.");
+            },
             OnChallenge = context =>
             {
                 context.HandleResponse();
@@ -128,6 +139,7 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.Approver, policy => policy.RequireRole(Roles.Approver))
     .AddPolicy(Policies.ProcurementOfficer, policy => policy.RequireRole(Roles.ProcurementOfficer))
     .AddPolicy(Policies.FinanceOfficer, policy => policy.RequireRole(Roles.FinanceOfficer))
+    .AddPolicy(Policies.BudgetReader, policy => policy.RequireRole(Roles.FinanceOfficer, Roles.Administrator))
     .AddPolicy(Policies.Administrator, policy => policy.RequireRole(Roles.Administrator));
 
 var app = builder.Build();
@@ -153,7 +165,22 @@ if (sqliteDevelopment)
     using var scope = app.Services.CreateScope();
     scope.ServiceProvider.GetRequiredService<RequestDbContext>().Database.EnsureCreated();
 }
-// origin/main
+// Configured accounts bootstrap an empty database once. Subsequent admin edits remain authoritative.
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<RequestDbContext>();
+    if (!db.Users.Any())
+    {
+        db.Users.AddRange(auth.Users.Select(x => new AppUser
+        {
+            Username = x.Username.Trim().ToLowerInvariant(),
+            DisplayName = x.DisplayName,
+            Role = x.Role,
+            PasswordHash = x.PasswordHash
+        }));
+        db.SaveChanges();
+    }
+}
 */
 
 if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("ApiDocs:Enabled"))
@@ -179,9 +206,9 @@ app.MapQuotationApprovalGuardEndpoints();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }))
     .AllowAnonymous();
 
-app.MapPost("/api/auth/login", (LoginRequest request, UserStore users, AuthOptions settings) =>
+app.MapPost("/api/auth/login", async (LoginRequest request, UserStore users, AuthOptions settings) =>
 {
-    var user = users.ValidateCredentials(request.Username, request.Password);
+    var user = await users.ValidateCredentials(request.Username, request.Password);
     if (user is null)
         return Results.Problem(statusCode: StatusCodes.Status401Unauthorized,
             title: "Invalid username or password.");
@@ -194,6 +221,7 @@ app.MapPost("/api/auth/login", (LoginRequest request, UserStore users, AuthOptio
         new Claim(ClaimTypes.NameIdentifier, user.Username),
         new Claim(ClaimTypes.Name, user.DisplayName),
         new Claim(ClaimTypes.Role, user.Role),
+        new Claim("auth_version", user.AuthVersion.ToString()),
         new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
     };
     var token = new JwtSecurityToken(
@@ -219,6 +247,7 @@ app.MapGet("/api/auth/me", (ClaimsPrincipal principal) =>
 
 app.MapGet("/api/admin/access-check", () => Results.Ok(new { allowed = true }))
     .RequireAuthorization(Policies.Administrator);
+app.MapUserManagementEndpoints();
 
 app.MapCatalogEndpoints();
 app.MapRequestEndpoints();
