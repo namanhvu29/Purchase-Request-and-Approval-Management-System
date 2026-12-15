@@ -20,6 +20,8 @@ import { QuotationEntryPage } from './pages/procurement/QuotationEntryPage'
 import { NewOrderPage } from './pages/procurement/orders/NewOrderPage'
 import { OrderDetailPage } from './pages/procurement/orders/OrderDetailPage'
 import { PurchaseOrdersPage } from './pages/procurement/orders/PurchaseOrdersPage'
+import { UsersPage } from './pages/admin/UsersPage'
+import { MonthlyBudgetPage } from './pages/admin/MonthlyBudgetPage'
 import { CompareQuotationsPage } from './pages/procurement/CompareQuotationsPage'
 import { ForbiddenPage, NotFoundPage, PlaceholderPage } from './pages/StatusPages'
 
@@ -33,6 +35,8 @@ const PAGES: Record<string, ReactElement> = {
   '/finance/quote-queue': <QuoteQueuePage />,
   '/finance/receipts': <ReceivingQueuePage />,
   '/finance/dashboard': <DashboardPage />,
+  '/admin/users': <UsersPage />,
+  '/admin/budget': <MonthlyBudgetPage />,
 }
 
 /** Màn hình không có trên menu (ví dụ trang chi tiết), theo đường dẫn gốc của vai trò. */
