@@ -21,6 +21,7 @@ import { downloadBlob } from '../../utils/download'
 import { QuotationForm } from './QuotationForm'
 import { QuoteStatusCallout } from './QuoteStatusCallout'
 import { useQuotationData } from './useQuotationData'
+import { xmlImportError } from './xmlImportErrors'
 
 const LIST_PATH = '/procurement/quotations'
 const MAX_XML_BYTES = 1024 * 1024
@@ -95,10 +96,9 @@ export function QuotationEntryPage() {
       setNotice(`Quotation from supplier ${result.supplierCode} imported.`)
       reload()
     } catch (err) {
-      setImportError(err instanceof ApiError && err.status === 409
-        ? 'The request changed. Review the latest quotations and try again.'
-        : err instanceof ApiError ? err.message : 'Could not import the XML file.')
-      if (err instanceof ApiError) setImportDetails(err.details)
+      const feedback = xmlImportError(err)
+      setImportError(feedback.message)
+      setImportDetails(feedback.details)
       if (err instanceof ApiError && err.status === 409) reload()
     } finally {
       setImporting(false)
