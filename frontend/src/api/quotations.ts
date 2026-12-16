@@ -1,4 +1,4 @@
-import { apiFetch } from './client'
+import { apiFetch, apiFetchBlob, apiPostXml } from './client'
 import type { HistoryEvent } from './requests'
 
 /** Một báo giá đã tính tổng tiền, theo `QuoteSummary` của backend. Tiền tệ luôn là VND. */
@@ -75,6 +75,20 @@ export function createQuotation(
     method: 'POST',
     body: JSON.stringify({ ...quotation, currency: 'VND', version }),
   })
+}
+
+/** Import a quotation XML file while the request is open for Procurement editing. */
+export function importQuotationXml(
+  requestId: string,
+  file: File,
+  version: number,
+): Promise<{ id: string; supplierId: string; supplierCode: string; version: number }> {
+  return apiPostXml(`/api/requests/${requestId}/quotations/import-xml?version=${version}`, file)
+}
+
+/** Download the XML representation of a saved quotation. */
+export function exportQuotationXml(requestId: string, quoteId: string): Promise<Blob> {
+  return apiFetchBlob(`/api/requests/${requestId}/quotations/${quoteId}/export-xml`, 'application/xml')
 }
 
 /** DELETE /api/requests/{id}/quotations/{quoteId}?version= — xóa báo giá; cũng hủy xác nhận ngân sách nếu có. */

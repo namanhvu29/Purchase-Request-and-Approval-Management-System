@@ -1,8 +1,9 @@
-import { BarChart3, PieChart, RefreshCw } from 'lucide-react'
+import { BarChart3, Download, PieChart, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
-import { getDashboardSummary, type DashboardSummary, type OrderAmountByDate } from '../../api/dashboard'
+import { exportDashboardCsv, getDashboardSummary, type DashboardSummary, type OrderAmountByDate } from '../../api/dashboard'
+import { downloadBlob } from '../../utils/download'
 import { formatMoney } from '../../utils/format'
 
 /**
@@ -125,6 +126,22 @@ export function DashboardPage() {
 
   const [state, setState] = useState<LoadState>({ kind: 'idle' })
   const [reloadKey, setReloadKey] = useState(0)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState<string | null>(null)
+
+  async function handleExport() {
+    if (invalidRange || exporting) return
+    setExporting(true)
+    setExportError(null)
+    try {
+      const file = await exportDashboardCsv(from, to)
+      downloadBlob(file, `fo-dashboard-${from.replaceAll('-', '')}-${to.replaceAll('-', '')}.csv`)
+    } catch (err) {
+      setExportError(err instanceof ApiError ? err.message : 'Could not download the CSV report.')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   useEffect(() => {
     if (invalidRange) return
@@ -210,15 +227,21 @@ export function DashboardPage() {
           <h2>Dashboard</h2>
           <p className="muted">Purchasing and receiving figures for the selected period.</p>
         </div>
-        <button
-          type="button"
-          className="secondary icon-text"
-          onClick={() => setReloadKey((k) => k + 1)}
-          disabled={loading || invalidRange}
-        >
-          <RefreshCw size={16} aria-hidden="true" />
-          Refresh
-        </button>
+        <div className="dashboard-actions">
+          <button
+            type="button"
+            className="secondary icon-text"
+            onClick={() => setReloadKey((k) => k + 1)}
+            disabled={loading || invalidRange}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            Refresh
+          </button>
+          <button type="button" className="icon-text" disabled={invalidRange || exporting} onClick={() => void handleExport()}>
+            <Download size={16} aria-hidden="true" />
+            {exporting ? 'Exporting…' : 'Export PO details CSV'}
+          </button>
+        </div>
       </div>
 
       <div className="toolbar dashboard-filters">
@@ -258,6 +281,8 @@ export function DashboardPage() {
         </div>
         {invalidRange && <span className="error">The start date must be on or before the end date.</span>}
       </div>
+
+      {exportError && <div className="notice error dashboard-notice" role="alert">{exportError}</div>}
 
       {state.kind === 'error' && !invalidRange && (
         <div className="notice error dashboard-notice" role="alert">
