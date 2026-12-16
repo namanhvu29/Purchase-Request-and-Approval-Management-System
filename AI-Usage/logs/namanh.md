@@ -1,12 +1,12 @@
 # AI Usage Evidence — Vũ Nam Anh (Backend)
 
-This log was reconstructed on 12/12/2026 from the available conversation and Git history. Quoted prompts below were originally written in Vietnamese and have been translated into English for course submission consistency. Where the original issue text, full AI response, or command output is unavailable, the entry explicitly states so. Do not treat these summaries as a complete transcript. No password, token, signing key, or connection string is recorded here.
+This log was started on 12/12/2026 from the available conversation and Git history and updated through 16/12/2026. Quoted prompts below were originally written in Vietnamese and have been translated into English for course submission consistency. Where the original issue text, full AI response, or command output is unavailable, the entry explicitly states so. Do not treat these summaries as a complete transcript. No password, token, signing key, or connection string is recorded here.
 
 ## 1. Tool and Scope
 
 | Tool | Model | Use | Period |
 | --- | --- | --- | --- |
-| ChatGPT / Codex (API workspace) | GPT-6 in this session; model used in earlier sessions is not independently verifiable | Plan and implement backend issues #1 and #3 (and subsequent backend issues #4–#6); explain and review the results | 08–13/12/2026 |
+| ChatGPT / Codex (API workspace) | GPT-6 in this session; model used in earlier sessions is not independently verifiable | Plan and implement backend issues #1 and #3 (and subsequent backend issues #4–#6); explain and review the results | 08–16/12/2026 |
 
 ## 2. Prompt Log
 
@@ -111,3 +111,37 @@ AI accelerated the API scaffold and request-flow implementation. The useful cont
 - **Prompt (translated from Vietnamese):** "Perform the **Prepare Handoff Materials for Mạnh** task."
 - **AI-assisted output:** Prepared `docs/backend-report-draft.md` with the current 11-state diagram, role matrix, API groups, JWT/PBKDF2 explanation, audit/history and PO/receipt rules, demo talking points, and likely defense questions. Corrected `docs/report-outline.md` from 12 to 11 implemented states.
 - **Review boundary:** The draft cites local code and test evidence only. Railway dashboard access was supplied, but no public API URL was available at the time, so deployed Swagger, PostgreSQL migration, and frontend-to-API evidence were still marked pending in `tests/deployment-verification.md`. Mạnh had not yet reviewed or received the draft directly through a messaging tool.
+
+### N-10 — 16/12/2026 — Rejected Raw XML Import Error Messages (C5)
+
+- **Prompt and feedback (translated from Vietnamese):** After testing four invalid quotation XML files on the Procurement import screen, Nam Anh supplied the actual error messages for a missing `supplier`, an invalid `validUntil` date, a zero `quantity`, and an incorrect `grandTotal`. He then asked: "The errors are detected, but I want the messages to be more user-friendly."
+- **Initial AI-assisted result:** The invalid XML samples were rejected as intended, and the frontend displayed the backend's raw XSD/arithmetic details. The AI initially reported this as a successful validation test without addressing whether those messages were usable by Procurement staff.
+- **Human correction and reason:** Nam Anh accepted the validation behavior but rejected the technical wording (`invalid child element`, `xs:date`, `xs:positiveInteger`, and formula diagnostics) as the final user-facing result. The feedback needed to identify the affected field and a concrete correction.
+- **Final AI-assisted change:** Added `frontend/src/pages/procurement/xmlImportErrors.ts` to translate known XML import errors into actionable English messages and retain line numbers when available. `QuotationEntryPage.tsx` now displays those messages instead of raw backend details; server-side XSD and business validation remain intact.
+- **Verification and limit:** `npm run build` passed, the PR #55 Backend CI and Cloudflare Pages checks passed, and PR #55 was merged. The four raw errors are direct user-provided evidence of the initial behavior. No browser retest of the new messages after the merge is recorded in this conversation.
+- **Commit / PR:** `626d5d0`; PR [#55](https://github.com/namanhvu29/Purchase-Request-and-Approval-Management-System/pull/55), merge `eb0a084`. See [C5](../03-ai-corrections.md).
+
+### N-11 — 15/12/2026 — Finance Approval Did Not Deduct the Monthly Budget (C6)
+
+- **Prompt and feedback (translated from Vietnamese):** Nam Anh reported that after Finance approved a quotation, the monthly budget was not actually reduced. He first asked the AI to inspect and report the defect, then requested a separate branch to fix, push, and merge it.
+- **Initial AI-assisted result:** The approval endpoint checked the available monthly budget and moved the request to `QuoteApproved`, but did not update `MonthlyBudget.AvailableAmount`. The Finance review page used `SAMPLE_REMAINING_BUDGET = 5_000_000` rather than the stored balance; that constant did not create a database record.
+- **Human correction and reason:** Nam Anh reported that Finance approval did not update the monthly budget and that the initial 5,000,000 had disappeared. Without recording expenditure at approval, the remaining balance was inaccurate and could be reused by subsequent approvals. A hard-coded display also obscured whether the actual monthly budget had been configured.
+- **Final AI-assisted change:** Approval now conditionally deducts the quotation's `grandTotal` in the same database transaction as the request state change and audit entry. `GET /api/config/budgets/current` supplies the actual balance to the Finance page; `a6f67cf` later added an Admin page for configuring monthly budgets. The conditional update rejects approval when another transaction has already spent the balance. A real opening balance must be configured in the database; the former sample value alone does not prove one was stored.
+- **Verification and limit:** The added `FinanceApproval_DeductsBudgetOnce_AndBlocksAnotherConfirmedRequest` integration test checks the reduced balance, blocks a second approval with insufficient funds, and forces a later write failure to verify rollback. This is local SQLite integration evidence; a separate deployed PostgreSQL verification is not claimed here.
+- **Commit / PR:** [`e9e869d`](https://github.com/namanhvu29/Purchase-Request-and-Approval-Management-System/commit/e9e869d); [PR #41](https://github.com/namanhvu29/Purchase-Request-and-Approval-Management-System/pull/41), merge `c400d97`. See [C6](../03-ai-corrections.md).
+
+### N-12 — 13/12/2026 — Finance Replaces Approver for Quotation Approval (C7)
+
+- **Prompt and feedback (translated from Vietnamese):** Nam Anh changed the workflow so that, after Procurement sends quotations, Finance approves one quotation instead of the Approver who had approved the purchase need. Procurement then creates a purchase order from the approved quotation.
+- **Initial AI-assisted result:** The previously described workflow and backend assigned quotation approval, return, and rejection to `Approver`. The pre-change `Quotations.cs` authorization policy confirms that assignment.
+- **Human correction and reason:** Nam Anh explicitly separated need approval from quotation approval and assigned the latter decision to Finance.
+- **Final AI-assisted change:** `FinanceOfficer` authorizes quotation approval, return, and rejection; `Approver` still authorizes need approval. The quotation decision occurs after Procurement submits the quotation set.
+- **Evidence and limit:** `acdaf49` changes the endpoint policies, state handling, tests, and workflow documentation; merge `9b550e0`. This evidence supports the role change, not the later unmerged multi-category workflow. See [C7](../03-ai-corrections.md).
+
+### N-13 — 14–15/12/2026 — Narrowed Product Category Proposal (C8)
+
+- **Prompt and feedback (translated from Vietnamese):** Nam Anh asked the AI to reduce its proposed catalog to six named categories plus Other and supplied the exact item names for each category.
+- **Initial AI suggestion:** A broader product-category proposal. The full original suggestion is not retained, so this log does not reconstruct its omitted category names.
+- **Human correction and reason:** Nam Anh specified the catalog scope directly and required Other for a Requester-entered item name.
+- **Final AI-assisted change:** `9c5f00f` seeds Stationery, Office Furniture, Computer Accessories, Printing Supplies, Pantry & Cleaning, Office Equipment, and Other, with the specified item lists. The current `main` model assigns one category per request. A later multi-category-per-request implementation exists in `ac2dd6b` on `feat/category-procurement-workflow` but has not been merged into `main`.
+- **Evidence and limit:** The retained correction prompt and `ProductCatalog.cs`/catalog tests in `9c5f00f` establish the narrowed list. See [C8](../03-ai-corrections.md).
