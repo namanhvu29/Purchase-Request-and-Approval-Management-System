@@ -7,7 +7,7 @@
 | --- | --- | --- | --- |
 | Nam Anh | ChatGPT / Codex (API workspace; earlier model not independently verifiable) | Analyze, plan, and implement backend issues #1 and #3 (and subsequent backend tasks); draft API contract and tests | Do not record passwords, tokens, or keys; see `logs/namanh.md` |
 | Trang | Claude Code (Claude Opus 5.5) | Build React 19 + TypeScript frontend (`FE-01..04`), refine UI/UX, and integrate APIs (`trang.md`) | Never paste real tokens |
-| Kiên | Antigravity (Gemini) / ChatGPT | Reference ERD design, PostgreSQL migrations, and dashboard aggregation queries | Never paste real connection strings |
+| Kiên | Antigravity (Gemini 4 Hydrogen) / ChatGPT | Reference ERD design, PostgreSQL migrations, and dashboard aggregation queries | Never paste real connection strings |
 | Mạnh | Antigravity (Gemini) | Repository analysis, checklist & XSD 1.0 schema design, XML/XSD API integration, xUnit tests, live verification scripts, demo scripts, and report drafting | Use synthetic sample data only |
 
 ---
