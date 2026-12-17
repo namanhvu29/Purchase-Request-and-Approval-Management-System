@@ -1,9 +1,9 @@
 # Reflection & Lessons Learned on Using AI
 
-*(To be expanded with final summary notes on 19/12/2026 after all end-to-end verification and defense preparation conclude.)*
-
 ## 1. Where AI Accelerated Development
-- *(Documented per phase: scaffolding project checklists, API contracts, React/TypeScript screens, XSD 1.0 schema and xUnit test templates, deployment checklists, and spotting potential security defects early.)*
+- **Planning and Scaffolding:** Quickly generated the initial requirements traceability matrix, REST API contract drafts, React 19 + TypeScript role-guarded workspaces, EF Core entities/migrations, and the structured `AI-Usage/` logging templates.
+- **XML/XSD and Automated Verification:** Accelerated drafting `quotation.xsd` (XSD 1.0), valid/invalid XML sample sets, 48 xUnit integration tests (`WebApplicationFactory<Program>`), and repeatable PowerShell verification scripts (`smoke-test-api.ps1` and `e2e-verify-deployed.ps1`).
+- **Deployment Troubleshooting and Documentation:** Helped diagnose cross-platform defects (`BUG-001` SQLite file lock on Windows, PowerShell 5.1 `ContentType` and UTF-8 encoding quirks, Railway CORS/Npgsql setup) and organize the 30-page final report with synchronized diagrams and tables.
 
 ## 2. Common AI Risks and Mistakes Observed in This Project
 - Tendency to assume undecided rules (`[Undecided]`) as fixed requirements (for example, introducing multi-department workflows, payment or warehouse inventory steps, or coercing unquoted monetary values to `0` instead of `null`).
