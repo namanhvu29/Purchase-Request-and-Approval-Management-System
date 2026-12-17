@@ -152,7 +152,7 @@ Bộ kiểm thử xUnit chạy trên .NET 10 và GitHub Actions CI (`.github/wor
 
 Nhóm thực hiện đầy đủ 7 thành phần công bố AI bằng tiếng Anh trong thư mục `AI-Usage/`:
 - Công cụ chính: Antigravity (Gemini), ChatGPT/Codex (Nam Anh), Claude Code (Trang).
-- Nhật ký prompt tách riêng theo thành viên (`logs/namanh.md`, `trang.md`, `logs/kien.md`, `logs/manh.md`), không chứa mật khẩu, khóa bí mật hay chuỗi kết nối thật.
+- Nhật ký prompt tách riêng theo thành viên (`logs/namanh.md`, `logs/trang.md`, `logs/kien.md`, `logs/manh.md`), không chứa mật khẩu, khóa bí mật hay chuỗi kết nối thật.
 - **5 trường hợp tiêu biểu nhóm sửa hoặc bác bỏ gợi ý AI:**
   1. **C1 (Mạnh):** Bác bỏ `<xs:assert>` (XSD 1.1) vì `.NET XmlSchemaSet` chỉ hỗ trợ XSD 1.0 → tách kiểm tra số học sang tầng C# (`eeea00f`, `c8bea38`).
   2. **C2 (Trang):** Bỏ trạng thái báo giá khỏi bộ lọc `My Requests` của `Requester` (`08679b2`).

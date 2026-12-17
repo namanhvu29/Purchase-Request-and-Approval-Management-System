@@ -6,7 +6,7 @@ This directory stores the complete AI usage disclosure package for Project SSI-0
 1. [01-tools-and-timeline.md](01-tools-and-timeline.md) — List of AI tools used & project progress timeline.
 2. `logs/<member>.md` — Full prompt logs, AI output evaluations, and human verification records:
    - [logs/namanh.md](logs/namanh.md)
-   - [trang.md](trang.md) (and [logs/trang.md](logs/trang.md))
+   - [logs/trang.md](logs/trang.md)
    - [logs/kien.md](logs/kien.md)
    - [logs/manh.md](logs/manh.md)
 3. [02-contribution-map.md](02-contribution-map.md) — Member contribution map & team sign-off.
