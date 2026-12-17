@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowRight, ShoppingCart, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, ArrowRight, Download, ShoppingCart, Trash2, Upload } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { hasPurchaseOrder } from '../../api/orders'
@@ -7,6 +7,8 @@ import { newOrderPath } from './orders/orderFormat'
 import {
   canEditQuotations,
   deleteQuotation,
+  exportQuotationXml,
+  importQuotationXml,
   MAX_QUOTATIONS,
   MIN_QUOTATIONS,
   quoteProgress,
@@ -15,11 +17,14 @@ import {
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { RequestLoadError } from '../../components/RequestInfo'
 import { formatMoney } from '../../utils/format'
+import { downloadBlob } from '../../utils/download'
 import { QuotationForm } from './QuotationForm'
 import { QuoteStatusCallout } from './QuoteStatusCallout'
 import { useQuotationData } from './useQuotationData'
+import { xmlImportError } from './xmlImportErrors'
 
 const LIST_PATH = '/procurement/quotations'
+const MAX_XML_BYTES = 1024 * 1024
 
 /**
  * Enter Quotations: bên trái là đề xuất đã duyệt và các báo giá đã lưu, bên phải là form thêm báo giá,
@@ -33,6 +38,13 @@ export function QuotationEntryPage() {
   const [toDelete, setToDelete] = useState<QuotationSummary | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [xmlFile, setXmlFile] = useState<File | null>(null)
+  const [importing, setImporting] = useState(false)
+  const [importError, setImportError] = useState<string | null>(null)
+  const [importDetails, setImportDetails] = useState<string[]>([])
+  const [exportingId, setExportingId] = useState<string | null>(null)
+  const [exportError, setExportError] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const backLink = (
     <Link to={LIST_PATH} className="back-link">
@@ -70,6 +82,42 @@ export function QuotationEntryPage() {
   const ordered = hasPurchaseOrder(request.status)
   const rejected = request.status === 'Rejected'
   const decided = approved || ordered || rejected
+
+  async function handleImport() {
+    if (!xmlFile || importing || !canAdd) return
+    setImporting(true)
+    setImportError(null)
+    setImportDetails([])
+    setNotice(null)
+    try {
+      const result = await importQuotationXml(request.id, xmlFile, request.version)
+      setXmlFile(null)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      setNotice(`Quotation from supplier ${result.supplierCode} imported.`)
+      reload()
+    } catch (err) {
+      const feedback = xmlImportError(err)
+      setImportError(feedback.message)
+      setImportDetails(feedback.details)
+      if (err instanceof ApiError && err.status === 409) reload()
+    } finally {
+      setImporting(false)
+    }
+  }
+
+  async function handleExport(quote: QuotationSummary) {
+    if (exportingId) return
+    setExportingId(quote.id)
+    setExportError(null)
+    try {
+      const file = await exportQuotationXml(request.id, quote.id)
+      downloadBlob(file, `quotation-${quote.id.replaceAll('-', '')}.xml`)
+    } catch (err) {
+      setExportError(err instanceof ApiError ? err.message : 'Could not download the quotation XML.')
+    } finally {
+      setExportingId(null)
+    }
+  }
 
   async function confirmDelete() {
     if (!toDelete || deleting) return
@@ -161,6 +209,7 @@ export function QuotationEntryPage() {
                   {deleteError}
                 </div>
               )}
+              {exportError && <div className="notice error" role="alert">{exportError}</div>}
               {count > 0 && (
                 <ul className="saved-quotes">
                   {quotations.map((q) => (
@@ -170,6 +219,17 @@ export function QuotationEntryPage() {
                         {q.isSelected && <span className="status-badge stage-ready">Approved</span>}
                       </span>
                       <span className="saved-quote-total">{formatMoney(q.grandTotal)}</span>
+                      <button
+                        type="button"
+                        className="secondary icon-text"
+                        aria-label={`Download XML quotation from ${q.supplierName}`}
+                        title="Download XML"
+                        disabled={exportingId !== null}
+                        onClick={() => void handleExport(q)}
+                      >
+                        <Download size={16} aria-hidden="true" />
+                        {exportingId === q.id ? 'Downloading…' : 'XML'}
+                      </button>
                       {editable && (
                         <button
                           type="button"
@@ -216,21 +276,58 @@ export function QuotationEntryPage() {
         {!decided && (
         <div className="entry-main">
           {canAdd ? (
-            <QuotationForm
-              key={`${request.version}-${formKey}`}
-              request={request}
-              quotedSupplierIds={quotations.map((q) => q.supplierId)}
-              onCancel={() => setFormKey((k) => k + 1)}
-              onConflict={reload}
-              onSaved={() => {
-                setNotice(
-                  count + 1 >= MIN_QUOTATIONS
-                    ? 'Quotation saved. You can now compare the quotations.'
-                    : 'Quotation saved. Add one more to compare.',
-                )
-                reload()
-              }}
-            />
+            <>
+              <div className="panel-card xml-import-panel">
+                <div className="panel-head"><h3>Import quotation XML</h3></div>
+                <div className="panel-body">
+                  <p className="muted">Upload an XML quotation for this request (maximum 1 MB).</p>
+                  <div className="xml-import-controls">
+                    <label htmlFor="quotation-xml-file">XML file</label>
+                    <input
+                      ref={fileInputRef}
+                      id="quotation-xml-file"
+                      type="file"
+                      accept=".xml,application/xml,text/xml"
+                      disabled={importing}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0] ?? null
+                        setXmlFile(file && file.size > 0 && file.size <= MAX_XML_BYTES && file.name.toLowerCase().endsWith('.xml') ? file : null)
+                        setImportDetails([])
+                        setImportError(file && (!file.name.toLowerCase().endsWith('.xml') || file.size === 0 || file.size > MAX_XML_BYTES)
+                          ? 'Choose a nonempty .xml file no larger than 1 MB.' : null)
+                      }}
+                    />
+                    <button type="button" className="icon-text" disabled={!xmlFile || importing} onClick={() => void handleImport()}>
+                      <Upload size={16} aria-hidden="true" />
+                      {importing ? 'Importing…' : 'Import XML'}
+                    </button>
+                  </div>
+                  {importError && (
+                    <div className="notice error xml-import-error" role="alert">
+                      <div>
+                        <p>{importError}</p>
+                        {importDetails.length > 0 && <ul>{importDetails.map((detail, index) => <li key={index}>{detail}</li>)}</ul>}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <QuotationForm
+                key={`${request.version}-${formKey}`}
+                request={request}
+                quotedSupplierIds={quotations.map((q) => q.supplierId)}
+                onCancel={() => setFormKey((k) => k + 1)}
+                onConflict={reload}
+                onSaved={() => {
+                  setNotice(
+                    count + 1 >= MIN_QUOTATIONS
+                      ? 'Quotation saved. You can now compare the quotations.'
+                      : 'Quotation saved. Add one more to compare.',
+                  )
+                  reload()
+                }}
+              />
+            </>
           ) : (
             <div className="panel-card">
               <div className="panel-head">

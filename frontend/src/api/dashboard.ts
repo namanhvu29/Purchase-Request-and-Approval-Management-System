@@ -1,4 +1,4 @@
-import { apiFetch } from './client'
+import { apiFetch, apiFetchBlob } from './client'
 
 // API tổng hợp Dashboard của Finance Officer (issue #15, DB-04).
 // Tiền đã gồm thuế và phí vận chuyển phân bổ theo dòng; đề xuất chưa có báo giá vẫn được đếm nhưng tiền là null.
@@ -61,4 +61,10 @@ export interface DashboardSummary {
 export function getDashboardSummary(fromDate: string, toDate: string, signal?: AbortSignal): Promise<DashboardSummary> {
   const query = new URLSearchParams({ fromDate, toDate })
   return apiFetch(`/api/dashboard/fo/summary?${query}`, { signal })
+}
+
+/** CSV contains purchase order line details for the selected UTC date range. */
+export function exportDashboardCsv(fromDate: string, toDate: string): Promise<Blob> {
+  const query = new URLSearchParams({ fromDate, toDate })
+  return apiFetchBlob(`/api/dashboard/fo/export?${query}`, 'text/csv')
 }

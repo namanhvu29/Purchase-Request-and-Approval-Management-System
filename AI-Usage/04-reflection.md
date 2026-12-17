@@ -1,17 +1,14 @@
-# My Reflection on Using AI
+# Reflection & Lessons Learned on Using AI
 
-## 1. What AI helped me with
+## 1. Where AI Accelerated Development
+- **Planning and Scaffolding:** Quickly generated the initial requirements traceability matrix, REST API contract drafts, React 19 + TypeScript role-guarded workspaces, EF Core entities/migrations, and the structured `AI-Usage/` logging templates.
+- **XML/XSD and Automated Verification:** Accelerated drafting `quotation.xsd` (XSD 1.0), valid/invalid XML sample sets, 48 xUnit integration tests (`WebApplicationFactory<Program>`), and repeatable PowerShell verification scripts (`smoke-test-api.ps1` and `e2e-verify-deployed.ps1`).
+- **Deployment Troubleshooting and Documentation:** Helped diagnose cross-platform defects (`BUG-001` SQLite file lock on Windows, PowerShell 5.1 `ContentType` and UTF-8 encoding quirks, Railway CORS/Npgsql setup) and organize the 30-page final report with synchronized diagrams and tables.
 
-Claude helped me build the interface and connect it to the API faster. Working on one screen at a time made it easier to give feedback. I could open the screen, try it myself, and send a screenshot of what I wanted to change. I also asked Codex to read the code and rerun tests when I needed a second check.
+## 2. Common AI Risks and Mistakes Observed in This Project
+- Tendency to assume undecided rules (`[Undecided]`) as fixed requirements (for example, introducing multi-department workflows, payment or warehouse inventory steps, or coercing unquoted monetary values to `0` instead of `null`).
+- Occasionally suggesting specifications incompatible with standard `.NET 10` libraries (such as XSD 1.1 `<xs:assert>`) or overlooking reverse proxy, CORS headers, enum string serialization, or Windows/PowerShell platform quirks.
+- Treating technically correct validation output as sufficient UI feedback. In C5, the XML import correctly rejected invalid files, but Nam Anh's review showed that raw XSD and arithmetic errors needed plain-language instructions before Procurement users could act on them.
 
-## 2. What I asked to change
-
-When I opened a request from the approval queue and clicked Back, the page lost the filter I had selected. I asked Claude to fix it, then tried it again with both the Approver and Finance roles (P-23).
-
-While reviewing how category changes were saved, Codex found that a failed save could leave the draft without its original items. I asked Claude to save the category and items together. Codex then simulated a failure and confirmed that the draft kept its original data (P-24).
-
-## 3. How I checked the results
-
-Once the Dashboard was live, I signed in, changed the date range, and watched the figures update. I opened the Network tab and confirmed that the Dashboard on Cloudflare Pages called the Railway API and received `200 OK` (P-34). Next time, I will keep working one screen at a time and test each change in the browser before I call it finished.
-
-[My full AI usage log](logs/trang.md#6-reflection)
+## 3. Team Quality Control Rules
+- Every AI-assisted artifact must pass concrete verification (`dotnet build`, `dotnet test`, `curl`/PowerShell checks, live browser testing, and manual numerical reconciliation against the Finance Dashboard) and peer review through Pull Requests before merging.

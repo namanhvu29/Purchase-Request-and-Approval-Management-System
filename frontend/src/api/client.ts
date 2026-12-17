@@ -6,10 +6,12 @@ const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/
 
 export class ApiError extends Error {
   readonly status: number
+  readonly details: string[]
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, details: string[] = []) {
     super(message)
     this.status = status
+    this.details = details
   }
 }
 
@@ -32,10 +34,10 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler
 }
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function apiResponse(path: string, init: RequestInit = {}, accept = 'application/json'): Promise<Response> {
   const headers = new Headers(init.headers)
-  headers.set('Accept', 'application/json')
-  if (init.body !== undefined) headers.set('Content-Type', 'application/json')
+  headers.set('Accept', accept)
+  if (init.body !== undefined && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   if (authToken) headers.set('Authorization', `Bearer ${authToken}`)
 
   let response: Response
@@ -43,13 +45,26 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     response = await fetch(apiUrl(path), { ...init, headers })
   } catch (err) {
     if (err instanceof ApiError) throw err
+    if (init.signal?.aborted) throw err
     throw new ApiError(0, 'Cannot reach the server. Please check that the backend is running.')
   }
 
   if (!response.ok) {
     if (response.status === 401 && authToken) onUnauthorized?.()
-    throw new ApiError(response.status, statusMessage(response.status))
+    let details: string[] = []
+    if (response.headers.get('Content-Type')?.includes('json')) {
+      try {
+        const problem = await response.json() as { errors?: unknown }
+        if (Array.isArray(problem.errors)) details = problem.errors.filter((item): item is string => typeof item === 'string')
+      } catch { /* A malformed error body still has an HTTP status. */ }
+    }
+    throw new ApiError(response.status, statusMessage(response.status), details)
   }
+  return response
+}
+
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await apiResponse(path, init)
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
@@ -68,19 +83,20 @@ function statusMessage(status: number): string {
 
 /** Gọi API trả văn bản (ví dụ XML xuất báo giá); lỗi xử lý giống apiFetch. */
 export async function apiFetchText(path: string, accept: string, signal?: AbortSignal): Promise<string> {
-  const headers = new Headers({ Accept: accept })
-  if (authToken) headers.set('Authorization', `Bearer ${authToken}`)
-  let response: Response
-  try {
-    response = await fetch(apiUrl(path), { headers, signal })
-  } catch (err) {
-    if (err instanceof ApiError) throw err
-    if (signal?.aborted) throw err
-    throw new ApiError(0, 'Cannot reach the server. Please check that the backend is running.')
-  }
-  if (!response.ok) {
-    if (response.status === 401 && authToken) onUnauthorized?.()
-    throw new ApiError(response.status, statusMessage(response.status))
-  }
+  const response = await apiResponse(path, { signal }, accept)
   return response.text()
+}
+
+export async function apiFetchBlob(path: string, accept: string): Promise<Blob> {
+  const response = await apiResponse(path, {}, accept)
+  return response.blob()
+}
+
+export async function apiPostXml<T>(path: string, file: File): Promise<T> {
+  const response = await apiResponse(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/xml' },
+    body: file,
+  })
+  return response.json() as Promise<T>
 }
